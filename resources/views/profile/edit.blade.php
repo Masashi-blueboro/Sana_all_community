@@ -27,7 +27,7 @@
                 <section class="profile-editor-section" aria-labelledby="profile-photos-heading">
                     <div class="profile-section-heading">
                         <h2 id="profile-photos-heading">{{ __('Profile photos') }}</h2>
-                        <p id="profile-cover-help">{{ __('Choose a photo, then adjust its position and zoom. Changes are applied when you save.') }}</p>
+                        <p id="profile-cover-help">{{ __('Choose an image, adjust it, then save it using the button below. Photos are saved separately from your profile details.') }}</p>
                     </div>
                     <div class="profile-editor-cover">
                         <img src="{{ $cover }}" alt="{{ __('Profile cover') }}" data-cover-preview>

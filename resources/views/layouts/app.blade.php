@@ -1258,9 +1258,10 @@
                                                         ? $avatarPath : asset('storage/'.$avatarPath);
                                                 @endphp
                                                 {{-- 代替テキストは、ナビバーの他のアイコンや「Hello, ○○」と同じユーザー名にする --}}
-                                                <img src="{{ $avatarUrl }}" alt="{{ Auth::user()->username ?: Auth::user()->name }}" class="rounded-circle navbar-avatar" width="36" height="36">
+                                                <img src="{{ $avatarUrl }}" alt="{{ Auth::user()->username ?: Auth::user()->name }}" class="rounded-circle navbar-avatar" width="36" height="36" data-profile-saved-avatar>
                                             @else
-                                                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                                                <img src="{{ asset('images/onlylogo.jpg') }}" alt="{{ Auth::user()->username ?: Auth::user()->name }}" class="rounded-circle navbar-avatar" width="36" height="36" data-profile-saved-avatar hidden>
+                                                <span data-profile-avatar-initial>{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
                                             @endif
                                             {{ __('Hello') }}, {{ Auth::user()->username }}
                                             <i class="fa-solid fa-list"></i>

@@ -190,6 +190,7 @@ class ProfileController extends Controller
             ->where('following_id', $user->id)
             ->exists();
         $followingEvents = Event::query()
+            ->visibleTo(Auth::user())
             ->whereIn('owner_id', Follow::where('follower_id', Auth::id())->select('following_id'))
             ->where('visibility', 'public')
             ->where('status', 'published')
@@ -304,6 +305,55 @@ class ProfileController extends Controller
         return view('profile.edit')->with('user', $user);
     }
 
+    private function imageRules(Request $request): array
+    {
+        return [
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:6144', Rule::prohibitedIf($request->boolean('remove_avatar'))],
+            'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:6144', Rule::prohibitedIf($request->boolean('remove_cover_image'))],
+            'remove_avatar' => 'sometimes|boolean',
+            'remove_cover_image' => 'sometimes|boolean',
+            'avatar_crop' => 'sometimes|array:x,y,zoom',
+            'avatar_crop.x' => 'required_with:avatar_crop|numeric|between:0,100',
+            'avatar_crop.y' => 'required_with:avatar_crop|numeric|between:0,100',
+            'avatar_crop.zoom' => 'required_with:avatar_crop|numeric|between:1,3',
+            'cover_image_crop' => 'sometimes|array:x,y,zoom',
+            'cover_image_crop.x' => 'required_with:cover_image_crop|numeric|between:0,100',
+            'cover_image_crop.y' => 'required_with:cover_image_crop|numeric|between:0,100',
+            'cover_image_crop.zoom' => 'required_with:cover_image_crop|numeric|between:1,3',
+        ];
+    }
+
+    public function updateImage(Request $request, string $field, ProfileImages $images)
+    {
+        abort_unless(in_array($field, ['avatar', 'cover_image'], true), 404);
+        $rules = array_filter($this->imageRules($request), fn ($key) =>
+            $key === $field || $key === 'remove_'.$field || str_starts_with($key, $field.'_crop'), ARRAY_FILTER_USE_KEY);
+        $validated = $request->validate($rules);
+
+        try {
+            $profile = DB::transaction(function () use ($validated, $images) {
+                $profile = $this->user->findOrFail(Auth::id())->profile()->firstOrCreate([]);
+                $images->apply($profile, $validated);
+                $profile->save();
+
+                return $profile;
+            });
+        } catch (\Throwable $error) {
+            $images->discardNewFiles();
+            throw $error;
+        }
+        $images->deleteObsoleteFiles();
+
+        $imageUrl = fn ($path) => $path
+            ? (str_starts_with($path, 'https://') || str_starts_with($path, 'http://') ? $path : asset('storage/'.$path))
+            : null;
+
+        return response()->json([
+            'url' => $imageUrl($profile->$field),
+            'source' => $imageUrl($profile->{$field.'_original'}),
+        ]);
+    }
+
     public function update(Request $request, ProfileImages $images)
     {
         if ($request->hasAny(['birthday_year', 'birthday_month', 'birthday_day'])) {
@@ -329,18 +379,7 @@ class ProfileController extends Controller
                 Rule::unique('users', 'email')->ignore(Auth::id()),
             ],
 
-            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:6144', Rule::prohibitedIf($request->boolean('remove_avatar'))],
-            'cover_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:6144', Rule::prohibitedIf($request->boolean('remove_cover_image'))],
-            'remove_avatar' => 'sometimes|boolean',
-            'remove_cover_image' => 'sometimes|boolean',
-            'avatar_crop' => 'sometimes|array:x,y,zoom',
-            'avatar_crop.x' => 'required_with:avatar_crop|numeric|between:0,100',
-            'avatar_crop.y' => 'required_with:avatar_crop|numeric|between:0,100',
-            'avatar_crop.zoom' => 'required_with:avatar_crop|numeric|between:1,3',
-            'cover_image_crop' => 'sometimes|array:x,y,zoom',
-            'cover_image_crop.x' => 'required_with:cover_image_crop|numeric|between:0,100',
-            'cover_image_crop.y' => 'required_with:cover_image_crop|numeric|between:0,100',
-            'cover_image_crop.zoom' => 'required_with:cover_image_crop|numeric|between:1,3',
+            ...$this->imageRules($request),
             'bio' => 'nullable|string|max:300',
             'region' => 'nullable|string|max:100',
             'country' => 'nullable|string|max:100',
