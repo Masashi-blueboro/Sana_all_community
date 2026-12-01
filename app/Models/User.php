@@ -18,6 +18,16 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
+    public const ROLES = ['admin', 'staff', 'teacher', 'student', 'user'];
+
+    public function canDirectMessageWith(self $user): bool
+    {
+        return ! in_array([$this->role, $user->role], [
+            ['student', 'teacher'],
+            ['teacher', 'student'],
+        ], true);
+    }
+
     /**
      * The attributes that are mass assignable.
      *

@@ -966,5 +966,17 @@
     "You unfollowed this user.": "Gi-unfollow nimo kini nga user.",
     "View community": "Tan-awa ang komunidad",
     "Applied": "Gipadapat",
-    "help": "help"
+    "help": "help",
+    "Your application was rejected.": "Ang imong aplikasyon gisalikway.",
+    "Cancel the help": "Ikansela ang tabang",
+    "Are you sure you want to delete this Help? This cannot be undone.": "Sigurado ka ba nga gusto nimong papason kini nga Tabang? Kini dili na mabawi.",
+    "Please tell the applicants why the Help is deleted.": "Palihug sultihi ang mga aplikante kung ngano nga ang Tabang gipapas.",
+    "Cancel the Help": "Ikansela ang Tabang",
+    "Student": "Estudyante",
+    "Set the unit to Philippine pesos": "Ibutang ang unit sa Philippine pesos",
+    "Staff": "Mga kawani",
+    "Teacher": "Magtutudlo",
+    "company": "kompanya",
+    "Are you sure you want to delete this comment? This community will delete forever.": "Sigurado ka ba nga gusto nimong papason kini nga komento? Kini nga komunidad mapapas hangtod sa hangtod.",
+    "Delete this community? This action cannot be undone.": "I-delete kining komunidad? Kini nga aksyon dili na mabawi."
 }

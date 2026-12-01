@@ -966,5 +966,17 @@
     "You unfollowed this user.": "您取消关注该用户。",
     "View community": "查看社区",
     "Applied": "应用",
-    "help": "help"
+    "Your application was rejected.": "您的申请被拒绝。",
+    "Cancel the help": "取消帮助",
+    "Are you sure you want to delete this Help? This cannot be undone.": "您确定要删除此帮助吗？此操作无法撤消。",
+    "Please tell the applicants why the Help is deleted.": "请告诉申请人为什么删除帮助。",
+    "Cancel the Help": "取消帮助",
+    "Student": "学生",
+    "Set the unit to Philippine pesos": "将单位设置为菲律宾比索",
+    "Staff": "职员",
+    "Teacher": "老师",
+    "company": "公司",
+    "negotiable": "可以协商的",
+    "Are you sure you want to delete this comment? This community will delete forever.": "您确定要删除此评论吗？该社区将永久删除。",
+    "Delete this community? This action cannot be undone.": "删除这个社区？此操作无法撤消。"
 }

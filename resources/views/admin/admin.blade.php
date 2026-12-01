@@ -429,7 +429,7 @@
                                 </td>
                                 <td>
                                     <span class="admin-badge {{ $user->role === 'admin' ? 'role-admin' : 'role-user' }}">
-                                        {{ $user->role === 'admin' ? __('Admin') : __('User') }}
+                                        {{ \App\Support\LocalizedValue::role($user->role) }}
                                     </span>
                                 </td>
                                 <td>
@@ -450,8 +450,8 @@
                                             @endif
                                             <button type="button" class="btn btn-outline-primary btn-sm admin-action-button"
                                                 data-bs-toggle="modal" data-bs-target="#change-role-user-{{ $user->id }}"
-                                                aria-label="{{ $user->role === 'admin' ? __('Change to user') : __('Make admin') }} {{ $user->username ?: __('Unknown user') }}"
-                                                title="{{ $user->role === 'admin' ? __('Change to user') : __('Make admin') }}">
+                                                aria-label="{{ $user->role === 'user' ? __('Make admin') : __('Change role') }} {{ $user->username ?: __('Unknown user') }}"
+                                                title="{{ $user->role === 'user' ? __('Make admin') : __('Change role') }}">
                                                 <i class="fa-solid fa-user-gear"></i>
                                             </button>
                                         </div>

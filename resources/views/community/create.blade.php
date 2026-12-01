@@ -276,7 +276,7 @@
                 <p class="event-form-help mb-0">{{ __('This action cannot be undone.') }}</p>
             </div>
             <form action="{{ route('community.destroy', $community->id) }}" method="POST"
-                onsubmit="return confirm('このコミュニティを削除しますか？この操作は取り消せません。');">
+                onsubmit="return confirm(@json(__('Delete this community? This action cannot be undone.')));">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-outline-danger px-4">{{ __('Delete community') }}</button>

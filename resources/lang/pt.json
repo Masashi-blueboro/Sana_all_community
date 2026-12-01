@@ -967,5 +967,17 @@
     "You unfollowed this user.": "Você deixou de seguir este usuário.",
     "View community": "Ver comunidade",
     "Applied": "Aplicado",
-    "help": "help"
+    "Your application was rejected.": "Sua inscrição foi rejeitada.",
+    "Cancel the help": "Cancelar a ajuda",
+    "Are you sure you want to delete this Help? This cannot be undone.": "Tem certeza de que deseja excluir esta Ajuda? Isto não pode ser desfeito.",
+    "Please tell the applicants why the Help is deleted.": "Por favor, informe aos candidatos por que a Ajuda foi excluída.",
+    "Cancel the Help": "Cancelar a ajuda",
+    "Student": "Estudante",
+    "Set the unit to Philippine pesos": "Defina a unidade para pesos filipinos",
+    "Staff": "Funcionários",
+    "Teacher": "Professor",
+    "company": "empresa",
+    "negotiable": "negociável",
+    "Are you sure you want to delete this comment? This community will delete forever.": "Tem certeza de que deseja excluir este comentário? Esta comunidade será excluída para sempre.",
+    "Delete this community? This action cannot be undone.": "Excluir esta comunidade? Esta ação não pode ser desfeita."
 }
