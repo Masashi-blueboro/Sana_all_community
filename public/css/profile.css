@@ -552,3 +552,21 @@
 
 .profile-overview .profile-private-label { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--profile-muted); font-size: 11px; }
 .profile-private-label i { font-size: 10px; }
+
+/* Image editing: secondary tools first, independent save action last. */
+.profile-editor .profile-image-controls { padding: 12px; border: 1px solid var(--profile-border); border-radius: 10px; background: #f7fafc; }
+.profile-editor .profile-image-buttons { align-items: center; gap: 8px; }
+.profile-editor .profile-image-buttons button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 9px 13px; line-height: 1.4; }
+.profile-editor .profile-image-buttons button[hidden] { display: none; }
+.profile-editor .profile-image-buttons button:focus-visible { outline: 3px solid var(--profile-accent); outline-offset: 3px; }
+.profile-editor .profile-image-buttons [data-image-remove] { border-color: transparent; background: transparent; color: #92524c; }
+.profile-editor .profile-image-buttons [data-image-remove]:hover:not(:disabled) { background: #fff0ed; color: #b42318; }
+.profile-editor .profile-image-buttons [data-image-save] { margin-inline-start: auto; border-color: var(--profile-accent); background: var(--profile-accent); color: white; box-shadow: 0 2px 4px #24364012; }
+.profile-editor .profile-image-buttons [data-image-save]:hover:not(:disabled) { background: #1e627b; border-color: #1e627b; }
+.profile-editor .profile-photo-field { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--profile-border); }
+.profile-editor .profile-upload-feedback:not(:empty) { padding: 10px 14px; border: 1px solid #f2ccc6; border-radius: 8px; background: #fff5f3; line-height: 1.6; }
+.profile-editor .profile-upload-feedback.is-success { color: #226347; border-color: #bedfce; background: #eff9f3; }
+@media (max-width: 575px) {
+    .profile-editor .profile-image-buttons button { flex: 1 1 auto; }
+    .profile-editor .profile-image-buttons [data-image-save] { flex-basis: 100%; margin-inline-start: 0; }
+}

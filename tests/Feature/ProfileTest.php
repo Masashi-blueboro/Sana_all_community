@@ -162,7 +162,7 @@ class ProfileTest extends TestCase
             ->assertDontSee('Other Private Block')->assertDontSee('Expired Block')
             ->assertViewHas('blockedUsers', fn ($blocks) => $blocks->total() === 1);
         $this->from($url)->delete(route('messages.unblock', $blocked))->assertRedirect($url);
-        $this->get($url)->assertOk()->assertSee("You haven't blocked anyone.", false);
+        $this->get($url)->assertOk()->assertSee("You haven't blocked anyone.");
         $this->assertDatabaseHas('user_blocks', ['blocked_by' => $blocked->id, 'user_id' => $other->id]);
         $this->get(route('profile.show', $viewer))->assertOk()->assertDontSee('Block list');
     }

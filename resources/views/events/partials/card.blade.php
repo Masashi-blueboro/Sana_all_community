@@ -298,8 +298,16 @@
     </div>
 </article>
 
+{{-- このカードのイベントの中止モーダル（自分のイベントだけ）。一覧の $events がないページ（コミュニティのページなど）でも使えるように、このカードの分だけ出す --}}
 @if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
-    @include('events.partials.delete-event-modal', [
+    @php
+        $modalId = 'cancelEventModal-' . $event->id;
+        $reasonId = 'cancel_reason-' . $event->id;
+    @endphp
+
+    @include('events.partials.cancel-event-modal', [
         'event' => $event,
+        'modalId' => $modalId,
+        'reasonId' => $reasonId,
     ])
 @endif

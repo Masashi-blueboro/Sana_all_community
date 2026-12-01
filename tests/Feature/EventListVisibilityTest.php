@@ -52,22 +52,23 @@ class EventListVisibilityTest extends TestCase
             ->assertViewHas('events', fn ($events) => $events->pluck('title')->all() === ['Open Picnic']);
     }
 
-    public function test_hosts_still_see_all_their_own_events(): void
+    public function test_hosts_still_see_their_own_drafts_and_private_events(): void
     {
         $host = User::factory()->create();
         $this->seedEvents($host);
 
+        // 自分の下書き・非公開は出る。中止したイベントは自分のものでも出さない（main のルール）
         $this->actingAs($host)
             ->get(route('events.index'))
             ->assertOk()
             ->assertSee('Open Picnic')
             ->assertSee('Draft Picnic')
             ->assertSee('Private Picnic')
-            ->assertSee('Cancelled Picnic');
+            ->assertDontSee('Cancelled Picnic');
 
         // My Event の絞り込みでも、自分の下書きなどはそのまま出る
         $this->get(route('events.index', ['my_event' => 1]))
             ->assertOk()
-            ->assertViewHas('events', fn ($events) => $events->count() === 4);
+            ->assertViewHas('events', fn ($events) => $events->count() === 3);
     }
 }

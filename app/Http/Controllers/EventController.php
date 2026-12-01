@@ -26,10 +26,16 @@ class EventController extends Controller
     public function index(Request $request)
     {
         // コミュニティ内のイベントはイベントページに出さない
-        // 他の人の下書き・非公開・中止したイベントは出さない（自分のイベントは全部出す。検索の候補や全体検索と同じルール）
+        // 他の人の下書き・非公開のイベントは出さない（自分のイベントは出す。検索の候補や全体検索と同じルール）
+        // 中止したイベントは、自分のものでもイベントページには出さない
         $query = Event::query()
             ->listedFor(Auth::user())
             ->whereNull('community_id')
+            ->where(function ($statusQuery) {
+                $statusQuery
+                    ->whereNull('status')
+                    ->orWhere('status', '!=', 'cancelled');
+            })
             ->where('end_at', '>=', now());
 
         // get categories
@@ -51,7 +57,7 @@ class EventController extends Controller
         $keyword = trim($validated['keyword'] ?? '');
 
         // サイト共通の検索ルール（タイトル・説明・場所・主催者・カテゴリー。言葉を分けると全部を含むもの）
-        $query->when($keyword !== '', fn ($query) => $query->search($keyword));
+        $query->when($keyword !== '', fn($query) => $query->search($keyword));
 
         // search categories
         $query->when(

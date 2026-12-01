@@ -1587,10 +1587,12 @@
                                                         ? $avatarPath : asset('storage/'.$avatarPath);
                                                 @endphp
                                                 <img src="{{ $avatarUrl }}" alt="{{ Auth::user()->username ?: __('Unknown user') }}"
-                                                    class="rounded-circle navbar-avatar" width="30" height="30">
+                                                    class="rounded-circle navbar-avatar" width="30" height="30" data-profile-saved-avatar>
                                             @else
-                                                <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+                                                <img src="{{ asset('images/onlylogo.jpg') }}" alt="{{ Auth::user()->username ?: __('Unknown user') }}"
+                                                    class="rounded-circle navbar-avatar" width="30" height="30" data-profile-saved-avatar hidden>
                                             @endif
+                                            <span data-profile-avatar-initial @if (Auth::user()->profile?->avatar) hidden @endif><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
                                             <span class="fs-6 fw-bold">{{ __($greeting) }}, <br>{{ Auth::user()->username }}</span>
                                         </a>
                                         <div class="dropdown-menu account-dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">

@@ -105,6 +105,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::delete('/{user}/follow', [ProfileController::class, 'unfollow'])->name('unfollow');
         Route::get('/profile/{id}/show', [ProfileController::class, 'show'])->name('show');
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('edit');
+        Route::patch('/profile/images/{field}', [ProfileController::class, 'updateImage'])->name('image.update');
         Route::patch('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     });
 
@@ -274,7 +275,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // ==========================================================================
-// =============================== Job->Help Routes ===============================
+// =============================== Help Routes ===============================
 // ==========================================================================
 Route::get('/helps', [HelpController::class, 'index'])->name('helps.index');
 
@@ -283,7 +284,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/helps', [HelpController::class, 'store'])->name('helps.store');
     Route::get('/helps/{help}/edit', [HelpController::class, 'edit'])->name('helps.edit');
     Route::put('/helps/{help}', [HelpController::class, 'update'])->name('helps.update');
-    Route::delete('/helps/{help}', [HelpController::class, 'destroy'])->name('helps.destroy');
+    Route::patch('helps/{help}/cancel', [HelpController::class, 'cancel'])->name('helps.cancel');
 
     // Application
     Route::post('/helps/{help}/applications', [HelpApplicationController::class, 'store'])->name('helps.applications.store');
