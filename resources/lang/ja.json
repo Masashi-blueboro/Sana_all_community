@@ -967,5 +967,18 @@
     "You unfollowed this user.": "このユーザーのフォローを解除しました。",
     "View community": "コミュニティを見る",
     "Applied": "適用済み",
-    "help": "help"
+    "help": "help",
+    "Your application was rejected.": "あなたの申請は拒否されました。",
+    "Cancel the help": "ヘルプをキャンセルする",
+    "Are you sure you want to delete this Help? This cannot be undone.": "このヘルプを削除してもよろしいですか?これを元に戻すことはできません。",
+    "Please tell the applicants why the Help is deleted.": "ヘルプが削除された理由を申請者に伝えてください。",
+    "Cancel the Help": "ヘルプをキャンセルする",
+    "Student": "学生",
+    "Set the unit to Philippine pesos": "単位をフィリピン ペソに設定します",
+    "Staff": "スタッフ",
+    "Teacher": "教師",
+    "company": "会社",
+    "negotiable": "交渉可能",
+    "Are you sure you want to delete this comment? This community will delete forever.": "このコメントを削除してもよろしいですか?このコミュニティは永久に削除されます。",
+    "Delete this community? This action cannot be undone.": "このコミュニティを削除しますか?この操作は元に戻すことができません。"
 }

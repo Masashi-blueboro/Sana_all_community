@@ -84,6 +84,11 @@ class ExampleTest extends TestCase
             ->assertViewIs('admin.admin')
             ->assertSee('Make admin');
 
+        foreach (User::ROLES as $role) {
+            $this->get(route('admin.users'))
+                ->assertSee('value="' . $role . '"', false);
+        }
+
         $this->get(route('admin.categories.index'))
             ->assertOk()
             ->assertViewIs('admin.sections.index')
@@ -103,16 +108,17 @@ class ExampleTest extends TestCase
                 ->assertSee('aria-current="page"', false);
         }
 
-        $this->post(route('admin.users.role', $user->id), [
-            '_method' => 'PATCH',
-            'role' => 'admin',
-        ])->assertRedirect(route('admin.users'))
-            ->assertSessionHas('status');
+        foreach (User::ROLES as $role) {
+            $this->patch(route('admin.users.role', $user->id), [
+                'role' => $role,
+            ])->assertRedirect(route('admin.users'))
+                ->assertSessionHas('status');
 
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id,
-            'role' => 'admin',
-        ]);
+            $this->assertDatabaseHas('users', [
+                'id' => $user->id,
+                'role' => $role,
+            ]);
+        }
     }
 
     public function test_admin_can_activate_a_deactivated_user_from_the_modal_action(): void

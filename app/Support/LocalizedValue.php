@@ -173,6 +173,9 @@ final class LocalizedValue
     {
         $key = match ($value) {
             'admin' => 'Admin',
+            'staff' => 'Staff',
+            'teacher' => 'Teacher',
+            'student' => 'Student',
             'user' => 'User',
             'organizer' => 'Organizer',
             'owner' => 'Owner',

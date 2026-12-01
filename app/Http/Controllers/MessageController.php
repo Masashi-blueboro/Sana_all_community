@@ -56,6 +56,7 @@ class MessageController extends Controller
     {
         $currentUserId = (int) Auth::id();
         abort_if($user->id === $currentUserId, 404);
+        abort_unless(Auth::user()->canDirectMessageWith($user), 403, 'Students and teachers cannot message each other directly.');
         $canSend = ! UserBlock::blocksEitherWay($currentUserId, (int) $user->id);
 
         $messages = $this->conversationMessages($currentUserId, $user)
@@ -91,6 +92,7 @@ class MessageController extends Controller
     {
         $currentUserId = (int) Auth::id();
         abort_if($user->id === $currentUserId, 404);
+        abort_unless(Auth::user()->canDirectMessageWith($user), 403, 'Students and teachers cannot message each other directly.');
         abort_if(UserBlock::blocksEitherWay($currentUserId, (int) $user->id), 403, 'Messaging is unavailable because one of you blocked the other.');
 
         $validated = $request->validate([

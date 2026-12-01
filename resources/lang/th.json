@@ -966,5 +966,17 @@
     "You unfollowed this user.": "คุณเลิกติดตามผู้ใช้รายนี้",
     "View community": "ดูชุมชน",
     "Applied": "สมัครแล้ว",
-    "help": "help"
+    "Your application was rejected.": "ใบสมัครของคุณถูกปฏิเสธ",
+    "Cancel the help": "ยกเลิกการช่วยเหลือ",
+    "Are you sure you want to delete this Help? This cannot be undone.": "คุณแน่ใจหรือไม่ว่าต้องการลบความช่วยเหลือนี้ สิ่งนี้ไม่สามารถยกเลิกได้",
+    "Please tell the applicants why the Help is deleted.": "กรุณาบอกผู้สมัครว่าเหตุใดความช่วยเหลือจึงถูกลบ",
+    "Cancel the Help": "ยกเลิกวิธีใช้",
+    "Student": "นักเรียน",
+    "Set the unit to Philippine pesos": "ตั้งหน่วยเป็นเปโซฟิลิปปินส์",
+    "Staff": "พนักงาน",
+    "Teacher": "ครู",
+    "company": "บริษัท",
+    "negotiable": "ต่อรองได้",
+    "Are you sure you want to delete this comment? This community will delete forever.": "คุณแน่ใจหรือไม่ว่าต้องการลบความคิดเห็นนี้ ชุมชนนี้จะถูกลบอย่างถาวร",
+    "Delete this community? This action cannot be undone.": "ลบชุมชนนี้ใช่ไหม การดำเนินการนี้ไม่สามารถยกเลิกได้"
 }

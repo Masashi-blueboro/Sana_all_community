@@ -81,7 +81,7 @@ class UsersController extends Controller
         abort_if((int) $id === (int) $request->user()->getKey(), 403);
 
         $validated = $request->validate([
-            'role' => ['required', 'in:admin,user'],
+            'role' => ['required', 'in:' . implode(',', User::ROLES)],
         ]);
 
         $this->user->withTrashed()->findOrFail($id)->update($validated);

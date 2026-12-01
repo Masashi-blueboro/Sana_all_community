@@ -967,5 +967,18 @@
     "You unfollowed this user.": "이 사용자를 팔로우 해제했습니다.",
     "View community": "커뮤니티 보기",
     "Applied": "적용된",
-    "help": "help"
+    "help": "help",
+    "Your application was rejected.": "귀하의 신청이 거부되었습니다.",
+    "Cancel the help": "도움말 취소",
+    "Are you sure you want to delete this Help? This cannot be undone.": "이 도움말을 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+    "Please tell the applicants why the Help is deleted.": "도움말이 삭제된 이유를 신청자에게 알려주세요.",
+    "Cancel the Help": "도움말 취소",
+    "Student": "학생",
+    "Set the unit to Philippine pesos": "단위를 필리핀 페소로 설정하세요",
+    "Staff": "직원",
+    "Teacher": "선생님",
+    "company": "회사",
+    "negotiable": "협상 가능",
+    "Are you sure you want to delete this comment? This community will delete forever.": "이 댓글을 삭제하시겠습니까? 이 커뮤니티는 완전히 삭제됩니다.",
+    "Delete this community? This action cannot be undone.": "이 커뮤니티를 삭제하시겠습니까? 이 작업은 취소할 수 없습니다."
 }

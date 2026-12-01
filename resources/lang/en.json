@@ -967,5 +967,18 @@
     "You unfollowed this user.": "You unfollowed this user.",
     "View community": "View community",
     "Applied": "Applied",
-    "help": "help"
+    "help": "help",
+    "Your application was rejected.": "Your application was rejected.",
+    "Cancel the help": "Cancel the help",
+    "Are you sure you want to delete this Help? This cannot be undone.": "Are you sure you want to delete this Help? This cannot be undone.",
+    "Please tell the applicants why the Help is deleted.": "Please tell the applicants why the Help is deleted.",
+    "Cancel the Help": "Cancel the Help",
+    "Student": "Student",
+    "Set the unit to Philippine pesos": "Set the unit to Philippine pesos",
+    "Staff": "Staff",
+    "Teacher": "Teacher",
+    "company": "company",
+    "negotiable": "negotiable",
+    "Are you sure you want to delete this comment? This community will delete forever.": "Are you sure you want to delete this comment? This community will delete forever.",
+    "Delete this community? This action cannot be undone.": "Delete this community? This action cannot be undone."
 }

@@ -967,5 +967,18 @@
     "You unfollowed this user.": "لقد قمت بإلغاء متابعة هذا المستخدم.",
     "View community": "عرض المجتمع",
     "Applied": "مُطبَّق",
-    "help": "help"
+    "help": "help",
+    "Your application was rejected.": "تم رفض طلبك.",
+    "Cancel the help": "إلغاء المساعدة",
+    "Are you sure you want to delete this Help? This cannot be undone.": "هل أنت متأكد أنك تريد حذف هذه التعليمات؟ لا يمكن التراجع عن هذا.",
+    "Please tell the applicants why the Help is deleted.": "يرجى إخبار المتقدمين عن سبب حذف المساعدة.",
+    "Cancel the Help": "إلغاء المساعدة",
+    "Student": "طالب",
+    "Set the unit to Philippine pesos": "اضبط الوحدة على البيزو الفلبيني",
+    "Staff": "طاقم عمل",
+    "Teacher": "مدرس",
+    "company": "شركة",
+    "negotiable": "قابل للتفاوض",
+    "Are you sure you want to delete this comment? This community will delete forever.": "هل أنت متأكد أنك تريد حذف هذا التعليق؟ سيتم حذف هذا المجتمع إلى الأبد.",
+    "Delete this community? This action cannot be undone.": "هل تريد حذف هذا المجتمع؟ لا يمكن التراجع عن هذا الإجراء."
 }

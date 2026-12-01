@@ -49,6 +49,19 @@ class MessageModerationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_students_and_teachers_cannot_message_each_other(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+
+        $this->actingAs($student)
+            ->getJson(route('messages.conversation', $teacher))
+            ->assertForbidden();
+
+        $this->postJson(route('messages.send', $teacher), ['message' => 'Hello'])
+            ->assertForbidden();
+    }
+
     public function test_conversation_participant_can_soft_delete_a_message(): void
     {
         $sender = User::factory()->create();

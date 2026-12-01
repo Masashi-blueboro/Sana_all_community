@@ -221,7 +221,7 @@
 
         $category = $help->getRelation('category');
 
-        $rewardLabel = collect([$help->reward_type, $help->reward_amount])
+        $rewardLabel = collect([$rewardTypeLabel, $help->reward_amount])
             ->filter(fn($value) => filled($value))
             ->implode(' / ');
     @endphp

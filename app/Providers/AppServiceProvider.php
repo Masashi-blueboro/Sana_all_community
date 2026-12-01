@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (config('app.env') === 'production') {
+            URL::forceScheme('https');
+        }
+
         Lang::handleMissingKeysUsing(function (
             string $key,
             array $replace,
@@ -63,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function ($view): void {
             $currentUserId = Auth::id();
+            $currentUser = Auth::user();
             $storedOrder = json_decode((string) SiteSetting::get('header_category_order', ''), true);
             $categoryOrder = array_values(array_filter(is_array($storedOrder) ? $storedOrder : ['Events', 'Meet up', 'Sports', 'Exchange', 'Jobs', 'Help']));
             $categoryOrder = $categoryOrder ?: ['Events', 'Meet up', 'Sports', 'Exchange', 'Jobs', 'Help'];
@@ -103,6 +109,14 @@ class AppServiceProvider extends ServiceProvider
                     ->unique(fn (Message $message) => (int) $message->sender_id === (int) $currentUserId
                         ? $message->receiver_id
                         : $message->sender_id)
+                    ->filter(function (Message $message) use ($currentUserId, $currentUser): bool {
+                        $participant = (int) $message->sender_id === $currentUserId
+                            ? $message->receiver
+                            : $message->sender;
+
+                        return $participant !== null
+                            && $currentUser?->canDirectMessageWith($participant);
+                    })
                     ->map(function (Message $message) use ($currentUserId, $unreadMessageSenderIds): array {
                         $participant = (int) $message->sender_id === (int) $currentUserId
                             ? $message->receiver
@@ -220,6 +234,7 @@ class AppServiceProvider extends ServiceProvider
                     )
                     ->inRandomOrder()
                     ->get(['id', 'username'])
+                    ->filter(fn (User $recipient): bool => $currentUser?->canDirectMessageWith($recipient))
                 : collect();
             $followedMessageRecipients = $messageRecipients->whereIn('id', $followedRecipientIds)->values();
             $otherMessageRecipients = $messageRecipients->whereNotIn('id', $followedRecipientIds)->values();
