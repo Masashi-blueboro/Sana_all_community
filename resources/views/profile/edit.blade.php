@@ -53,15 +53,13 @@
                         <h2 id="profile-image-title">{{ __('Adjust photo') }}</h2>
                         <button type="button" class="btn-close" data-crop-cancel aria-label="{{ __('Close image adjustment') }}"></button>
                     </div>
-                    <p id="profile-image-help-text">{{ __('Drag the image to reposition it, or use the sliders below.') }}</p>
+                    <p id="profile-image-help-text">{{ app()->getLocale() === 'ja' ? '画像をドラッグして位置を変更できます。' : __('Drag the image to reposition it.') }}</p>
                     <div class="profile-crop-frame" data-crop-frame>
                         <canvas width="400" height="400" aria-label="{{ __('Image crop preview') }}"></canvas>
                     </div>
-                    <div class="profile-crop-sliders">
-                        <label for="profile-crop-zoom">{{ __('Zoom') }}</label><input type="range" id="profile-crop-zoom" min="1" max="3" step="0.05" value="1">
-                        <label for="profile-crop-x">{{ __('Horizontal position') }}</label><input type="range" id="profile-crop-x" min="0" max="100" step="0.1" value="50">
-                        <label for="profile-crop-y">{{ __('Vertical position') }}</label><input type="range" id="profile-crop-y" min="0" max="100" step="0.1" value="50">
-                    </div>
+                    <input type="hidden" id="profile-crop-zoom" value="1">
+                    <input type="hidden" id="profile-crop-x" value="50">
+                    <input type="hidden" id="profile-crop-y" value="50">
                     <p class="profile-crop-feedback" role="status" aria-live="polite"></p>
                     <div class="profile-crop-actions">
                         <button type="button" data-crop-reset>{{ __('Reset position') }}</button>

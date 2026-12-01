@@ -241,7 +241,7 @@
                             <span class="profile-event-count">{{ $events->count() }} {{ $events->count() === 1 ? __('event') : __('events') }}</span>
                         </div>
                         <nav class="profile-history-filters" aria-label="{{ __('Filter hosted events') }}">
-                            @foreach (['all' => 'All', 'upcoming' => 'Upcoming', 'past' => 'Past'] + ((int) auth()->id() === (int) $user->id ? ['draft' => 'Drafts'] : []) as $value => $label)
+                            @foreach (['all' => 'All', 'upcoming' => 'Upcoming', 'past' => 'Past'] as $value => $label)
                                 <a href="{{ route('profile.show', ['id' => $user->id, 'tab' => 'event', 'event_filter' => $value]) }}#profile-activity" @if ($eventFilter === $value) aria-current="page" @endif>{{ __($label) }}</a>
                             @endforeach
                         </nav>
