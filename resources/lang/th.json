@@ -948,6 +948,7 @@
     "Find people": "ค้นหาผู้คน",
     "This image could not be opened. Choose another image.": "ไม่สามารถเปิดภาพนี้ได้ เลือกภาพอื่น",
     "Adjust cover position": "ปรับตำแหน่งฝาครอบ",
+    "Adjust icon position": "ปรับตำแหน่งไอคอน",
     "Today": "วันนี้",
     "My Help": "ความช่วยเหลือของฉัน",
     "Your application has been approved.": "ใบสมัครของคุณได้รับการอนุมัติแล้ว",
@@ -964,5 +965,6 @@
     "You are now following this user.": "ขณะนี้คุณกำลังติดตามผู้ใช้รายนี้",
     "You unfollowed this user.": "คุณเลิกติดตามผู้ใช้รายนี้",
     "View community": "ดูชุมชน",
-    "Applied": "สมัครแล้ว"
+    "Applied": "สมัครแล้ว",
+    "help": "help"
 }

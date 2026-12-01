@@ -10,11 +10,11 @@
 @endphp
 
 <article class="event-card">
-    <div class="event-card-image-wrapper">
+    <div class="event-card-image-wrapper" style="overflow: hidden; isolation: isolate;">
         @if ($community->image)
-            {{-- 写真全体を枠内に収める --}}
+            {{-- 作成・編集画面で決めた位置とズームで出す（イベントと同じ出し方。決めていなければ写真全体を枠内に収める） --}}
             <img src="{{ asset('storage/' . $community->image) }}" alt="{{ $community->name }} cover image"
-                class="event-card-image community-card-image">
+                class="event-card-image community-card-image" @if ($imageStyle = $community->imageStyle()) style="{{ $imageStyle }}" @endif>
         @else
             <div class="community-card-placeholder">{{ strtoupper(substr($community->name, 0, 2)) }}</div>
         @endif

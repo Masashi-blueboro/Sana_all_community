@@ -335,8 +335,9 @@
                     <div class="event-grid profile-bookmark-grid">
                         @forelse ($joinedCommunities as $community)
                             <article class="card h-100 overflow-hidden profile-community-card">
-                                <a href="{{ route('community.show', $community->id) }}">
-                                    <img src="{{ $imageUrl($community->image, asset('images/onlylogo.jpg')) }}" alt="{{ $community->name }}" class="w-100" style="height: 160px; object-fit: cover;" loading="lazy">
+                                <a href="{{ route('community.show', $community->id) }}" class="d-block overflow-hidden" style="isolation: isolate;">
+                                    {{-- 作成・編集画面で決めた位置とズームで出す（イベントと同じ出し方。決めていなければ今までどおり枠いっぱい） --}}
+                                    <img src="{{ $imageUrl($community->image, asset('images/onlylogo.jpg')) }}" alt="{{ $community->name }}" class="w-100 d-block" style="height: 160px; {{ ($community->image ? $community->imageStyle() : null) ?? 'object-fit: cover;' }}" loading="lazy">
                                 </a>
                                 <div class="card-body">
                                     <h3 class="h5"><a href="{{ route('community.show', $community->id) }}">{{ $community->name }}</a></h3>

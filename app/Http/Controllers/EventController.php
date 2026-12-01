@@ -26,7 +26,11 @@ class EventController extends Controller
     public function index(Request $request)
     {
         // コミュニティ内のイベントはイベントページに出さない
-        $query = Event::query()->whereNull('community_id')->where('end_at', '>=', now());
+        // 他の人の下書き・非公開・中止したイベントは出さない（自分のイベントは全部出す。検索の候補や全体検索と同じルール）
+        $query = Event::query()
+            ->listedFor(Auth::user())
+            ->whereNull('community_id')
+            ->where('end_at', '>=', now());
 
         // get categories
         $categories = Category::query()

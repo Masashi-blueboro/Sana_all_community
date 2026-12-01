@@ -949,6 +949,7 @@
     "Find people": "사람 찾기",
     "This image could not be opened. Choose another image.": "이 이미지를 열 수 없습니다. 다른 이미지를 선택하세요.",
     "Adjust cover position": "커버 위치 조정",
+    "Adjust icon position": "아이콘 위치 조정",
     "Today": "오늘",
     "My Help": "나의 도움",
     "Your application has been approved.": "귀하의 신청서가 승인되었습니다.",
@@ -965,5 +966,6 @@
     "You are now following this user.": "귀하는 이제 이 사용자를 팔로우하고 있습니다.",
     "You unfollowed this user.": "이 사용자를 팔로우 해제했습니다.",
     "View community": "커뮤니티 보기",
-    "Applied": "적용된"
+    "Applied": "적용된",
+    "help": "help"
 }

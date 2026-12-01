@@ -948,6 +948,7 @@
     "Find people": "Pangita ug mga tawo",
     "This image could not be opened. Choose another image.": "Kini nga hulagway dili maablihan. Pagpili og laing hulagway.",
     "Adjust cover position": "I-adjust ang posisyon sa tabon",
+    "Adjust icon position": "I-adjust ang posisyon sa icon",
     "Today": "Karon",
     "My Help": "Akong Tabang",
     "Your application has been approved.": "Naaprobahan na ang imong aplikasyon.",
@@ -964,5 +965,6 @@
     "You are now following this user.": "Gisundan na nimo kini nga tiggamit.",
     "You unfollowed this user.": "Gi-unfollow nimo kini nga user.",
     "View community": "Tan-awa ang komunidad",
-    "Applied": "Gipadapat"
+    "Applied": "Gipadapat",
+    "help": "help"
 }

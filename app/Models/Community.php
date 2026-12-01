@@ -28,8 +28,45 @@ class Community extends Model
 
     protected $fillable = [
         'owner_id', 'name', 'description', 'category', 'location', 'guidelines',
-        'image', 'icon', 'visibility', 'language',
+        'image', 'image_crop', 'icon', 'icon_crop', 'visibility', 'language',
     ];
+
+    protected $casts = [
+        'image_crop' => 'array',
+        'icon_crop' => 'array',
+    ];
+
+    /**
+     * カバー画像の見せ方（作成・編集画面で調整した位置とズーム）。<img> の style に入れる。
+     * イベントの Event::imageStyle と同じ出し方：写真全体を枠に入れて（contain）、位置を決めてズームする。
+     * 調整していないときは null（今までどおり写真全体を出す）。
+     */
+    public function imageStyle(): ?string
+    {
+        return self::cropStyle($this->image_crop);
+    }
+
+    /**
+     * アイコンの見せ方（カバー画像と同じ出し方）。調整していないときは null。
+     */
+    public function iconStyle(): ?string
+    {
+        return self::cropStyle($this->icon_crop);
+    }
+
+    private static function cropStyle(?array $crop): ?string
+    {
+        if (empty($crop['zoom'])) {
+            return null;
+        }
+
+        $zoom = (float) ($crop['zoom'] ?? 1);
+        $x = (float) ($crop['x'] ?? 50);
+        $y = (float) ($crop['y'] ?? 50);
+
+        return "object-fit: contain; object-position: {$x}% {$y}%; "
+            ."transform: scale({$zoom}); transform-origin: {$x}% {$y}%;";
+    }
 
     public static function getLocalizedCategoryName(?string $category): string
     {

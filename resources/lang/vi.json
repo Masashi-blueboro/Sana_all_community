@@ -948,6 +948,7 @@
     "Find people": "Tìm người",
     "This image could not be opened. Choose another image.": "Hình ảnh này không thể mở được. Chọn một hình ảnh khác.",
     "Adjust cover position": "Điều chỉnh vị trí nắp",
+    "Adjust icon position": "Điều chỉnh vị trí biểu tượng",
     "Today": "Hôm nay",
     "My Help": "Trợ giúp của tôi",
     "Your application has been approved.": "Đơn đăng ký của bạn đã được phê duyệt.",
@@ -964,5 +965,6 @@
     "You are now following this user.": "Bạn hiện đang theo dõi người dùng này.",
     "You unfollowed this user.": "Bạn đã hủy theo dõi người dùng này.",
     "View community": "Xem cộng đồng",
-    "Applied": "Đã áp dụng"
+    "Applied": "Đã áp dụng",
+    "help": "help"
 }

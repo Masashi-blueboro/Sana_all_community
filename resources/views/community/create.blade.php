@@ -172,29 +172,36 @@
 
             <div class="row g-4">
                 {{-- Icon --}}
-                <div class="col-md-4">
+                {{-- （カバー画像と同じ調整画面で、見せる位置とズームを決める。プレビューは正方形） --}}
+                <div class="col-12">
                     <label for="community-icon" class="event-form-label">{{ __('Community icon') }}</label>
-                    {{-- アイコンのプレビュー枠（写真全体を枠内に収める） --}}
-                    <div class="border rounded-3 bg-light d-flex align-items-center justify-content-center overflow-hidden mb-2" style="width: 120px; height: 120px;">
-                        <img data-preview="community-icon" src="{{ $editing && ($community->icon ?? null) ? asset('storage/' . $community->icon) : '' }}" alt="{{ __('Community icon preview') }}" class="w-100 h-100 object-fit-contain @if (! ($editing && ($community->icon ?? null))) d-none @endif">
-                        <i data-preview-empty="community-icon" class="fa-regular fa-image fs-2 text-secondary @if ($editing && ($community->icon ?? null)) d-none @endif"></i>
-                    </div>
                     <input id="community-icon" name="icon" type="file" accept="image/png,image/jpeg" class="form-control @error('icon') is-invalid @enderror">
                     <small class="event-form-help">{{ __('Square JPG or PNG, up to 5MB.') }}</small>
                     @error('icon') <div class="text-danger small">{{ $message }}</div> @enderror
+                    @include('events.partials.image-crop-editor', [
+                        'imageUrl' => $editing && ($community->icon ?? null) ? asset('storage/' . $community->icon) : null,
+                        'crop' => $editing ? ($community->icon_crop ?? []) : [],
+                        'fileInputId' => 'community-icon',
+                        'frameRatio' => '1 / 1',
+                        'prefix' => 'icon-crop',
+                        'field' => 'icon_crop',
+                        'title' => __('Adjust icon position'),
+                        'frameWidth' => '200px',
+                    ])
                 </div>
 
-                {{-- Cover image --}}
-                <div class="col-md-8">
+                {{-- Cover image（イベントと同じ調整画面で、見せる位置とズームを決める。プレビューはコミュニティのページの上と同じ形） --}}
+                <div class="col-12">
                     <label for="community-cover-image" class="event-form-label">{{ __('Cover image') }}</label>
-                    {{-- カバー画像のプレビュー枠（写真の縦横比に合わせて高さが変わる） --}}
-                    <div class="border rounded-3 bg-white d-flex align-items-center justify-content-center overflow-hidden mb-2">
-                        <img data-preview="community-cover-image" src="{{ $editing && ($community->image ?? null) ? asset('storage/' . $community->image) : '' }}" alt="{{ __('Cover image preview') }}" class="d-block w-100 object-fit-contain @if (! ($editing && ($community->image ?? null))) d-none @endif" style="max-height: 320px;">
-                        <i data-preview-empty="community-cover-image" class="fa-regular fa-image fs-2 text-secondary my-5 @if ($editing && ($community->image ?? null)) d-none @endif"></i>
-                    </div>
                     <input id="community-cover-image" name="cover_image" type="file" accept="image/png,image/jpeg" class="form-control @error('cover_image') is-invalid @enderror">
                     <small class="event-form-help">{{ __('JPG or PNG, up to 5MB. Recommended size: 1600 × 600 px.') }}</small>
                     @error('cover_image') <div class="text-danger small">{{ $message }}</div> @enderror
+                    @include('events.partials.image-crop-editor', [
+                        'imageUrl' => $editing && ($community->image ?? null) ? asset('storage/' . $community->image) : null,
+                        'crop' => $editing ? ($community->image_crop ?? []) : [],
+                        'fileInputId' => 'community-cover-image',
+                        'frameRatio' => '1100 / 260',
+                    ])
                 </div>
             </div>
         </div>
@@ -278,24 +285,4 @@
     @endif
 </div>
 
-
-<script>
-    // 選択した画像をプレビュー枠に表示する
-    ['community-icon', 'community-cover-image'].forEach(id => {
-        const input = document.getElementById(id);
-        const preview = document.querySelector(`[data-preview="${id}"]`);
-        const empty = document.querySelector(`[data-preview-empty="${id}"]`);
-        let objectUrl;
-
-        input.addEventListener('change', event => {
-            const file = event.target.files[0];
-            if (!file) return;
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
-            objectUrl = URL.createObjectURL(file);
-            preview.src = objectUrl;
-            preview.classList.remove('d-none');
-            empty.classList.add('d-none');
-        });
-    });
-</script>
 @endsection

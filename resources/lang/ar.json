@@ -949,6 +949,7 @@
     "Find people": "ابحث عن الناس",
     "This image could not be opened. Choose another image.": "لا يمكن فتح هذه الصورة. اختر صورة أخرى.",
     "Adjust cover position": "ضبط موضع الغطاء",
+    "Adjust icon position": "ضبط موضع الأيقونة",
     "Today": "اليوم",
     "My Help": "مساعدتي",
     "Your application has been approved.": "تمت الموافقة على طلبك.",
@@ -965,5 +966,6 @@
     "You are now following this user.": "أنت الآن تتابع هذا المستخدم.",
     "You unfollowed this user.": "لقد قمت بإلغاء متابعة هذا المستخدم.",
     "View community": "عرض المجتمع",
-    "Applied": "مُطبَّق"
+    "Applied": "مُطبَّق",
+    "help": "help"
 }

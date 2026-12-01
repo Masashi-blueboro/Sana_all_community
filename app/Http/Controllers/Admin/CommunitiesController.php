@@ -211,25 +211,28 @@ class CommunitiesController extends Controller
 
             if ($request->boolean('remove_icon') && $community->icon) {
                 Storage::disk('public')->delete($community->icon);
-                $community->update(['icon' => null]);
+                // 位置とズームも消す（次の画像に前の調整が付かないように）
+                $community->update(['icon' => null, 'icon_crop' => null]);
             } elseif ($request->hasFile('icon')) {
                 if ($community->icon) {
                     Storage::disk('public')->delete($community->icon);
                 }
                 $community->update([
                     'icon' => $request->file('icon')->store('communities/icons', 'public'),
+                    'icon_crop' => null,
                 ]);
             }
 
             if ($request->boolean('remove_cover_image') && $community->image) {
                 Storage::disk('public')->delete($community->image);
-                $community->update(['image' => null]);
+                $community->update(['image' => null, 'image_crop' => null]);
             } elseif ($request->hasFile('cover_image')) {
                 if ($community->image) {
                     Storage::disk('public')->delete($community->image);
                 }
                 $community->update([
                     'image' => $request->file('cover_image')->store('communities/covers', 'public'),
+                    'image_crop' => null,
                 ]);
             }
         });

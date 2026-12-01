@@ -19,9 +19,14 @@
     <!-- コミュニティ・メインカード HEADER -->
     <div class="card bg-white border shadow-sm rounded-3 overflow-hidden mb-4">
         <!-- Cover Banner (背景カバー画像エリア：プロフィールと同じく高さ 260px で固定し、写真は切らずに全体を出す) -->
-        <div class="position-relative d-flex align-items-center justify-content-center overflow-hidden community-cover {{ $community->image ? 'bg-white' : 'bg-light' }}">
+        <div class="position-relative d-flex align-items-center justify-content-center overflow-hidden community-cover {{ $community->image ? 'bg-white' : 'bg-light' }}" style="isolation: isolate;">
             @if ($community->image)
-                <img src="{{ asset('storage/' . $community->image) }}" alt="{{ $community->name }} cover image" class="d-block w-100 h-100 object-fit-contain">
+                {{-- 作成・編集画面で決めた位置とズームで出す（イベントと同じ出し方。決めていなければ写真全体） --}}
+                @if ($imageStyle = $community->imageStyle())
+                    <img src="{{ asset('storage/' . $community->image) }}" alt="{{ $community->name }} cover image" class="d-block w-100 h-100" style="{{ $imageStyle }}">
+                @else
+                    <img src="{{ asset('storage/' . $community->image) }}" alt="{{ $community->name }} cover image" class="d-block w-100 h-100 object-fit-contain">
+                @endif
             @else
                 <h1 class="display-3 fw-bold text-secondary opacity-50 mb-0">
                     {{ strtoupper(substr($community->name, 0, 2)) }}
@@ -31,11 +36,12 @@
 
         <!-- Community Info Bar (アイコン、名前、ボタン) -->
         <div class="card-body p-4 position-relative">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3" style="margin-top: -60px;">
-                
+            {{-- カバー画像に重ねるのはアイコンだけ。名前・説明・ボタンはカバーの下に出す（写真と文字が重ならないように） --}}
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+
                 <!-- アイコン & コミュニティ名 -->
-                <div class="d-flex align-items-end gap-3">
-                    <div class="bg-white border rounded-3 p-1 shadow-sm d-flex align-items-center justify-content-center" style="width: 88px; height: 88px; min-width: 88px;">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="bg-white border rounded-3 p-1 shadow-sm d-flex align-items-center justify-content-center position-relative" style="width: 88px; height: 88px; min-width: 88px; margin-top: -60px;">
                         <x-icon :community="$community" class="w-100 h-100 rounded-2 fs-3" />
                     </div>
                     <div class="mb-1">

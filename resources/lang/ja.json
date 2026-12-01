@@ -949,6 +949,7 @@
     "Find people": "人を探す",
     "This image could not be opened. Choose another image.": "この画像を開けませんでした。別の画像を選択してください。",
     "Adjust cover position": "カバーの位置を調整する",
+    "Adjust icon position": "アイコンの位置を調整する",
     "Today": "今日",
     "My Help": "マイヘルプ",
     "Your application has been approved.": "あなたの申請は承認されました。",
@@ -965,5 +966,6 @@
     "You are now following this user.": "あなたは現在このユーザーをフォローしています。",
     "You unfollowed this user.": "このユーザーのフォローを解除しました。",
     "View community": "コミュニティを見る",
-    "Applied": "適用済み"
+    "Applied": "適用済み",
+    "help": "help"
 }

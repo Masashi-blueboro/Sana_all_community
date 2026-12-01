@@ -949,6 +949,7 @@
     "Find people": "Найти людей",
     "This image could not be opened. Choose another image.": "Это изображение не удалось открыть. Выберите другое изображение.",
     "Adjust cover position": "Отрегулируйте положение крышки",
+    "Adjust icon position": "Настроить положение значка",
     "Today": "Сегодня",
     "My Help": "Моя помощь",
     "Your application has been approved.": "Ваша заявка одобрена.",
@@ -965,5 +966,6 @@
     "You are now following this user.": "Теперь вы подписаны на этого пользователя.",
     "You unfollowed this user.": "Вы отписались от этого пользователя.",
     "View community": "Посмотреть сообщество",
-    "Applied": "Применяемый"
+    "Applied": "Применяемый",
+    "help": "help"
 }

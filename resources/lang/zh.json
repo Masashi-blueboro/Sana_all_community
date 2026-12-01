@@ -948,6 +948,7 @@
     "Find people": "找人",
     "This image could not be opened. Choose another image.": "该图片无法打开。选择另一张图像。",
     "Adjust cover position": "调整盖板位置",
+    "Adjust icon position": "调整图标位置",
     "Today": "今天",
     "My Help": "我的帮助",
     "Your application has been approved.": "您的申请已获批准。",
@@ -964,5 +965,6 @@
     "You are now following this user.": "您现在正在关注该用户。",
     "You unfollowed this user.": "您取消关注该用户。",
     "View community": "查看社区",
-    "Applied": "应用"
+    "Applied": "应用",
+    "help": "help"
 }

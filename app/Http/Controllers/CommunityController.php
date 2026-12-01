@@ -113,11 +113,14 @@ class CommunityController extends Controller
             'guidelines' => 'nullable|string|max:5000',
             'icon' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            ...$this->coverCropRules(),
         ]);
 
         $community = $request->user()->communitiesOwned()->make(collect($validated)->except([
             'icon',
             'cover_image',
+            'image_crop',
+            'icon_crop',
         ])->all());
 
         if ($request->hasFile('icon')) {
@@ -128,6 +131,8 @@ class CommunityController extends Controller
             $community->image = $request->file('cover_image')->store('communities/covers', 'public');
         }
 
+        $community->image_crop = $this->coverCrop($community, $validated);
+        $community->icon_crop = $this->coverCrop($community, $validated, 'icon_crop');
         $community->save();
 
         return redirect()->route('community.index');
@@ -222,9 +227,10 @@ class CommunityController extends Controller
             'guidelines' => 'nullable|string|max:5000',
             'icon' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            ...$this->coverCropRules(),
         ]);
 
-        $community->fill(collect($validated)->except(['icon', 'cover_image'])->all());
+        $community->fill(collect($validated)->except(['icon', 'cover_image', 'image_crop', 'icon_crop'])->all());
 
         // 画像を差し替えた場合は古いファイルを削除する
         if ($request->hasFile('icon')) {
@@ -241,9 +247,52 @@ class CommunityController extends Controller
             $community->image = $request->file('cover_image')->store('communities/covers', 'public');
         }
 
+        $community->image_crop = $this->coverCrop($community, $validated);
+        $community->icon_crop = $this->coverCrop($community, $validated, 'icon_crop');
         $community->save();
 
         return redirect()->route('community.show', $community->id);
+    }
+
+    /**
+     * カバー画像とアイコンの位置とズームの決まり（作成・編集で同じ。イベントと同じ決まり）
+     * ズーム 1 = 写真全体が枠に入る大きさ。大きくすると写真の一部を大きく見せる
+     */
+    private function coverCropRules(): array
+    {
+        $rules = [];
+        foreach (['image_crop', 'icon_crop'] as $field) {
+            $rules[$field] = 'nullable|array';
+            $rules[$field.'.zoom'] = 'nullable|numeric|min:1|max:10';
+            $rules[$field.'.x'] = 'nullable|numeric|min:0|max:100';
+            $rules[$field.'.y'] = 'nullable|numeric|min:0|max:100';
+        }
+
+        return $rules;
+    }
+
+    /**
+     * 保存する画像の位置とズーム（$field は image_crop＝カバー画像 か icon_crop＝アイコン）。
+     * 画像がないときは null。調整が送られていないときは今の値のまま。
+     */
+    private function coverCrop(Community $community, array $validated, string $field = 'image_crop'): ?array
+    {
+        $image = $field === 'icon_crop' ? $community->icon : $community->image;
+        if (! $image) {
+            return null;
+        }
+
+        $crop = $validated[$field] ?? null;
+
+        if (! is_array($crop) || ! isset($crop['zoom'], $crop['x'], $crop['y'])) {
+            return $community->{$field};
+        }
+
+        return [
+            'zoom' => (float) $crop['zoom'],
+            'x' => (float) $crop['x'],
+            'y' => (float) $crop['y'],
+        ];
     }
 
     public function destroy($id)
