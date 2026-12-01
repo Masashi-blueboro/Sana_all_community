@@ -29,8 +29,15 @@ class Element {
     querySelectorAll(selector) { return [this.children[selector]].flat().filter(Boolean); }
 }
 
-function editor() {
-    const elements = {};
+function editor(response = { ok: true, json: async () => ({ url: "/saved.png", source: "/original.png" }) }) {
+    const requests = [];
+    const elements = { _token: { value: "csrf" }, name: { value: "Unsaved name" } };
+    const form = new Element();
+    form.elements = elements;
+    const submitButton = new Element();
+    const headerAvatar = new Element();
+    const headerInitial = new Element();
+    headerAvatar.hidden = true;
     const pending = new Map();
     const revoked = [];
     const animations = new Map();
@@ -43,9 +50,10 @@ function editor() {
             fallback: `/${field}-default.png`, savedPreview: `/${field}-saved.png`,
             uploadLost: '0', renderCrop: '0',
         };
-        for (const selector of ['[data-image-adjust]', '[data-image-remove]', '[data-image-undo]', '.profile-image-status']) {
+        for (const selector of ['[data-image-save]', '[data-image-adjust]', '[data-image-remove]', '[data-image-undo]', '.profile-image-status']) {
             control.children[selector] = new Element();
         }
+        control.children["[data-image-save]"].dataset = { url: `/images/${field}` };
         elements[field] = new Element();
         elements[field].files = [];
         elements[`remove_${field}`] = { value: '0' };
@@ -56,6 +64,8 @@ function editor() {
         previews[field].forEach(image => { image.src = control.dataset.savedPreview; });
         return control;
     });
+    form.querySelectorAll = () => [submitButton, elements.avatar, elements.cover_image,
+        ...controls.flatMap(control => Object.values(control.children))];
     const canvas = new Element();
     canvas.getContext = () => ({
         clearRect() {},
@@ -65,6 +75,7 @@ function editor() {
     canvas.getBoundingClientRect = () => ({ width: 200, height: 200 });
     canvas.setPointerCapture = () => {};
     const dialog = new Element();
+    dialog.dataset = { adjustPhoto: "写真を調整", adjustCover: "カバーを調整", saveFeedback: "保存すると反映されます", removeFeedback: "画像の保存で削除を確定" };
     dialog.open = false;
     dialog.showModal = () => { dialog.open = true; };
     dialog.close = () => {
@@ -81,7 +92,7 @@ function editor() {
     const feedback = new Element();
     const document = {
         getElementById(id) {
-            if (id === 'profile-edit-form') return { elements };
+            if (id === 'profile-edit-form') return form;
             if (id === 'profile-image-dialog') return dialog;
             if (id === 'profile-image-title') return new Element();
             return sliders[id.replace('profile-crop-', '')];
@@ -89,11 +100,15 @@ function editor() {
         querySelector: () => feedback,
         querySelectorAll(selector) {
             if (selector === '[data-image-controls]') return controls;
+            if (selector === '[data-profile-saved-avatar]') return [headerAvatar];
+            if (selector === '[data-profile-avatar-initial]') return [headerInitial];
             return previews[selector === '[data-avatar-preview]' ? 'avatar' : 'cover_image'];
         },
     };
     const context = {
         document, window: new Element(),
+        FormData: class { constructor() { this.values = {}; } append(key, value) { this.values[key] = value; } },
+        fetch: async (url, options) => { requests.push({ url, options }); return await response; },
         Image: class {
             naturalWidth = 400;
             naturalHeight = 200;
@@ -117,7 +132,7 @@ function editor() {
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../public/js/profile-image-editor.js'), 'utf8'), context);
     return {
-        dialog, canvas, elements, previews, sliders, revoked, pending,
+        dialog, canvas, elements, previews, sliders, revoked, pending, requests, feedback, form, submitButton, headerAvatar, headerInitial,
         control(field = 'avatar') { return controls.find(control => control.dataset.imageControls === field); },
         button(selector) { return dialog.children[selector]; },
         load(url) { const requests = pending.get(url) || []; assert.ok(requests.length); requests.forEach(image => image.onload()); pending.delete(url); },
@@ -213,4 +228,79 @@ test('dragging changes the live preview while reset and cancel leave the saved f
     await ui.dialog.children['[data-crop-cancel]'][0].emit('click');
     await Promise.resolve();
     assert.equal(ui.previews.avatar[0].src, '/avatar-saved.png');
+});
+
+test('saving a photo sends only that image and keeps unsaved text fields', async () => {
+    const ui = editor();
+    const selected = file('new.png');
+    await upload(ui, selected);
+    await ui.control().querySelector('[data-image-save]').emit('click');
+    const data = ui.requests[0].options.body.values;
+    assert.equal(data.avatar, selected);
+    assert.equal(data.name, undefined);
+    assert.equal(data.cover_image, undefined);
+    assert.equal(ui.elements.name.value, 'Unsaved name');
+    assert.equal(ui.previews.avatar[0].src, '/saved.png');
+    assert.equal(ui.elements.avatar.files.length, 0);
+    assert.equal(ui.elements.avatar_upload_pending.value, '0');
+    assert.equal(ui.feedback.textContent, 'Image saved.');
+});
+
+test('failed image save retains the selection for retry and displays validation errors', async () => {
+    const ui = editor({ ok: false, json: async () => ({ errors: { avatar: ['Invalid image'] } }) });
+    const selected = file('new.png');
+    await upload(ui, selected);
+    await ui.control().querySelector('[data-image-save]').emit('click');
+    assert.equal(ui.elements.avatar.files[0], selected);
+    assert.equal(ui.elements.avatar_upload_pending.value, '1');
+    assert.equal(ui.feedback.textContent, 'Invalid image');
+    assert.equal(ui.elements.avatar.disabled, false);
+});
+
+test('saved avatar updates the header, including first upload and removal', async () => {
+    const response = { ok: true, json: async () => ({ url: '/saved.png', source: '/original.png' }) };
+    const ui = editor(response);
+    await upload(ui, file('new.png'));
+    assert.equal(ui.headerAvatar.hidden, true);
+    await ui.control().querySelector('[data-image-save]').emit('click');
+    assert.equal(ui.headerAvatar.src, '/saved.png');
+    assert.equal(ui.headerAvatar.hidden, false);
+    assert.equal(ui.headerInitial.hidden, true);
+    response.json = async () => ({ url: null, source: null });
+    await ui.control().querySelector('[data-image-remove]').emit('click');
+    await ui.control().querySelector('[data-image-save]').emit('click');
+    assert.equal(ui.headerAvatar.src, '/avatar-default.png');
+    assert.equal(ui.headerAvatar.hidden, true);
+    assert.equal(ui.headerInitial.hidden, false);
+});
+
+test('image save blocks overlapping image and form saves and unlocks after failure', async () => {
+    let finish;
+    const ui = editor(new Promise(resolve => { finish = resolve; }));
+    const pending = ui.control().querySelector('[data-image-save]').emit('click');
+    assert.equal(ui.submitButton.disabled, true);
+    let prevented = false;
+    await ui.form.emit('submit', { preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    await ui.control('cover_image').querySelector('[data-image-save]').emit('click');
+    assert.equal(ui.requests.length, 1);
+    finish({ ok: false, json: async () => ({}) });
+    await pending;
+    assert.equal(ui.submitButton.disabled, false);
+    assert.equal(ui.elements.avatar.disabled, false);
+    prevented = false;
+    await ui.form.emit('submit', { preventDefault() { prevented = true; } });
+    assert.equal(prevented, false);
+    await ui.control().querySelector('[data-image-save]').emit('click');
+    assert.equal(ui.requests.length, 1);
+    await ui.form.emit('submit', { preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+});
+
+test('image adjustment and removal use localized dialog messages', async () => {
+    const ui = editor();
+    await upload(ui, file('new.png'));
+    assert.equal(ui.dialog.querySelector('.profile-crop-feedback').textContent, ui.dialog.dataset.saveFeedback);
+    await ui.control().querySelector('[data-image-remove]').emit('click');
+    assert.equal(ui.control().querySelector('.profile-image-status').textContent, ui.dialog.dataset.removeFeedback);
 });

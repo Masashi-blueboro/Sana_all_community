@@ -39,6 +39,48 @@ class ProfileImagesTest extends TestCase
         return UploadedFile::fake()->createWithContent($name, $bytes);
     }
 
+    public function test_image_save_is_independent_and_does_not_update_other_fields_or_users(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $user->profile()->create(['bio' => 'Keep my bio']);
+        $this->actingAs($user)->postJson(route('profile.image.update', 'avatar'), [
+            '_method' => 'PATCH', 'avatar' => $this->photo(),
+            'name' => '', 'birthday' => 'invalid', 'bio' => 'Do not save',
+            'user_id' => $other->id, 'cover_image' => $this->photo(),
+        ])->assertOk()->assertJsonStructure(['url', 'source']);
+        $profile = $user->fresh()->profile;
+        Storage::disk('public')->assertExists([$profile->avatar, $profile->avatar_original]);
+        $this->assertSame('Keep my bio', $profile->bio);
+        $this->assertSame($user->name, $user->fresh()->name);
+        $this->assertNull($profile->cover_image);
+        $this->assertNull($other->fresh()->profile);
+
+        $this->patchJson(route('profile.image.update', 'avatar'), [
+            'avatar_crop' => ['x' => 100, 'y' => 50, 'zoom' => 2],
+        ])->assertOk();
+        $saved = $user->fresh()->profile;
+        $this->assertNotSame($profile->avatar, $saved->avatar);
+        $this->patchJson(route('profile.image.update', 'avatar'), [
+            'avatar' => UploadedFile::fake()->create('bad.txt', 1, 'text/plain'),
+        ])->assertUnprocessable()->assertJsonValidationErrors('avatar');
+        $this->assertSame($saved->avatar, $user->fresh()->profile->avatar);
+        Storage::disk('public')->assertExists($saved->avatar);
+
+        $this->patchJson(route('profile.image.update', 'avatar'), ['remove_avatar' => 1])
+            ->assertOk()->assertJson(['url' => null, 'source' => null]);
+        Storage::disk('public')->assertMissing([$saved->avatar, $saved->avatar_original]);
+        $this->assertSame('Keep my bio', $user->fresh()->profile->bio);
+        $this->patchJson(route('profile.image.update', 'bio'))->assertNotFound();
+    }
+
+    public function test_image_save_requires_authentication(): void
+    {
+        $this->patchJson(route('profile.image.update', 'avatar'), ['avatar' => $this->photo()])
+            ->assertUnauthorized();
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
     public function test_upload_saves_the_selected_pixels_and_preserves_originals_for_reediting(): void
     {
         $user = User::factory()->create();
@@ -61,7 +103,7 @@ class ProfileImagesTest extends TestCase
         }
         $this->get(route('profile.edit'))->assertOk()
             ->assertSee(asset('storage/'.$profile->avatar_original))
-            ->assertSee('Adjust photo')->assertSee('Remove photo')->assertSee('Undo removal')
+            ->assertSee('Adjust '.__('Profile photo'))->assertSee('Remove '.__('Profile photo'))->assertSee('Undo removal')
             ->assertSee('profile-image-editor.js');
     }
 

@@ -105,6 +105,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::delete('/{user}/follow', [ProfileController::class, 'unfollow'])->name('unfollow');
         Route::get('/profile/{id}/show', [ProfileController::class, 'show'])->name('show');
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('edit');
+        Route::patch('/profile/images/{field}', [ProfileController::class, 'updateImage'])->name('image.update');
         Route::patch('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     });
 

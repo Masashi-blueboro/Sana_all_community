@@ -12,6 +12,17 @@
     let drag = null;
     let paint = null;
     let loading = 0;
+    let saving = false;
+    let submitting = false;
+
+    form.addEventListener('submit', event => {
+        if (saving || submitting) {
+            event.preventDefault();
+            return;
+        }
+        submitting = true;
+    });
+    window.addEventListener('pageshow', () => { submitting = false; });
 
     function previews(state) {
         return document.querySelectorAll(state.field === 'avatar' ? '[data-avatar-preview]' : '[data-cover-preview]');
@@ -87,7 +98,7 @@
     }
 
     function openEditor(state, image, source, file = null) {
-        if (dialog.open) {
+        if (dialog.open || saving || submitting) {
             if (file) URL.revokeObjectURL(source);
             return;
         }
@@ -121,6 +132,7 @@
         states.push(state);
 
         state.input.addEventListener('change', async () => {
+            feedback.classList.toggle('is-success', false);
             const file = state.input.files[0];
             if (!file) return;
             const revision = ++state.revision;
@@ -143,6 +155,7 @@
         });
 
         control.querySelector('[data-image-adjust]').addEventListener('click', async () => {
+            feedback.classList.toggle('is-success', false);
             const revision = ++state.revision;
             const source = state.source;
             try {
@@ -172,6 +185,61 @@
             restoreInput(state);
             showPreview(state, state.previousPreview || state.source);
             syncControls(state);
+        });
+
+        const saveButton = control.querySelector('[data-image-save]');
+        saveButton?.addEventListener('click', async () => {
+            if (saving || submitting || dialog.open) return;
+            const data = new FormData();
+            data.append('_token', form.elements._token.value);
+            data.append('_method', 'PATCH');
+            data.append(`remove_${field}`, state.removed ? '1' : '0');
+            if (state.file && !state.removed) data.append(field, state.file);
+            Object.entries(state.crop).forEach(([key, value]) => data.append(`${field}_crop[${key}]`, value));
+            saving = true;
+            const buttons = [...form.querySelectorAll('[data-image-controls] button, input[type="file"], button[type="submit"]')];
+            const disabled = buttons.map(button => button.disabled);
+            buttons.forEach(button => { button.disabled = true; });
+            feedback.classList.toggle('is-success', false);
+            feedback.textContent = 'Saving image…';
+            try {
+                const response = await fetch(saveButton.dataset.url, {
+                    method: 'POST', body: data, headers: { Accept: 'application/json' },
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(result.errors ? Object.values(result.errors).flat().join(' ')
+                        : 'The image could not be saved. Please try again.');
+                }
+                if (state.source.startsWith('blob:')) URL.revokeObjectURL(state.source);
+                state.source = result.source || result.url || '';
+                state.file = null;
+                state.image = null;
+                state.removed = false;
+                state.uploadLost = false;
+                state.canAdjust = Boolean(result.source);
+                state.previousPreview = result.url || control.dataset.fallback;
+                state.revision++;
+                if (!result.url) state.crop = { x: 50, y: 50, zoom: 1 };
+                Object.entries(state.crop).forEach(([key, value]) => { form.elements[`${field}_crop[${key}]`].value = value; });
+                restoreInput(state);
+                showPreview(state, state.previousPreview);
+                if (field === 'avatar') {
+                    document.querySelectorAll('[data-profile-saved-avatar]').forEach(image => {
+                        image.src = state.previousPreview;
+                        image.hidden = !result.url;
+                    });
+                    document.querySelectorAll('[data-profile-avatar-initial]').forEach(initial => { initial.hidden = Boolean(result.url); });
+                }
+                feedback.classList.toggle('is-success', true);
+                feedback.textContent = 'Image saved.';
+            } catch (error) {
+                feedback.textContent = error.message;
+            } finally {
+                buttons.forEach((button, index) => { button.disabled = disabled[index]; });
+                saving = false;
+                states.forEach(syncControls);
+            }
         });
 
         syncControls(state);
