@@ -38,7 +38,7 @@
         state.control.querySelector('[data-image-remove]').disabled = state.removed || !state.source;
         state.control.querySelector('[data-image-undo]').hidden = !state.removed;
         state.control.querySelector('.profile-image-status').textContent = state.removed
-            ? 'Image removed. Save this image to confirm.'
+            ? dialog.dataset.removeFeedback
             : (state.uploadLost ? 'Choose your new image again before saving.'
                 : (state.source && !state.canAdjust ? 'Upload this image again to adjust its position.' : ''));
     }
@@ -110,8 +110,10 @@
         canvas.width = state.field === 'avatar' ? 512 : 1600;
         canvas.height = state.field === 'avatar' ? 512 : 340;
         frame.classList.toggle('is-avatar', state.field === 'avatar');
-        document.getElementById('profile-image-title').textContent = state.field === 'avatar' ? 'Adjust profile photo' : 'Adjust cover';
-        dialog.querySelector('.profile-crop-feedback').textContent = 'Apply your adjustment, then use Save photo or Save cover.';
+        document.getElementById('profile-image-title').textContent = state.field === 'avatar'
+            ? dialog.dataset.adjustPhoto
+            : dialog.dataset.adjustCover;
+        dialog.querySelector('.profile-crop-feedback').textContent = dialog.dataset.saveFeedback;
         syncSliders();
         render();
         dialog.showModal();
@@ -225,9 +227,9 @@
                 if (field === 'avatar') {
                     document.querySelectorAll('[data-profile-saved-avatar]').forEach(image => {
                         image.src = state.previousPreview;
-                        image.hidden = false;
+                        image.hidden = !result.url;
                     });
-                    document.querySelectorAll('[data-profile-avatar-initial]').forEach(initial => { initial.hidden = true; });
+                    document.querySelectorAll('[data-profile-avatar-initial]').forEach(initial => { initial.hidden = Boolean(result.url); });
                 }
                 feedback.classList.toggle('is-success', true);
                 feedback.textContent = 'Image saved.';

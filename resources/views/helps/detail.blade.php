@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('sidebar', 'helps')
-@section('title', $help->title)
+@section('title', __($help->title))
 
 @section('content')
     <style>
@@ -16,7 +16,7 @@
         .help-cover {
             position: relative;
             border-radius: 12px;
-            overflow: hidden;
+            overflow: hidden; isolation: isolate;
             background: #e9ecef;
             aspect-ratio: 16 / 9;
             margin-bottom: 16px;
@@ -108,36 +108,109 @@
             justify-content: center;
             font-weight: 600;
         }
+
+        .help-cover-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            padding: 4px 12px;
+            font-weight: 600;
+            background: #ffffff;
+        }
+
+        .help-detail-badge {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .help-detail-category {
+            background: #c9e58b;
+            color: #365314;
+        }
+
+        .help-detail-badge.status-today {
+            background: #fda4af;
+            color: #9f1239;
+        }
+
+        .help-detail-badge.status-urgent {
+            background: #fde047;
+            color: #713f12;
+        }
+
+        .help-detail-badge.status-info {
+            background: #7dd3fc;
+            color: #075985;
+        }
+
+        .help-detail-badge.status-closed {
+            background: #e5e7eb;
+            color: #4b5563;
+        }
+
+        .help-detail-badge.status-accepted {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .help-detail-badge.status-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
     </style>
 
     @php
         $isOwner = auth()->check() && (int) auth()->id() === (int) $help->user_id;
 
-        $isDeadlinePassed = $help->application_deadline && $help->application_deadline->isBefore(today());
-
-        $canApply = auth()->check() && !$isOwner && $help->status === 'published' && !$isDeadlinePassed;
-
         $helpImageUrl = $help->image_path
             ? asset('storage/' . ltrim($help->image_path, '/'))
             : asset('images/onlylogo.jpg');
 
-        $statusLabel = $help->status
-            ? __(\Illuminate\Support\Str::headline($help->status))
-            : __('Unknown');
+        $isDeadlinePassed = $help->application_deadline && $help->application_deadline->isBefore(today());
+
+        $deadlineBadge = $help->application_deadline_badge;
+
+        $myApplication = null;
+        $applicationBadge = null;
+
+        $statusLabel = $help->status ? __(\Illuminate\Support\Str::headline($help->status)) : __('Unknown');
+
+        if (auth()->check() && $help->relationLoaded('applications')) {
+            $myApplication = $help->applications->first();
+        }
+
+        $applicationBadge = match ($myApplication?->status) {
+            'pending' => [
+                'label' => 'Pending approval',
+                'class' => 'status-info',
+            ],
+            'accepted' => [
+                'label' => 'Approved',
+                'class' => 'status-accepted',
+            ],
+            'rejected' => [
+                'label' => 'Rejected',
+                'class' => 'status-rejected',
+            ],
+            default => null,
+        };
+
+        $canApply =
+            auth()->check() && !$isOwner && !$myApplication && $help->status === 'published' && !$isDeadlinePassed;
 
         $eventDateLabel = null;
 
         if ($help->event_start_at) {
-            $eventDateLabel = $help->event_start_at
-                ->locale(app()->getLocale())
-                ->isoFormat('lll');
+            $eventDateLabel = \App\Support\LocalizedValue::dateTime($help->event_start_at);
 
             if ($help->event_end_at) {
-                $eventDateLabel .= ' - ' . $help->event_end_at
-                    ->locale(app()->getLocale())
-                    ->isoFormat('lll');
-            }
-        }
+                $eventDateLabel .= ' - ' . \App\Support\LocalizedValue::dateTime($help->event_end_at);
+        }}
 
         $rewardTypeLabel = match ($help->reward_type) {
             'hourly' => __('Hourly'),
@@ -146,7 +219,9 @@
             default => $help->reward_type,
         };
 
-        $rewardLabel = collect([$rewardTypeLabel, $help->reward_amount])
+        $category = $help->getRelation('category');
+
+        $rewardLabel = collect([$help->reward_type, $help->reward_amount])
             ->filter(fn($value) => filled($value))
             ->implode(' / ');
     @endphp
@@ -175,7 +250,7 @@
                 {{-- Cover image --}}
                 <div class="help-cover">
                     @if ($help->image_path)
-                        <img src="{{ $helpImageUrl }}" alt="{{ $help->title }}" style="{{ $help->imageStyle() }}">
+                        <img src="{{ $helpImageUrl }}" alt="{{ __($help->title) }}" style="{{ $help->imageStyle() }}">
                     @else
                         <div class="help-cover-empty">
                             {{ __('No image') }}
@@ -196,50 +271,36 @@
                 {{-- Help basics --}}
                 <div class="help-card">
                     <div class="d-flex flex-wrap gap-2 mb-3">
-                        @if ($help->category)
-                            <span class="help-badge">
-                                {{ __($help->category->name) }}
+                        @if ($category && filled($category->name))
+                            <span class="help-detail-badge help-detail-category">
+                                {{ __($category->name) }}
                             </span>
                         @endif
 
-                        @if ($help->requester_type)
-                            <span class="help-badge-secondary">
-                                {{ __($help->requester_type) }}
-                            </span>
-                        @endif
+                        <span class="help-detail-badge {{ $deadlineBadge['class'] }}">
+                            {{ __($deadlineBadge['label']) }}
+                        </span>
 
-                        @if ($help->status)
-                            <span class="help-badge-secondary">
-                                {{ __($statusLabel) }}
+                        @if ($applicationBadge)
+                            <span class="help-detail-badge {{ $applicationBadge['class'] }}">
+                                {{ __($applicationBadge['label']) }}
                             </span>
                         @endif
                     </div>
 
                     <h1 class="fw-normal mb-2">
-                        {{ $help->title }}
+                        {{ __($help->title) }}
                     </h1>
 
                     @if ($help->company_name)
                         <p class="text-muted mb-4">
-                            {{ $help->company_name }}
+                            {{ __($help->company_name) }}
                         </p>
                     @endif
 
                     <div class="row g-2">
-                        {{-- Category --}}
-                        <div class="col-md-6">
-                            <div class="help-info-box">
-                                <div class="help-info-label">
-                                    {{ __('Category') }}
-                                </div>
-                                <div class="help-info-value">
-                                    {{ __($help->category?->name) ?? __('Not specified') }}
-                                </div>
-                            </div>
-                        </div>
-
                         {{-- Requester type --}}
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="help-info-box">
                                 <div class="help-info-label">
                                     {{ __('Requester type') }}
@@ -251,7 +312,7 @@
                         </div>
 
                         {{-- Event date --}}
-                        <div class="col-md-6">
+                        <div class="col-md-8">
                             <div class="help-info-box">
                                 <div class="help-info-label">
                                     {{ __('Event date') }}
@@ -269,7 +330,7 @@
                                     {{ __('Location') }}
                                 </div>
                                 <div class="help-info-value">
-                                    {{ $help->location ?: __('Not specified') }}
+                                    {{ $help->location ? __($help->location) : __('Not specified') }}
                                 </div>
                             </div>
                         </div>
@@ -281,7 +342,7 @@
                                     {{ __('Reward') }}
                                 </div>
                                 <div class="help-info-value">
-                                    {{ __($rewardLabel) ?: __('Not specified') }}
+                                    {{ __($rewardLabel) ?: __('Not specified') }} PHP
                                 </div>
                             </div>
                         </div>
@@ -307,14 +368,17 @@
                         </div>
 
                         {{-- Application deadline --}}
-                        <div class="col-12">
+                        <div class="col-md-6">
                             <div class="help-info-box">
                                 <div class="help-info-label">
                                     {{ __('Application deadline') }}
                                 </div>
                                 <div class="help-info-value">
                                     @if ($help->application_deadline)
-                                        {{ $help->application_deadline->locale(app()->getLocale())->isoFormat('LL') }}
+                                        {{ \App\Support\LocalizedValue::dateTime($help->application_deadline, 'date') }}
+                                        <span class="text-muted">
+                                            ({{ __($deadlineBadge['label']) }})
+                                        </span>
                                     @else
                                         {{ __('No deadline') }}
                                     @endif
@@ -330,7 +394,7 @@
                         {{ __('Help description') }}
                     </h5>
 
-                    <p class="mb-0" style="white-space: pre-line;">{{ $help->description }}</p>
+                    <p class="mb-0" style="white-space: pre-line;">{{ __($help->description) }}</p>
                 </div>
 
                 {{-- Requirements --}}
@@ -341,7 +405,7 @@
                         </h5>
 
                         <p class="mb-0" style="white-space: pre-line;">
-                            {{ $help->requirements }}
+                            {{ __($help->requirements) }}
                         </p>
                     </div>
                 @endif
@@ -368,8 +432,25 @@
                         </a>
 
                         <a href="{{ route('helps.edit', $help) }}" class="btn btn-outline-primary w-100 mb-2">
-                            {{ __('Edit Help') }}
+                            {{ __('Edit help') }}
                         </a>
+
+                        @php
+                            $isOwner = (int) auth()->id() === (int) $help->user_id;
+                        @endphp
+
+                        @if ($isOwner && $help->status !== 'canceled')
+                            <p>
+                                <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal"
+                                    data-bs-target="#cancelHelpModal-{{ $help->id }}">
+                                    {{ __('Cancel the help') }}
+                                </button>
+                            </p>
+
+                            @include('helps.partials.cancel-help-modal', [
+                                'help' => $help,
+                            ])
+                        @endif
 
                         @if ($errors->has('help'))
                             <div class="alert alert-danger small">
@@ -377,19 +458,21 @@
                             </div>
                         @endif
 
-                        <form action="{{ route('helps.destroy', $help) }}" method="POST"
-                            onsubmit="return confirm('{{ __('Are you sure you want to delete this help?') }}')">
-                            @csrf
-                            @method('DELETE')
-
-                            <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal"
-                                data-bs-target="#deletehelpModal{{ $help->id }}">
-                                {{ __('Delete Help') }}
-                            </button>
-                        </form>
                     @elseif ($isDeadlinePassed)
                         <div class="alert alert-secondary text-center small mb-0">
                             {{ __('Applications are closed.') }}
+                        </div>
+                    @elseif ($myApplication?->status === 'pending')
+                        <div class="alert alert-info small mb-0">
+                            {{ __('Your application is pending approval.') }}
+                        </div>
+                    @elseif ($myApplication?->status === 'accepted')
+                        <div class="alert alert-success small mb-0">
+                            {{ __('Your application has been approved.') }}
+                        </div>
+                    @elseif ($myApplication?->status === 'rejected')
+                        <div class="alert alert-danger small mb-0">
+                            {{ __('Your application was rejected.') }}
                         </div>
                     @elseif (!auth()->check())
                         <a href="{{ route('login') }}" class="btn btn-primary w-100">
@@ -440,7 +523,7 @@
                             src="https://maps.google.com/maps?q={{ urlencode($help->location) }}&output=embed"></iframe>
 
                         <div class="mt-2">
-                            {{ $help->location }}
+                            {{ __($help->location) }}
                         </div>
 
                         <a href="https://www.google.com/maps/dir/?api=1&destination={{ urlencode($help->location) }}"
@@ -458,9 +541,10 @@
 
                     <div class="d-flex align-items-center gap-2">
                         @if ($help->user)
-                            <a href="{{ route('profile.show', $help->user->id) }}" class="text-decoration-none text-reset">
+                            <a href="{{ route('profile.show', $help->user->id) }}"
+                                class="text-decoration-none text-reset">
                                 <div class="help-avatar">
-                                    {{ strtoupper(substr($help->user->name, 0, 1)) }}
+                                    {{ strtoupper(substr($help->user->username ?: '?', 0, 1)) }}
                                 </div>
                             </a>
                         @else
@@ -471,7 +555,7 @@
                             <div class="fw-semibold">
                                 @if ($help->user)
                                     <a href="{{ route('profile.show', $help->user->id) }}" class="text-decoration-none text-reset">
-                                        {{ $help->user->name }}
+                                        {{ $help->user->username ?: __('Unknown user') }}
                                     </a>
                                 @else
                                     {{ __('Unknown') }}
@@ -487,7 +571,7 @@
             </div>
         </div>
     </div>
-    @include('helps.partials.delete-help-modal', [
+    @include('helps.partials.cancel-help-modal', [
         'help' => $help,
     ])
 @endsection

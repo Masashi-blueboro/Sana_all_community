@@ -4,7 +4,7 @@
         background: #ffffff;
         border: 1px solid #e5e7eb;
         border-radius: 16px;
-        overflow: hidden;
+        overflow: hidden; isolation: isolate;
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -168,7 +168,7 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden;
+        overflow: hidden; isolation: isolate;
         overflow-wrap: anywhere;
         height: 2.8em;
         flex-shrink: 0;
@@ -182,7 +182,7 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden;
+        overflow: hidden; isolation: isolate;
         overflow-wrap: anywhere;
         height: 3em;
         flex-shrink: 0;
@@ -230,7 +230,7 @@
                     : asset('storage/' . $event->image))
                 : asset('images/onlylogo.jpg');
         @endphp
-        <img src="{{ $eventImageUrl }}" alt="{{ $event->title }}" class="event-card-image"
+        <img src="{{ $eventImageUrl }}" alt="{{ __($event->title) }}" class="event-card-image"
             style="{{ $event->imageStyle() }}">
 
         @if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
@@ -271,24 +271,24 @@
     <div class="event-card-body">
         <div class="event-card-badges">
             @foreach ($event->categories as $event_category)
-                <span class="badge event-category">{{ $event_category->localized_name }}</span>
+                <span class="badge event-category">{{ __($event_category->localized_name) }}</span>
             @endforeach
 
             @php
                 $joinTillBadge = $event->join_till_badge;
             @endphp
 
-            <span class="badge event-status {{ $joinTillBadge['class'] }}">
+            <span class="badge event-status {{ __($joinTillBadge['class']) }}">
                 {{ __($joinTillBadge['label']) }}
             </span>
         </div>
-        <h2 class="event-card-title">{{ $event->title }}</h2>
-        <p class="event-card-description">{{ $event->description }}</p>
+        <h2 class="event-card-title">{{ __($event->title) }}</h2>
+        <p class="event-card-description">{{ __($event->description) }}</p>
         <div class="event-card-footer">
             <time datetime="{{ $event->start_at?->format('Y-m-d') ?? '' }}">
                 {{ __('Held on') }}
                 @if ($event->start_at)
-                    {{ $event->start_at->copy()->locale(app()->getLocale())->isoFormat('LL') ?: $event->start_at->format('F j, Y') }}
+                    {{ \App\Support\LocalizedValue::dateTime($event->start_at, 'date') }}
                 @else
                     {{ __('Date TBD') }}
                 @endif
@@ -298,8 +298,17 @@
     </div>
 </article>
 
-@if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
-    @include('events.partials.delete-event-modal', [
-        'event' => $event,
-    ])
-@endif
+@foreach ($events as $event)
+    @if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
+        @php
+            $modalId = 'cancelEventModal-' . $event->id;
+            $reasonId = 'cancel_reason-' . $event->id;
+        @endphp
+
+        @include('events.partials.cancel-event-modal', [
+            'event' => $event,
+            'modalId' => $modalId,
+            'reasonId' => $reasonId,
+        ])
+    @endif
+@endforeach

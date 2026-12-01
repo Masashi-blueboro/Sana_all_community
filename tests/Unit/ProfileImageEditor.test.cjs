@@ -75,6 +75,7 @@ function editor(response = { ok: true, json: async () => ({ url: "/saved.png", s
     canvas.getBoundingClientRect = () => ({ width: 200, height: 200 });
     canvas.setPointerCapture = () => {};
     const dialog = new Element();
+    dialog.dataset = { adjustPhoto: "写真を調整", adjustCover: "カバーを調整", saveFeedback: "保存すると反映されます", removeFeedback: "画像の保存で削除を確定" };
     dialog.open = false;
     dialog.showModal = () => { dialog.open = true; };
     dialog.close = () => {
@@ -269,6 +270,8 @@ test('saved avatar updates the header, including first upload and removal', asyn
     await ui.control().querySelector('[data-image-remove]').emit('click');
     await ui.control().querySelector('[data-image-save]').emit('click');
     assert.equal(ui.headerAvatar.src, '/avatar-default.png');
+    assert.equal(ui.headerAvatar.hidden, true);
+    assert.equal(ui.headerInitial.hidden, false);
 });
 
 test('image save blocks overlapping image and form saves and unlocks after failure', async () => {
@@ -292,4 +295,12 @@ test('image save blocks overlapping image and form saves and unlocks after failu
     assert.equal(ui.requests.length, 1);
     await ui.form.emit('submit', { preventDefault() { prevented = true; } });
     assert.equal(prevented, true);
+});
+
+test('image adjustment and removal use localized dialog messages', async () => {
+    const ui = editor();
+    await upload(ui, file('new.png'));
+    assert.equal(ui.dialog.querySelector('.profile-crop-feedback').textContent, ui.dialog.dataset.saveFeedback);
+    await ui.control().querySelector('[data-image-remove]').emit('click');
+    assert.equal(ui.control().querySelector('.profile-image-status').textContent, ui.dialog.dataset.removeFeedback);
 });

@@ -33,6 +33,7 @@
             display: flex;
             flex-direction: column;
             width: 100%;
+            min-width: 0;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
             position: relative;
@@ -200,7 +201,19 @@
                 @include('helps.partials.card', ['help' => $help])
             @empty
                 <div class="no-helps-container">
-                    <h3 class="text-muted text-center mb-0">{{ __('Not Help Yet') }}</h3>
+                    @if ($myHelpsOnly)
+                        <h3 class="text-muted text-center mb-0">
+                            {{ __('No your Help yet') }}
+                        </h3>
+                    @elseif ($bookmarkOnly)
+                        <h3 class="text-muted text-center mb-0">
+                            {{ __('No bookmarked Help yet') }}
+                        </h3>
+                    @else
+                        <h3 class="text-muted text-center mb-0">
+                            {{ __('Not Help Yet') }}
+                        </h3>
+                    @endif
                 </div>
             @endforelse
             <div class="modal fade" id="deleteHelpModal" tabindex="-1" aria-labelledby="deleteHelpModalLabel"

@@ -103,7 +103,7 @@ class ProfileImagesTest extends TestCase
         }
         $this->get(route('profile.edit'))->assertOk()
             ->assertSee(asset('storage/'.$profile->avatar_original))
-            ->assertSee('Adjust photo')->assertSee('Remove photo')->assertSee('Undo removal')
+            ->assertSee('Adjust '.__('Profile photo'))->assertSee('Remove '.__('Profile photo'))->assertSee('Undo removal')
             ->assertSee('profile-image-editor.js');
     }
 

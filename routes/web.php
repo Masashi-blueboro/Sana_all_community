@@ -51,6 +51,13 @@ Route::get('/search/suggest', \App\Http\Controllers\SearchSuggestionController::
     ->name('search.suggest');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 Route::post('/language', [LanguageController::class, 'update'])->name('language.update');
+Route::get('/translate', [\App\Http\Controllers\TranslationController::class, 'index'])->name('translate');
+Route::post('/translate', [\App\Http\Controllers\TranslationController::class, 'translate'])
+    ->middleware('throttle:30,1')
+    ->name('translate.store');
+Route::post('/policies/{suffix}/translate', [\App\Http\Controllers\PolicyTranslationController::class, 'translate'])
+    ->middleware('throttle:30,1')
+    ->name('policies.translate');
 
 // Login User Middleware (Daichi)
 
@@ -203,6 +210,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/reviews', [ContentController::class, 'reviews'])->name('reviews');
         Route::get('/contacts', [AdminContactController::class, 'index'])->name('contacts');
         Route::get('/contacts/{contact}', [AdminContactController::class, 'show'])->name('contacts.show');
+        Route::post('/contacts/{contact}/translate', [AdminContactController::class, 'translate'])->name('contacts.translate');
         Route::post('/contacts/{contact}/reply', [AdminContactController::class, 'reply'])->name('contacts.reply');
 
         // Categories Management Admin (Masa)
@@ -267,7 +275,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // ==========================================================================
-// =============================== Job->Help Routes ===============================
+// =============================== Help Routes ===============================
 // ==========================================================================
 Route::get('/helps', [HelpController::class, 'index'])->name('helps.index');
 
@@ -276,7 +284,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/helps', [HelpController::class, 'store'])->name('helps.store');
     Route::get('/helps/{help}/edit', [HelpController::class, 'edit'])->name('helps.edit');
     Route::put('/helps/{help}', [HelpController::class, 'update'])->name('helps.update');
-    Route::delete('/helps/{help}', [HelpController::class, 'destroy'])->name('helps.destroy');
+    Route::patch('helps/{help}/cancel', [HelpController::class, 'cancel'])->name('helps.cancel');
 
     // Application
     Route::post('/helps/{help}/applications', [HelpApplicationController::class, 'store'])->name('helps.applications.store');
@@ -284,6 +292,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/helps/{help}/applications/{application}', [HelpApplicationController::class, 'updateStatus'])->name('helps.applications.update-status');
 
     // Bookmark
+    Route::get('/help-bookmarks', [HelpBookmarkController::class, 'index'])->name('helps.bookmarks.index');
     Route::post('/helps/{help}/bookmarks', [HelpBookmarkController::class, 'store'])->name('helps.bookmarks.store');
     Route::delete('/helps/{help}/bookmarks', [HelpBookmarkController::class, 'destroy'])->name('helps.bookmarks.destroy');
 });

@@ -18,7 +18,10 @@ class CommunitiesController extends Controller
     {
         $query = Community::query()
             ->with('owner')
-            ->withCount(['memberships as members_count' => fn ($query) => $query->where('status', 'approved')]);
+            ->withCount(['memberships as members_count' => fn ($query) => $query->where('status', 'approved')])
+            ->withExists(['memberships as owner_is_member' => fn ($query) => $query
+                ->where('status', 'approved')
+                ->whereColumn('user_id', 'communities.owner_id')]);
 
         if ($search = trim((string) $request->query('search'))) {
             $query->where(function ($q) use ($search) {
@@ -41,11 +44,16 @@ class CommunitiesController extends Controller
         $records = $query->orderBy($column, $direction)
             ->paginate(10)
             ->withQueryString();
+        $records->getCollection()->each(function (Community $community): void {
+            if ((int) $community->owner_is_member === 0) {
+                $community->members_count++;
+            }
+        });
 
         $title = 'Communities';
         $columns = [
             'Name' => 'name',
-            'Owner' => 'owner.name',
+            'Owner' => 'owner.username',
             'Members' => 'members_count',
             'Visibility' => 'visibility',
             'Language' => 'language',
@@ -64,7 +72,14 @@ class CommunitiesController extends Controller
         ])->loadCount([
             'memberships as members_count' => fn ($query) => $query->where('status', 'approved'),
             'events',
+        ])->loadExists([
+            'memberships as owner_is_member' => fn ($query) => $query
+                ->where('status', 'approved')
+                ->whereColumn('user_id', 'communities.owner_id'),
         ]);
+        if ((int) $community->owner_is_member === 0) {
+            $community->members_count++;
+        }
         $memberships = $community->memberships()
             ->with('user.profile')
             ->orderByRaw("status = 'approved' desc")
@@ -141,7 +156,7 @@ class CommunitiesController extends Controller
             );
         });
 
-        return redirect()->route('admin.communities.edit', $community)
+        return redirect()->route('admin.communities')
             ->with('status', __('Organizer changed.'));
     }
 
@@ -219,7 +234,7 @@ class CommunitiesController extends Controller
             }
         });
 
-        return redirect()->route('admin.communities.edit', $community)
+        return redirect()->route('admin.communities')
             ->with('status', __('Community updated successfully.'));
     }
 
@@ -239,7 +254,7 @@ class CommunitiesController extends Controller
 
         $membership->update(['role' => $validated['role']]);
 
-        return redirect()->route('admin.communities.edit', $community)
+        return redirect()->route('admin.communities')
             ->with('status', __('Community member role updated.'));
     }
 
@@ -252,7 +267,7 @@ class CommunitiesController extends Controller
             ->where('user_id', $member->id)
             ->delete();
 
-        return redirect()->route('admin.communities.edit', $community)
+        return redirect()->route('admin.communities')
             ->with('status', __('Community member removed.'));
     }
 

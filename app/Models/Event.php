@@ -206,7 +206,7 @@ class Event extends Model
         // regester closed
         if ($joinTill->lt($today)) {
             return [
-                'label' => 'Registration closed',
+                'label' => __('Registration closed'),
                 'class' => 'status-closed',
             ];
         }
@@ -216,7 +216,7 @@ class Event extends Model
         // Today
         if ($daysLeft <= 0) {
             return [
-                'label' => 'Today',
+                'label' => __('Today'),
                 'class' => 'status-today',
             ];
         }
@@ -238,9 +238,7 @@ class Event extends Model
         }
 
         // after 8 days left
-        $localizedDate = $joinTill->copy()
-            ->locale(app()->getLocale())
-            ->isoFormat('LL') ?: $joinTill->format('F j, Y');
+        $localizedDate = \App\Support\LocalizedValue::dateTime($joinTill, 'date');
 
         return [
             'label' => $localizedDate,

@@ -12,7 +12,7 @@ class AdminCommunitiesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_communities_list_shows_approved_member_count(): void
+    public function test_admin_communities_list_shows_approved_participant_count_including_owner(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -30,8 +30,8 @@ class AdminCommunitiesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.communities'))
             ->assertOk()
-            ->assertSee('Members')
-            ->assertViewHas('records', fn ($records) => $records->first()->members_count === 2);
+            ->assertSee(__('Members'))
+            ->assertViewHas('records', fn ($records) => (int) $records->first()->members_count === 3);
     }
 
     public function test_admin_can_view_community_details_with_members(): void
@@ -71,7 +71,7 @@ class AdminCommunitiesTest extends TestCase
             ->assertSee('日本語')
             ->assertSee('approved_member')
             ->assertSee('pending_member')
-            ->assertViewHas('community', fn ($c) => $c->members_count === 1);
+            ->assertViewHas('community', fn ($c) => (int) $c->members_count === 2);
     }
 
     public function test_admin_can_edit_and_delete_a_community(): void
@@ -94,7 +94,8 @@ class AdminCommunitiesTest extends TestCase
             'description' => 'Run together',
             'language' => 'ja',
             'visibility' => 'private',
-        ])->assertRedirect(route('admin.communities.edit', $community));
+        ])->assertRedirect(route('admin.communities'))
+            ->assertSessionHas('status');
 
         $this->assertDatabaseHas('communities', ['id' => $community->id, 'name' => 'Runners', 'visibility' => 'private', 'language' => 'ja']);
 
@@ -153,7 +154,8 @@ class AdminCommunitiesTest extends TestCase
                 'language' => 'ja',
                 'visibility' => 'approval',
             ])
-            ->assertRedirect(route('admin.communities.edit', $community));
+            ->assertRedirect(route('admin.communities'))
+            ->assertSessionHas('status');
 
         $this->assertDatabaseHas('communities', [
             'id' => $community->id,
@@ -175,7 +177,8 @@ class AdminCommunitiesTest extends TestCase
 
         $this->patch(route('admin.communities.members.role', [$community, $member]), [
             'role' => 'moderator',
-        ])->assertRedirect(route('admin.communities.edit', $community));
+        ])->assertRedirect(route('admin.communities'))
+            ->assertSessionHas('status');
         $this->assertDatabaseHas('community_members', [
             'community_id' => $community->id,
             'user_id' => $member->id,
@@ -184,7 +187,8 @@ class AdminCommunitiesTest extends TestCase
         ]);
 
         $this->delete(route('admin.communities.members.remove', [$community, $pending]))
-            ->assertRedirect(route('admin.communities.edit', $community));
+            ->assertRedirect(route('admin.communities'))
+            ->assertSessionHas('status');
         $this->assertDatabaseMissing('community_members', [
             'community_id' => $community->id,
             'user_id' => $pending->id,
@@ -235,7 +239,8 @@ class AdminCommunitiesTest extends TestCase
 
         $this->patch(route('admin.communities.owner.replace', $community), [
             'new_owner_id' => $newOwner->id,
-        ])->assertRedirect(route('admin.communities.edit', $community));
+        ])->assertRedirect(route('admin.communities'))
+            ->assertSessionHas('status');
 
         $this->assertSame($newOwner->id, $community->fresh()->owner_id);
         $this->assertDatabaseHas('community_members', [

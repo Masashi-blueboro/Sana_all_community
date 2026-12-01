@@ -5,7 +5,14 @@
     @php
         // ページ側で @section('sidebar', 'community'・'events'・'profile') を指定するとサイドバーを出す
         // 指定のない events.* のページはイベント用のサイドバーを出す
-        $sidebar = trim($__env->yieldContent('sidebar')) ?: (request()->routeIs('events.*') ? 'events' : '');
+        $sidebar = trim($__env->yieldContent('sidebar'));
+        if ($sidebar === '') {
+            if (request()->routeIs('events.*')) {
+                $sidebar = 'events';
+            } elseif (request()->routeIs('helps.*')) {
+                $sidebar = 'helps';
+            }
+        }
         $inCommunity = $sidebar === 'community' || request()->routeIs('community.*');
     @endphp
     <meta charset="utf-8">
@@ -199,6 +206,7 @@
             background: #dce9e3;
             color: #174e45;
             font-size: 0.75rem;
+            text-decoration: none;
         }
 
         .message-chat-avatar img {
@@ -235,6 +243,17 @@
             font-size: 20px;
         }
 
+        .header-search-button {
+            border-radius: 0.5rem;
+            transition: box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .header-search-button:hover,
+        .header-search-button:focus-visible {
+            background-color: rgba(192, 245, 245, 0.5) !important;
+            box-shadow: 0 0.25rem 0.75rem rgba(18, 107, 107, 0.28);
+        }
+
         .nav-icons{
             width: 100px;
             height: auto;
@@ -252,10 +271,41 @@
             background-color: rgba(192, 245, 245, 0.5) !important;
         }
 
+        .navbar .account-dropdown-menu .dropdown-item {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            white-space: nowrap;
+            gap: 0.5rem;
+        }
+
+        .navbar .account-dropdown-menu .dropdown-item > i {
+            flex: 0 0 auto;
+            width: 1.25rem;
+            text-align: center;
+        }
+
+        .navbar .message-dropdown-menu {
+            width: 16rem;
+            min-width: 16rem !important;
+            max-width: calc(100vw - 1rem);
+        }
+
+        .navbar .message-dropdown-menu .js-open-message-chat {
+            white-space: normal;
+        }
+
+        .navbar .message-dropdown-menu .text-break {
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
         .btn-create{
-            width: 6%;
-            height: 20px;
+            width: auto;
+            min-height: 30px;
+            padding: 0.25rem 0.7rem;
             text-align: center !important;
+            font-size: 0.9rem;
         }
 
         .btn-custom-outline:hover,
@@ -545,7 +595,12 @@
             padding-left: 0.35rem;
         }
 
-        .language-dropdown-toggle { font-size: 1.1rem; }
+        .language-dropdown-toggle {
+            position: relative;
+            top: 6px;
+            font-size: 1.3rem;
+            font-weight: 650;
+        }
         .language-dropdown-menu { min-width: 8rem; padding-block: 0.25rem; }
         .language-dropdown-menu .dropdown-item { padding: 0.35rem 0.85rem; font-size: 0.9rem; }
 
@@ -556,6 +611,7 @@
         .nav-icons{
             width: 150px;
             height: auto;
+            top: 5px;
         }
 
         .category-nav .nav-link:hover,
@@ -569,6 +625,17 @@
             flex-wrap: wrap;
         }
 
+        .category-menu {
+            position: static;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            transform: none !important;
+        }
+
         .category-nav .category-nav-link {
             white-space: nowrap;
         }
@@ -580,9 +647,11 @@
         }
 
         .btn-create{
-            width: 6%;
-            height: 20px;
+            width: auto;
+            min-height: 30px;
+            padding: 0.25rem 0.7rem;
             text-align: center !important;
+            font-size: 0.9rem;
         }
 
         .btn-custom-outline:hover,
@@ -613,7 +682,16 @@
             flex: 0 0 auto;
         }
 
+        .category-position{
+            margin-top: 8.5px;
+        }
+
         .all-navbar .category-nav {
+            flex-wrap: nowrap !important;
+            white-space: nowrap;
+        }
+
+        .all-navbar .category-nav > ul {
             flex-wrap: nowrap !important;
             white-space: nowrap;
         }
@@ -621,6 +699,20 @@
         .all-navbar .navbar-icon-group {
             display: flex;
             align-items: center;
+        }
+
+        .all-navbar .nav-link,
+        .all-navbar .btn-create {
+            border-radius: 0.5rem;
+            transition: box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .all-navbar .nav-link:hover,
+        .all-navbar .nav-link:focus-visible,
+        .all-navbar .btn-create:hover,
+        .all-navbar .btn-create:focus-visible {
+            background-color: rgba(192, 245, 245, 0.5) !important;
+            box-shadow: 0 0.25rem 0.75rem rgba(18, 107, 107, 0.28);
         }
 
         .header-list,
@@ -655,6 +747,30 @@
             .all-navbar > .navbar-nav {
                 flex-wrap: nowrap;
                 align-items: center;
+            }
+
+            .all-navbar > .navbar-nav > .category-nav:first-child {
+                flex: 1 1 auto;
+                min-width: 0;
+                overflow: hidden;
+            }
+
+            .all-navbar > .navbar-nav > .category-nav:first-child > .category-menu {
+                display: flex !important;
+                position: static !important;
+                flex-wrap: nowrap;
+                min-width: 0;
+                overflow: hidden;
+            }
+
+            .all-navbar > .navbar-nav > .category-nav:first-child > .category-menu > li {
+                flex: 0 1 auto;
+                min-width: 0;
+            }
+
+            .all-navbar > .navbar-nav > .navbar-icon-group,
+            .all-navbar > .navbar-nav > .nav-item.dropdown {
+                flex: 0 0 auto;
             }
         }
 
@@ -693,8 +809,7 @@
             margin-right: 0.5rem !important;
         }
 
-        /* 1200px 未満（スマホ・タブレット・狭いノートPC）でハンバーガーメニューを開いたときの並び。
-           ナビバーの中身は横一列だと約 1200px 必要で、それより狭いとロゴと重なるため折りたたむ */
+        /* 1200px 未満では、ヘッダーのナビゲーションを折りたたんで縦に並べる */
         @media (max-width: 1199.98px) {
             .navbar > .container-fluid > .my-auto {
                 width: 100%;
@@ -708,13 +823,11 @@
                 border-top: 1px solid #e9ecef;
             }
 
-            /* 上の .all-navbar > .navbar-nav（折り返さない指定）より優先させる */
             .all-navbar .navbar-nav {
-                flex-direction: row !important;
-                flex-wrap: wrap !important;
-                align-items: center;
-                gap: 8px;
-                white-space: normal;
+                display: flex;
+                flex-direction: column !important;
+                align-items: stretch;
+                gap: 2px;
             }
 
             .all-navbar .navbar-nav .mt-1,
@@ -724,102 +837,202 @@
                 margin-top: 0 !important;
             }
 
-            /* カテゴリー: 3 列のボタン */
-            .all-navbar .navbar-nav > .category-nav:first-child {
-                flex: 0 0 100%;
-            }
-
-            .all-navbar .navbar-nav > .category-nav:first-child > ul {
-                display: grid !important;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 6px;
-                margin: 0 !important;
-            }
-
-            .all-navbar .navbar-nav > .category-nav:first-child > ul > li {
-                margin: 0 !important;
-                font-size: 0.95rem;
-            }
-
-            .all-navbar .navbar-nav > .category-nav:first-child > ul > li > a {
-                padding: 8px 4px;
-                border: 1px solid #e9ecef;
-                border-radius: 8px;
-                text-align: center;
-                white-space: nowrap;
-            }
-
-            /* Community と View All: 2 つ並びのボタン */
-            .all-navbar .navbar-nav > .category-nav:not(:first-child):has(> a.nav-link) {
-                flex: 1 1 calc(50% - 4px);
-            }
-
-            .all-navbar .navbar-nav > .category-nav:not(:first-child) > a.nav-link {
-                display: block;
-                padding: 8px 4px;
-                border: 1px solid #e9ecef;
-                border-radius: 8px;
-                text-align: center;
-            }
-
-            .all-navbar .navbar-nav > .category-nav:not(:first-child) > a.nav-link .h6 {
-                margin: 0;
-                font-size: 0.95rem;
-            }
-
-            /* 言語は 1 行 */
-            .all-navbar .navbar-nav > .nav-item.dropdown:has(#languageDropdown) {
-                flex: 0 0 100%;
-                margin-left: 0 !important;
-                padding-top: 4px;
-                border-top: 1px solid #e9ecef;
-            }
-
-            /* メッセージ・通知・カレンダー・コミュニティ通知のアイコンを横一列に */
-            .all-navbar .navbar-nav > .navbar-icon-group {
+            .all-navbar .navbar-nav > .category-nav,
+            .all-navbar .navbar-nav > .navbar-icon-group,
+            .all-navbar .navbar-nav > .nav-item {
+                width: 100%;
                 display: flex;
                 margin: 0 !important;
             }
 
+            .all-navbar .navbar-nav > .category-nav:first-child {
+                position: relative;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
+                display: none !important;
+                width: 100%;
+                margin: 0.25rem 0 0 !important;
+                padding: 0.25rem 0;
+                border: 1px solid #e9ecef;
+                border-radius: 0.5rem;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu.show {
+                display: block !important;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu > li {
+                width: 100%;
+                margin: 0 !important;
+            }
+
+            .all-navbar .nav-link,
+            .all-navbar .btn-create {
+                width: 100%;
+                justify-content: flex-start;
+                padding: 8px 10px;
+            }
+
+            .all-navbar .navbar-icon-group {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+
+            .all-navbar .navbar-icon-group .nav-item,
+            .all-navbar .navbar-icon-group .nav-link {
+                width: auto;
+            }
+
             .all-navbar .navbar-icon-group .nav-link {
                 display: grid;
-                place-items: center;
-                width: 44px;
-                height: 44px;
+                width: 40px;
+                height: 40px;
                 padding: 0;
+                place-items: center;
                 border: 1px solid #e9ecef;
                 border-radius: 10px;
             }
 
-            /* アイコンのメニューは、メニュー全体の幅いっぱいに開く */
-            .all-navbar .navbar-icon-group > .dropdown {
-                position: static;
-                display: block !important; /* 横並び（d-flex）だとメニューがアイコンの真下に出ないため */
+            .all-navbar .navbar-nav > .dropdown-sm {
+                width: auto;
+                align-self: stretch;
             }
 
-            .all-navbar .navbar-icon-group .dropdown-menu {
-                position: absolute;
-                top: auto !important; /* Bootstrap の top: 100% だとメニュー全体の一番下に出るので、アイコンの真下にする */
-                margin-top: 6px !important;
-                left: 4px;
-                right: 4px;
-                min-width: 0 !important;
-                max-width: none;
+            .all-navbar .navbar-nav > .dropdown-sm > .nav-link {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 1199.98px) {
+            .navbar {
+                position: sticky !important;
+                top: 0;
             }
 
-            /* CREATE ボタンとユーザーメニュー */
+            .navbar-toggler {
+                display: none;
+            }
+
+            .navbar > .container-fluid > .my-auto {
+                width: auto;
+            }
+
+            .all-navbar {
+                display: block !important;
+                margin-top: 0;
+                padding: 0;
+                border-top: 0;
+                overflow: visible;
+            }
+
+            .all-navbar .navbar-nav {
+                flex-direction: row !important;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .all-navbar .navbar-nav > .category-nav,
+            .all-navbar .navbar-nav > .navbar-icon-group,
+            .all-navbar .navbar-nav > .nav-item {
+                width: auto;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child {
+                width: auto;
+                flex: 0 0 auto;
+                z-index: 1;
+            }
+
+            .all-navbar .navbar-nav > .view-all-nav-item {
+                display: none !important;
+            }
+
+            .all-navbar .navbar-nav .category-menu-view-all {
+                display: none !important;
+            }
+
+            .all-navbar .nav-link,
             .all-navbar .btn-create {
                 width: auto;
-                height: 44px;
-                margin-left: auto;
-                padding: 0 18px;
-                font-weight: 600;
+                justify-content: center;
+                padding: 8px 6px;
             }
 
-            .all-navbar .navbar-nav > .dropdown-sm {
-                flex: 0 0 100%;
-                padding-top: 4px;
-                border-top: 1px solid #e9ecef;
+            .all-navbar .navbar-icon-group {
+                flex-wrap: nowrap;
+                gap: 2px;
+                position: relative;
+                z-index: 2;
+                flex: 0 0 auto;
+            }
+
+            .all-navbar .navbar-icon-group .nav-item,
+            .all-navbar .navbar-icon-group .nav-link,
+            .all-navbar .navbar-nav > .dropdown-sm > .nav-link {
+                width: auto;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                z-index: 1101;
+                width: min(260px, calc(100vw - 1rem));
+                margin-top: 0.25rem !important;
+                background: #fff;
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+                z-index: 1;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu.show {
+                display: block !important;
+                visibility: visible;
+                opacity: 1;
+                pointer-events: auto;
+                flex-direction: column !important;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu > li {
+                display: block;
+                width: 100%;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu .dropdown-item {
+                display: block;
+                width: 100%;
+                padding: 0.5rem 0.75rem;
+                white-space: normal;
+            }
+
+            .all-navbar .language-dropdown-menu {
+                position: absolute;
+                top: 100%;
+                right: 0;
+                z-index: 1101;
+                min-width: 10rem;
+                margin-top: 0.25rem !important;
+                padding: 0.25rem 0;
+                background: #fff;
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            }
+
+            .all-navbar .language-dropdown-menu.show {
+                display: block !important;
+            }
+
+            .all-navbar .language-dropdown-menu li,
+            .all-navbar .language-dropdown-menu form,
+            .all-navbar .language-dropdown-menu button {
+                display: block;
+                width: 100%;
+            }
+
+            .all-navbar .language-dropdown-menu button {
+                padding: 0.5rem 0.75rem;
+                text-align: left;
+                white-space: nowrap;
             }
         }
     </style>
@@ -829,10 +1042,113 @@
             position: sticky;
             top: 0;
             z-index: 1100;
-            min-height: 70px;
+            min-height: 64px;
             padding-top: 0.375rem;
             padding-bottom: 0.375rem;
             background-color: #fff;
+        }
+
+        .navbar {
+            min-height: clamp(52px, 5vw, 64px);
+            padding-right: clamp(0.25rem, 1vw, 0.75rem);
+            padding-left: clamp(0.25rem, 1vw, 0.75rem);
+        }
+
+        .navbar > .container-fluid,
+        .navbar-brand,
+        .navbar > .container-fluid > .my-auto,
+        .all-navbar,
+        .all-navbar .navbar-nav,
+        .all-navbar .navbar-nav > .nav-item,
+        .all-navbar .navbar-icon-group,
+        .all-navbar .navbar-icon-group > .nav-item {
+            align-items: center;
+        }
+
+        .all-navbar .navbar-nav .mt-1,
+        .all-navbar .navbar-nav .mt-2,
+        .all-navbar .navbar-nav .mt-3,
+        .all-navbar .navbar-nav .navbar-icon-group .nav-item {
+            margin-top: 0 !important;
+        }
+
+        .all-navbar .language-dropdown-toggle {
+            top: 0;
+        }
+
+        .navbar-brand {
+            flex-shrink: 1;
+            min-width: 0;
+            gap: clamp(0.25rem, 0.8vw, 0.5rem) !important;
+        }
+
+        .navbar-brand img {
+            width: auto;
+            height: clamp(30px, 3.2vw, 40px) !important;
+        }
+
+        .navbar-brand .h5 {
+            font-size: clamp(0.78rem, 1.2vw, 1.25rem);
+        }
+
+        .all-navbar .header-list,
+        .all-navbar .header-list-ja,
+        .all-navbar .header-list > a,
+        .all-navbar .category-nav .h6 {
+            font-size: clamp(0.9rem, 1.2vw, 1.15rem) !important;
+        }
+
+        .all-navbar .header-list.header-list-compact {
+            font-size: clamp(0.85rem, 1vw, 1rem) !important;
+        }
+
+        .all-navbar .nav-link,
+        .all-navbar .btn-create {
+            padding-right: clamp(0.25rem, 0.55vw, 0.7rem);
+            padding-left: clamp(0.25rem, 0.55vw, 0.7rem);
+        }
+
+        .all-navbar .navbar-icon-group .nav-link {
+            min-width: clamp(32px, 3vw, 40px);
+            min-height: clamp(32px, 3vw, 40px);
+        }
+
+        .all-navbar .navbar-icon-group .nav-link {
+            width: clamp(32px, 3vw, 40px);
+            height: clamp(32px, 3vw, 40px);
+        }
+
+        .all-navbar #languageDropdown {
+            max-width: clamp(100px, 12vw, 150px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: clamp(0.7rem, 0.9vw, 1rem);
+        }
+
+        .all-navbar > .navbar-nav > .btn-primary {
+            min-height: clamp(30px, 3vw, 38px);
+            padding: clamp(0.2rem, 0.5vw, 0.45rem) clamp(0.45rem, 0.8vw, 0.8rem);
+            font-size: clamp(0.7rem, 0.9vw, 0.95rem);
+            white-space: nowrap;
+        }
+
+        .all-navbar #navbarDropdown {
+            max-width: clamp(120px, 15vw, 190px);
+            font-size: clamp(0.7rem, 0.9vw, 1rem);
+            gap: clamp(0.2rem, 0.4vw, 0.4rem) !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .dropdown-icon-lg {
+            font-size: clamp(16px, 1.5vw, 20px);
+        }
+
+        .navbar-avatar {
+            width: clamp(28px, 2.8vw, 36px);
+            height: clamp(28px, 2.8vw, 36px);
         }
     </style>
 
@@ -859,8 +1175,8 @@
             /* left sidebar */
             .event-sidebar-col {
                 position: sticky;
-                top: 68px; 
-                height: calc(100vh - 68px); 
+                top: 62px;
+                height: calc(100vh - 62px);
                 overflow: visible;
                 background-color: #fff;
                 z-index: 100;
@@ -921,7 +1237,7 @@
         <nav class="navbar navbar-expand-xl navbar-light bg-white text-dark">
             <div class="container-fluid px-2">
                 <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url('/') }}">
-                    <img src="{{ asset('images/onlylogo.jpg') }}" alt="Sana All Community" style="height: 45px;">
+                    <img src="{{ asset('images/onlylogo.jpg') }}" alt="Sana All Community" style="height: 40px;">
                     <div class="h5 mb-0 lh-sm">
                         <strong class="fw-bold">Sana ALL</strong><br>
                         <small class="text-muted">Community</small><span class="visually-hidden">EVENTS</span>
@@ -933,14 +1249,21 @@
                     aria-expanded="false" aria-label="{{ __('Toggle navigation') }}">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="my-auto">
-                    <div class="collapse navbar-collapse all-navbar" id="navbarSupportedContent">
+
+                <div class="my-auto flex-grow-1">
+                    <div class="navbar-collapse all-navbar" id="navbarSupportedContent">
                         <!-- Right Side Of Navbar -->
                         <ul class="navbar-nav ms-auto my-auto">
 
                             <!-- CATEGORIES -->
-                            <li class="nav-item category-nav">
-                                <ul class="list-unstyled d-flex flex-wrap align-items-center mb-0 mt-3">
+                            <li class="nav-item category-nav dropdown category-position">
+                                <button class="nav-link dropdown-toggle d-xl-none text-dark"
+                                    type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                    aria-controls="categoryDropdownMenu">
+                                    {{ __('Categories') }}
+                                </button>
+                                <ul id="categoryDropdownMenu"
+                                    class="category-menu list-unstyled align-items-center mb-0 dropdown-menu">
                                     @isset($categories)
                                         @foreach ($categories as $value => $label)
                                             @php
@@ -955,19 +1278,24 @@
                                                 </a>
                                             </li>
                                         @endforeach
+                                        <li class="category-menu-view-all d-xl-none">
+                                            <a class="dropdown-item nav-link text-dark {{ request()->routeIs('events.index') && !request()->filled('category') ? 'header-list-active' : '' }}"
+                                                href="{{ route('events.index') }}">
+                                                {{ __('View All') }}
+                                            </a>
+                                        </li>
                                     @endisset
                                 </ul>
                             </li>
-                            <li class="nav-item category-nav mt-2">
+                            <li class="nav-item category-nav">
                                 {{-- コミュニティのページにいる間は、黒文字（text-dark）を外してオレンジにする --}}
                                 <a class="nav-link dropdown-item {{ $inCommunity ? 'community-nav-active' : 'text-dark' }}" href="{{ route('community.index', ['type' => 'community']) }}"><span class="h6 fw-bold {{ $inCommunity ? '' : 'text-dark' }}">{{ __('Community') }}</span></a>
                             </li>
-                            <li class="nav-item category-nav mt-2">
+                            <li class="nav-item category-nav view-all-nav-item">
                                 <a class="nav-link text-dark dropdown-item {{ request()->routeIs('events.index') && !request()->filled('category') ? 'header-list-active' : '' }}" href="{{ route('events.index') }}"><span class="h6 fw-bold text-dark">{{ __('View All') }}</span></a>
                             </li>
-
-                                 <li class="nav-item nav-link dropdown my-auto ms-1 mt-2 category-nav">
-                                    <button id="languageDropdown" class="nav-link dropdown-toggle text-dark language-dropdown-toggle" type="button"
+                                 <li class="nav-item dropdown my-auto ms-1 category-nav">
+                                    <button id="languageDropdown" class="nav-link dropdown-toggle text-dark fs-6 language-dropdown-toggle" type="button"
                                         data-bs-toggle="dropdown" aria-expanded="false">
                                         <i class="fa-solid fa-language me-1 text-dark" aria-hidden="true"></i>
                                         {{ config('app.supported_locales')[app()->getLocale()] ?? config('app.supported_locales.en') }}
@@ -981,9 +1309,9 @@
                                    
                                     <ul class="navbar-icon-group">
                                         {{-- show messages --}}
-                                        <li class="nav-item dropdown d-flex align-items-center category-nav mt-2">
+                                        <li class="nav-item dropdown d-flex align-items-center category-nav">
                                             @guest
-                                            <li class="nav-item mt-2">
+                                            <li class="nav-item">
                                                 <a class="nav-link btn text-dark" href="{{ route('login') }}"><i class="fa-regular fa-envelope dropdown-icon-lg"></i></a>
                                             </li>
                                             @else
@@ -994,8 +1322,8 @@
                                                     @if ($unreadMessagesCount < 1) hidden @endif>{{ $unreadMessagesCount }}</span>
                                             </button>
                                             {{-- show latest messages --}}
-                                            <ul class="dropdown-menu border-primary bg-primary rounded" aria-labelledby="messageDropdown"
-                                                style="max-height: 24rem; min-width: 18rem; overflow-y: auto;">
+                                            <ul class="dropdown-menu message-dropdown-menu border-primary bg-primary rounded" aria-labelledby="messageDropdown"
+                                                style="max-height: 24rem; overflow-y: auto;">
                                                 <li class="bg-primary text-center mb-1"><span class="h5 text-white">{{ __('Messages') }}</span></li>
                                                 @forelse ($chats as $chat)
                                                     <li class="dropdown-content bg-white">
@@ -1003,7 +1331,7 @@
                                                             class="dropdown-item border-bottom text-start js-open-message-chat {{ $chat['has_unread'] ? 'dropdown-item--unread fw-semibold' : '' }}"
                                                             data-message-chat-url="{{ route('messages.conversation', $chat['participant']->id) }}"
                                                             data-message-chat-send-url="{{ route('messages.send', $chat['participant']->id) }}"
-                                                            data-message-chat-name="{{ $chat['participant']->username ?? $chat['participant']->name ?? __('Unknown user') }}">
+                                                            data-message-chat-name="{{ $chat['participant']->username ?: __('Unknown user') }}">
                                                             <div class="d-flex w-100 flex-nowrap align-items-baseline gap-2">
                                                                 <span class="admin-avatar flex-shrink-0">
                                                                     @if ($chat['participant']->profile?->avatar)
@@ -1014,15 +1342,15 @@
                                                                         @endphp
                                                                         <img src="{{ $avatarUrl }}" alt="{{ $chat['participant']->username }}" class="rounded-circle navbar-avatar" width="10" height="10">
                                                                     @else
-                                                                        {{ strtoupper(substr($chat['participant']->name ?? '?', 0, 1)) }}
+                                                                        {{ strtoupper(substr($chat['participant']->username ?: '?', 0, 1)) }}
                                                                     @endif
                                                                 </span>
                                                                 <strong class="flex-grow-1 text-truncate" style="min-width: 0;">
-                                                                    {{ $chat['participant']->username ?? $chat['participant']->name ?? __('Unknown user') }}
+                                                                    {{ $chat['participant']->username ?: __('Unknown user') }}
                                                                 </strong>
                                                                 @if ($chat['last_message']->created_at)
                                                                     <time class="small text-muted text-nowrap flex-shrink-0" datetime="{{ $chat['last_message']->created_at->toIso8601String() }}">
-                                                                        {{ $chat['last_message']->created_at->format('M j, Y g:i A') }}
+                                                                        {{ \App\Support\LocalizedValue::dateTime($chat['last_message']->created_at) }}
                                                                     </time>
                                                                 @else
                                                                     <span class="small text-muted text-nowrap flex-shrink-0">{{ __('Time unavailable') }}</span>
@@ -1032,7 +1360,7 @@
                                                         </button>
                                                     </li>
                                                 @empty
-                                                    <li><span class="dropdown-item-text text-muted">{{ __('No messages') }}</span></li>
+                                                    <li class="bg-white"><span class="dropdown-item-text text-muted py-3 text-center">{{ __('No messages') }}</span></li>
                                                 @endforelse
                                                 @foreach ($eventCommentNotifications as $eventCommentNotification)
                                                     <li class="dropdown-content bg-white">
@@ -1042,7 +1370,7 @@
                                                             <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($eventCommentNotification->message, 100) }}</span>
                                                             @if ($eventCommentNotification->created_at)
                                                                 <time class="d-block small text-muted" datetime="{{ $eventCommentNotification->created_at->toIso8601String() }}">
-                                                                    {{ $eventCommentNotification->created_at->format('M j, Y g:i A') }}
+                                                                    {{ \App\Support\LocalizedValue::dateTime($eventCommentNotification->created_at) }}
                                                                 </time>
                                                             @endif
                                                         </a>
@@ -1056,7 +1384,7 @@
                                                             <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($adminContactNotification->message, 100) }}</span>
                                                             @if ($adminContactNotification->created_at)
                                                                 <time class="d-block small text-muted" datetime="{{ $adminContactNotification->created_at->toIso8601String() }}">
-                                                                    {{ $adminContactNotification->created_at->format('M j, Y g:i A') }}
+                                                                    {{ \App\Support\LocalizedValue::dateTime($adminContactNotification->created_at) }}
                                                                 </time>
                                                             @endif
                                                         </a>
@@ -1072,9 +1400,9 @@
                                     </ul>
                                     {{-- show the latest notifications --}}
                                     <ul class="navbar-icon-group">
-                                        <li class="nav-item dropdown d-flex align-items-center category-nav mt-2">
+                                        <li class="nav-item dropdown d-flex align-items-center category-nav">
                                             @guest
-                                            <li class="nav-item mt-2">
+                                            <li class="nav-item">
                                                 <a class="nav-link btn text-dark" href="{{ route('login') }}"><i class="fa-regular fa-bell dropdown-icon-lg" aria-hidden="true"></i></a>
                                             </li>
                                             @else
@@ -1107,7 +1435,7 @@
                                                                 @endif
                                                                 @if ($notification->created_at)
                                                                     <time class="d-block small text-muted" datetime="{{ $notification->created_at->toIso8601String() }}">
-                                                                        {{ $notification->created_at->format('M j, Y g:i A') }}
+                                                                        {{ \App\Support\LocalizedValue::dateTime($notification->created_at) }}
                                                                     </time>
                                                                 @endif
                                                         </a>
@@ -1121,24 +1449,14 @@
                                             @endguest
                                         </li>
                                     </ul>
-                                    {{-- <ul class="navbar-icon-group">
-                                        @guest
-                                            <li class="nav-item">
-                                                <a class="nav-link btn text-dark mt-2" href="{{ route('login') }}"><i class="fa-regular fa-calendar dropdown-icon-lg" aria-hidden="true"></i></a>
-                                            </li>
-                                        @else
-                                            <li class="nav-item dropdown d-flex align-items-center category-nav mt-2">
-                                                <a class="nav-link text-dark link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-calendar" href="#"> <i class="fa-regular fa-calendar dropdown-icon-lg"></i></a>
-                                            </li>
-                                        @endguest
-                                    </ul> --}}
+                                  
                                      <ul class="navbar-icon-group">
                                         @guest
                                             <li class="nav-item">
-                                                <a class="nav-link btn text-dark mt-2" href="{{ route('notifications.index', ['type' => 'community']) }}"><i class="fa-solid fa-people-group dropdown-icon-lg" aria-hidden="true"></i></a>
+                                                <a class="nav-link btn text-dark" href="{{ route('notifications.index', ['type' => 'community']) }}"><i class="fa-solid fa-people-group dropdown-icon-lg" aria-hidden="true"></i></a>
                                             </li>
                                         @else
-                                            <li class="nav-item dropdown d-flex align-items-center category-nav mt-2">
+                                            <li class="nav-item dropdown d-flex align-items-center category-nav">
                                                 <button class="nav-link text-dark link-secondary text-decoration-none position-relative dropdown-toggle no-arrow" type="button"
                                                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('Community') }}">
                                                     <i class="fa-solid fa-people-group dropdown-icon-lg" aria-hidden="true"></i>
@@ -1153,6 +1471,9 @@
                                                     @forelse ($communityNotifications as $communityNotification)
                                                         {{-- チャットの通知は、Chat タブで読んだときに画面上からも消せるようにコミュニティの ID を持たせる --}}
                                                         @php
+                                                            $relatedEvent = $communityNotification->related instanceof \App\Models\Event
+                                                                ? $communityNotification->related
+                                                                : null;
                                                             $communityNotificationUrl = $communityNotification->type === 'community_message' && $communityNotification->related_id
                                                                 ? route('community.show', $communityNotification->related_id).'#chat'
                                                                 : route('notifications.show', $communityNotification);
@@ -1168,6 +1489,10 @@
                                                                     @if ($communityNotification->related?->cancel_reason)
                                                                         <span class="d-block small text-secondary">{{ __('Reason') }}: {{ \Illuminate\Support\Str::limit($communityNotification->related->cancel_reason, 80) }}</span>
                                                                     @endif
+                                                                @elseif ($relatedEvent)
+                                                                    <span class="d-block">{{ $relatedEvent->community?->name ?? __('Community') }}</span>
+                                                                    <span class="d-block small fw-semibold">{{ $relatedEvent->title }}</span>
+                                                                    <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($communityNotification->localized_message ?: $communityNotification->message ?: $communityNotification->localized_title ?: $communityNotification->title, 80) }}</span>
                                                                 @else
                                                                     <span class="d-block">{{ $communityNotification->related?->name ?? __('Community') }}</span>
                                                                     {{-- チャットと参加申請を見分けられるように、種類と送った人を 1 行で出す --}}
@@ -1206,7 +1531,7 @@
                                                                 @endif
                                                                 @if ($communityNotification->created_at)
                                                                     <time class="d-block small text-muted" datetime="{{ $communityNotification->created_at->toIso8601String() }}">
-                                                                        {{ $communityNotification->created_at->format('M j, Y g:i A') }}
+                                                                        {{ \App\Support\LocalizedValue::dateTime($communityNotification->created_at) }}
                                                                     </time>
                                                                 @endif
                                                             </a>
@@ -1222,7 +1547,7 @@
                                     </ul>
                                       <ul class="navbar-icon-group">
                                         <li class="nav-item mt-2">
-                                            <button type="button" class="nav-link btn text-dark link-secondary"
+                                            <button type="button" class="nav-link btn text-dark link-secondary header-search-button"
                                                 data-bs-toggle="modal" data-bs-target="#global-search-modal"
                                                 aria-label="{{ __('Search') }}" title="{{ __('Search') }}">
                                                 <i class="fa-solid fa-magnifying-glass dropdown-icon-lg" aria-hidden="true"></i>
@@ -1243,90 +1568,70 @@
                                         </li>
                                     @endif
                                 @else
-                                    <a href="#" class="btn btn-primary text-white btn-create d-inline-flex align-items-center justify-content-center  mt-2" data-bs-toggle="modal" data-bs-target="#modal-post">
-                                        <span>{{ __('Create') }}</span>
+                                    @php
+                                        $greeting = now()->hour < 12
+                                            ? __('Good morning')
+                                            : (now()->hour < 18 ? __('Good afternoon') : __('Good evening'));
+                                    @endphp
+                                    <a href="#" class="btn btn-primary text-white d-inline-flex align-items-center justify-content-center  mt-2" data-bs-toggle="modal" data-bs-target="#modal-post">
+                                        <span class="fs-6 fw-normal">{{ __('Create') }}</span>
                                     </a>
-                                    <li class="nav-item dropdown dropdown-sm">
-
-                                        <a id="navbarDropdown" class="nav-link dropdown-toggle d-flex align-items-center gap-2 text-dark text-nowrap" href="#"
-                                            role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                                            v-pre>
+                                    <li class="nav-item dropdown dropdown-sm category-nav mt-2">
+                                        <a id="navbarDropdown" href="#"
+                                            class="nav-link dropdown-toggle d-flex align-items-center gap-1 text-dark text-nowrap"
+                                            role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                             @if (Auth::user()->profile?->avatar)
                                                 @php
                                                     $avatarPath = Auth::user()->profile->avatar;
                                                     $avatarUrl = str_starts_with($avatarPath, 'https://') || str_starts_with($avatarPath, 'http://')
                                                         ? $avatarPath : asset('storage/'.$avatarPath);
                                                 @endphp
-                                                {{-- 代替テキストは、ナビバーの他のアイコンや「Hello, ○○」と同じユーザー名にする --}}
-                                                <img src="{{ $avatarUrl }}" alt="{{ Auth::user()->username ?: Auth::user()->name }}" class="rounded-circle navbar-avatar" width="36" height="36" data-profile-saved-avatar>
+                                                <img src="{{ $avatarUrl }}" alt="{{ Auth::user()->username ?: __('Unknown user') }}"
+                                                    class="rounded-circle navbar-avatar" width="30" height="30" data-profile-saved-avatar>
                                             @else
-                                                <img src="{{ asset('images/onlylogo.jpg') }}" alt="{{ Auth::user()->username ?: Auth::user()->name }}" class="rounded-circle navbar-avatar" width="36" height="36" data-profile-saved-avatar hidden>
-                                                <span data-profile-avatar-initial>{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
+                                                <img src="{{ asset('images/onlylogo.jpg') }}" alt="{{ Auth::user()->username ?: __('Unknown user') }}"
+                                                    class="rounded-circle navbar-avatar" width="30" height="30" data-profile-saved-avatar hidden>
                                             @endif
-                                            {{ __('Hello') }}, {{ Auth::user()->username }}
-                                            <i class="fa-solid fa-list"></i>
+                                            <span data-profile-avatar-initial @if (Auth::user()->profile?->avatar) hidden @endif><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
+                                            <span class="fs-6 fw-bold">{{ __($greeting) }}, <br>{{ Auth::user()->username }}</span>
                                         </a>
-
-                                        <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                                        <div class="dropdown-menu account-dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
                                             @if (Auth::user()->role === 'admin')
                                                 <a href="{{ Route::has('admin.users') ? route('admin.users') : '#' }}"
                                                     class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                    <i class="fa-solid fa-user-gear"></i> {{ __('Admin') }}
+                                                    <i class="fa-solid fa-user-gear" aria-hidden="true"></i> {{ __('Admin') }}
                                                 </a>
                                             @endif
-
-                                            <a href="{{ route('profile.show', Auth::user()->id) }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                <i class="fa-solid fa-circle-user user-menu-icon"></i> {{ __('Profile') }}
+                                            <a href="{{ route('profile.show', Auth::user()->id) }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-circle-user" aria-hidden="true"></i> {{ __('Profile') }}
                                             </a>
-
-                                            <a href="{{ route('events.index', ['bookmark' => 1]) }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                <i class="fa-solid fa-book-bookmark user-menu-icon"></i> {{ __('Bookmark') }}
+                                            <a href="{{ route('events.index', ['bookmark' => 1]) }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> {{ __('Bookmark') }}
                                             </a>
-                                            @if ($hasMyEvents)
-                                                <a href="{{ route('events.index', ['my_event' => 1]) }}"
-                                                    class="{{ request()->boolean('my_event') ? 'active' : '' }} dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                    <i class="fa-solid fa-person-walking user-menu-icon"></i> {{ __('My Event') }}
-                                                </a>
-                                                
-                                            @else
-                                                <a href="{{ route('events.index')}}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                    <i class="fa-solid fa-person-walking user-menu-icon"></i> {{ __('Activity') }}
-                                                </a>
-                                            @endif
-                                            
-                                            @if ($hasMyCommunities)
-                                                <a class="dropdown-item d-flex align-items-center gap-2 text-nowrap"
-                                    href="{{ route('community.index', $hasMyCommunities ? ['filter' => 'owned'] : []) }}"><i class="fa-solid fa-people-group user-menu-icon"></i>{{ __('My Community') }}</span></a>
-                                                
-                                            @else
-                                                <a href="{{ route('community.index')}}"
-                                                    class="dropdown-item d-flex align-items-center gap-2 text-nowrap {{ request()->boolean('my_community') ? 'active' : '' }}">
-                                                    <i class="fa-solid fa-people-group user-menu-icon"></i>{{ __('Community') }}
-                                                </a>
-                                            @endif
-                                            {{-- <a href="{{ route('community.index') }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                <i class="fa-solid fa-people-group user-menu-icon"></i> Community
-                                            </a> --}}
-
-                                            <a href="{{ route('notifications.index') }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
-                                                <i class="fa-regular fa-message user-menu-icon"></i>
-                                                {{ __('Message') }}
+                                            <a href="{{ $hasMyEvents ? route('events.index', ['my_event' => 1]) : route('events.index') }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-person-walking" aria-hidden="true"></i>
+                                                {{ $hasMyEvents ? __('My Event') : __('Activity') }}
+                                            </a>
+                                            <a href="{{ $hasMyCommunities ? route('community.index', ['filter' => 'owned']) : route('community.index') }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                                                {{ $hasMyCommunities ? __('My Community') : __('Community') }}
+                                            </a>
+                                            <a href="{{ route('messages.index') }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-regular fa-message" aria-hidden="true"></i> {{ __('Message') }}
                                             </a>
                                             <hr class="dropdown-divider">
-
-                                            <a class="dropdown-item d-flex align-items-center gap-2 text-nowrap" href="{{ route('logout') }}"
-                                                onclick="event.preventDefault();
-                                                                    document.getElementById('logout-form').submit();">
-                                                <i class="fa-solid fa-right-from-bracket"></i>
-                                                {{ __('Logout') }}
-                                        </a>
-
-                                        <form id="logout-form" action="{{ route('logout') }}" method="POST"
-                                            class="d-none">
-                                            @csrf
-                                        </form>
-                                    </div>
-                                </li>
+                                            <a href="{{ route('logout') }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap"
+                                                onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                                                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> {{ __('Logout') }}
+                                            </a>
+                                            <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">@csrf</form>
+                                        </div>
+                                    </li>
                             @endguest
                         </ul>
                     </div>
@@ -1342,6 +1647,8 @@
                         <aside class="col-md-3 col-lg-2 mb-4 mb-md-0 event-sidebar-col event-sidebar-col--{{ $sidebar }}">
                             @include(match ($sidebar) {
                                 'community' => 'community.partials.sidebar',
+                                'events' => 'events.partials.sidebar',
+                                'helps' => 'helps.partials.sidebar',
                                 'profile' => 'profile.partials.sidebar',
                                 default => 'events.partials.sidebar',
                             })
@@ -1427,16 +1734,13 @@
                                                     $avatarUrl = str_starts_with($avatarPath, 'https://') || str_starts_with($avatarPath, 'http://')
                                                         ? $avatarPath : asset('storage/'.$avatarPath);
                                                         @endphp
-                                                        <img src="{{ $avatarUrl }}" alt="{{ $recipient->username ?? $recipient->name }}" class="rounded-circle navbar-avatar" width="36" height="36">
+                                                        <img src="{{ $avatarUrl }}" alt="{{ $recipient->username ?: __('Unknown user') }}" class="rounded-circle navbar-avatar" width="36" height="36">
                                                     @else
-                                                        {{ strtoupper(substr($recipient->name ?? '?', 0, 1)) }}
+                                                        {{ strtoupper(substr($recipient->username ?: '?', 0, 1)) }}
                                                     @endif
                                                 </span>
                                                 <span class="text-start">
-                                                    <strong class="d-block">{{ $recipient->username ?? $recipient->name }}</strong>
-                                                    {{-- @if ($recipient->username && $recipient->name !== $recipient->username)
-                                                        <small class="text-muted">{{ $recipient->name }}</small>
-                                                    @endif --}}
+                                                    <strong class="d-block">{{ $recipient->username ?: __('Unknown user') }}</strong>
                                                 </span>
                                             </button>
                                         @empty
@@ -1452,7 +1756,8 @@
             <aside id="message-chat-panel" class="message-chat-panel" role="dialog" aria-labelledby="message-chat-title"
                 data-translate-label="{{ __('Translate') }}"
                 data-translation-loading="{{ __('Searching...') }}"
-                data-translation-error="{{ __('Translation is unavailable right now.') }}" hidden>
+                data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                data-profile-label="{{ __('View profile') }}" hidden>
                 <header class="message-chat-header">
                     <h2 id="message-chat-title">{{ __('Conversation') }}</h2>
                     <button type="button" class="message-chat-close" data-close-message-chat aria-label="{{ __('Close conversation') }}">

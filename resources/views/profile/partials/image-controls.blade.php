@@ -29,5 +29,5 @@
         <button type="button" data-image-undo @if(! $removed) hidden @endif>{{ __('Undo removal') }}</button>
         <button type="button" data-image-save data-url="{{ route('profile.image.update', $field) }}"><i class="fa-solid fa-check" aria-hidden="true"></i>{{ $field === 'avatar' ? __('Save photo') : __('Save cover') }}</button>
     </div>
-    <p class="profile-image-status" role="status" aria-live="polite">{{ $removed ? __('Image removed. Save this image to confirm.') : ($savedImage && ! $canAdjust ? __('Upload this image again to adjust its position.') : '') }}</p>
+    <p class="profile-image-status" role="status" aria-live="polite">{{ $removed ? __('Changes are applied to your profile when you save.') : ($savedImage && ! $canAdjust ? __('Upload this image again to adjust its position.') : '') }}</p>
 </div>
