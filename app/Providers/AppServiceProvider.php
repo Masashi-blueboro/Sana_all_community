@@ -64,13 +64,6 @@ class AppServiceProvider extends ServiceProvider
             ?string $locale,
             bool $fallback,
         ): ?string {
-            // A browser request must never wait on external translation
-            // providers while rendering a page. Explicit translation flows
-            // (such as policy revisions) call the service directly.
-            if (app()->bound('request')) {
-                return null;
-            }
-
             return app(MissingTranslationService::class)->translate($key, $locale);
         });
 
