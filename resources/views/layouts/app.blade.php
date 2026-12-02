@@ -1300,8 +1300,24 @@
 
             .all-navbar .message-dropdown-menu,
             .all-navbar .js-community-notification-list {
-                width: min(360px, calc(100vw - 1rem));
+                width: min(360px, calc(100vw - 1rem)) !important;
                 min-width: 0 !important;
+            }
+
+            .all-navbar .navbar-icon-group {
+                position: static !important;
+            }
+
+            .all-navbar .message-dropdown-menu,
+            .all-navbar [aria-labelledby="notificationDropdown"],
+            .all-navbar .js-community-notification-list {
+                right: 0.5rem !important;
+                left: auto !important;
+                width: min(360px, calc(100vw - 1rem)) !important;
+                max-width: calc(100vw - 1rem) !important;
+                max-height: calc(100vh - 7rem) !important;
+                overflow-x: hidden;
+                overflow-y: auto;
             }
 
             .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
