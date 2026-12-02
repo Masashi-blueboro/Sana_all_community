@@ -24,6 +24,9 @@ WORKDIR /var/www/html
 COPY . .
 COPY tidb-ca.pem /etc/ssl/certs/tidb-ca.pem
 
+# Never let a local Vite dev-server marker override production assets.
+RUN rm -f public/hot
+
 RUN composer install --no-dev --optimize-autoloader
 RUN if [ -f package.json ]; then npm ci && npm run build; fi
 
