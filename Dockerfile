@@ -27,6 +27,14 @@ COPY tidb-ca.pem /etc/ssl/certs/tidb-ca.pem
 RUN composer install --no-dev --optimize-autoloader
 RUN if [ -f package.json ]; then npm ci && npm run build; fi
 
+RUN docker-php-ext-enable opcache \
+    && { \
+      echo 'opcache.enable=1'; \
+      echo 'opcache.memory_consumption=128'; \
+      echo 'opcache.max_accelerated_files=10000'; \
+      echo 'opcache.validate_timestamps=0'; \
+    } > /usr/local/etc/php/conf.d/opcache.ini
+
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 COPY deploy.sh /usr/local/bin/deploy.sh
