@@ -40,6 +40,9 @@ Auth::routes();
 
 // Data without login
 
+Route::get('/storage/{path}', [\App\Http\Controllers\StoredFileController::class, 'show'])
+    ->where('path', '.*')
+    ->name('storage.show');
 Route::get('/', [HomeController::class, 'index'])->name('index');
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/categories/create', [CategoryController::class, 'create'])->name('categories.create');

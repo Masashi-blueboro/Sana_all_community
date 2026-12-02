@@ -13,7 +13,11 @@ use App\Models\User;
 use App\Models\UserNotification;
 use App\Models\SiteSetting;
 use App\Services\MissingTranslationService;
+use App\Support\DatabaseFileAdapter;
 use App\Support\DatabaseTranslationLoader;
+use Illuminate\Filesystem\FilesystemAdapter as LaravelFilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\Filesystem;
 use App\Services\LocalizedPolicyService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
@@ -41,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Storage::extend('database', function ($app, $config) {
+            $adapter = new DatabaseFileAdapter;
+
+            return new LaravelFilesystemAdapter(new Filesystem($adapter), $adapter, $config);
+        });
+
         $isRenderRequest = ! app()->runningInConsole()
             && str_ends_with((string) request()->getHost(), '.onrender.com');
 
