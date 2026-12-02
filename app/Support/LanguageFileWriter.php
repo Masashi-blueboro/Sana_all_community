@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 final class LanguageFileWriter
 {
@@ -62,10 +63,17 @@ final class LanguageFileWriter
 
             $values[$key] = $translations[$locale];
 
-            File::put(
-                $path,
-                json_encode($values, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
-            );
+            try {
+                File::put(
+                    $path,
+                    json_encode($values, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
+                );
+            } catch (\Throwable $exception) {
+                Log::warning('Unable to write language file', [
+                    'path' => $path,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
     }
 
