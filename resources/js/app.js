@@ -1,9 +1,10 @@
 import './bootstrap';
 import './search-suggest';
-import { Modal } from 'bootstrap';
+import { Dropdown, Modal } from 'bootstrap';
 
 document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
 	toggle.setAttribute('data-bs-display', 'static');
+	Dropdown.getOrCreateInstance(toggle, { display: 'static' });
 });
 
 const confirmationModalElement = document.querySelector('#action-confirmation-modal');
