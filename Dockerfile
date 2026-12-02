@@ -20,6 +20,10 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 RUN a2enmod rewrite
 
+# Allow Apache to serve public/storage (symlink to storage/app/public) for uploaded images.
+RUN printf '<Directory ${APACHE_DOCUMENT_ROOT}>\n    Options -Indexes +FollowSymLinks\n    Require all granted\n</Directory>\n' > /etc/apache2/conf-available/laravel-storage.conf \
+    && a2enconf laravel-storage
+
 WORKDIR /var/www/html
 COPY . .
 COPY tidb-ca.pem /etc/ssl/certs/tidb-ca.pem

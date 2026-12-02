@@ -1439,6 +1439,99 @@
             position: relative;
             top: -6px;
         }
+
+        /* Keep every header element in one horizontal row at all widths. */
+        .navbar,
+        .navbar > .container-fluid {
+            height: 64px !important;
+            min-height: 64px !important;
+            flex-wrap: nowrap !important;
+        }
+
+        .navbar > .container-fluid > .my-auto {
+            width: auto !important;
+            flex: 1 1 auto !important;
+            min-width: 0;
+            height: auto;
+        }
+
+        .all-navbar,
+        .all-navbar .navbar-nav,
+        .all-navbar .navbar-icon-group {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center;
+            width: auto !important;
+            overflow: visible;
+        }
+
+        .all-navbar .navbar-nav > .category-nav,
+        .all-navbar .navbar-nav > .navbar-icon-group,
+        .all-navbar .navbar-nav > .nav-item {
+            width: auto !important;
+            flex: 0 0 auto;
+            margin: 0 !important;
+        }
+
+        .all-navbar .navbar-nav > .view-all-nav-item {
+            display: flex !important;
+        }
+
+        .all-navbar .navbar-nav .category-menu-view-all {
+            display: none !important;
+        }
+
+        .all-navbar .nav-link,
+        .all-navbar .btn-create {
+            width: auto !important;
+            justify-content: center;
+            padding: 6px 4px !important;
+        }
+
+        @media (max-width: 1199.98px) {
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
+                display: none;
+                position: absolute !important;
+                top: 100%;
+                right: 0.5rem !important;
+                left: auto !important;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu.show {
+                display: block !important;
+                flex-direction: column !important;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu .dropdown-item {
+                display: block;
+                white-space: nowrap;
+            }
+        }
+
+        .all-navbar .navbar-nav > .category-nav:first-child {
+            position: static !important;
+        }
+
+        .all-navbar .language-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            left: auto;
+        }
+
+        .all-navbar .language-dropdown-menu button,
+        .all-navbar .language-dropdown-menu li,
+        .all-navbar .language-dropdown-menu form {
+            display: block;
+            width: auto;
+        }
+
+        .navbar-brand .h5 {
+            overflow: visible;
+            text-overflow: clip;
+            white-space: nowrap;
+        }
     </style>
 </head>
 
