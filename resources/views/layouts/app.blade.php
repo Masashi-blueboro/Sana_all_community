@@ -1411,6 +1411,35 @@
             }
         }
     </style>
+    <style>
+        /* Slightly smaller header text so Render's larger default text fits. */
+        .all-navbar .header-list,
+        .all-navbar .header-list-ja,
+        .all-navbar .header-list > a,
+        .all-navbar .category-nav .h6 {
+            font-size: clamp(0.8rem, 1vw, 1rem) !important;
+        }
+
+        .all-navbar .header-list.header-list-compact {
+            font-size: clamp(0.76rem, 0.9vw, 0.9rem) !important;
+        }
+
+        .all-navbar #languageDropdown,
+        .all-navbar #navbarDropdown,
+        .all-navbar > .navbar-nav > .btn-primary {
+            font-size: clamp(0.65rem, 0.8vw, 0.9rem);
+        }
+
+        .navbar-brand .h5 {
+            font-size: clamp(0.7rem, 1vw, 1.1rem);
+        }
+
+        /* Move the header category items up slightly. */
+        .all-navbar .category-position {
+            position: relative;
+            top: -6px;
+        }
+    </style>
 </head>
 
 <body class="{{ request()->routeIs('profile.show') ? 'profile-overview-page' : '' }}">
