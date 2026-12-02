@@ -71,7 +71,7 @@
                         </form>
                     @elseif ($membershipStatus === 'invited')
                         {{-- オーナーから招待されている人: 承諾すると参加、断ると招待が消える --}}
-                        <span class="badge rounded-pill community-joined-badge px-3 py-2"><i class="fa-solid fa-envelope-open-text me-1"></i> You're invited</span>
+                        <span class="badge rounded-pill community-joined-badge px-3 py-2"><i class="fa-solid fa-envelope-open-text me-1"></i> {{ __("You're invited") }}</span>
                         <form action="{{ route('community.invitations.accept', $community->id) }}" method="POST">
                             @csrf
                             @method('PATCH')
@@ -90,7 +90,7 @@
                             <button type="submit" class="btn btn-outline-secondary btn-sm fw-bold px-3">{{ __('Cancel request') }}</button>
                         </form>
                     @elseif ($community->visibility === 'private')
-                        <span class="badge rounded-pill bg-light text-secondary border px-3 py-2"><i class="fa-solid fa-lock me-1"></i> Invite only</span>
+                        <span class="badge rounded-pill bg-light text-secondary border px-3 py-2"><i class="fa-solid fa-lock me-1"></i> {{ __('Invite only') }}</span>
                     @else
                         <form action="{{ route('community.join', $community->id) }}" method="POST">
                             @csrf
@@ -269,7 +269,7 @@
 
         {{-- 終了・中止したイベント（タブの横の数字に含まれているイベントは、どこかに必ず出す） --}}
         @if ($pastEvents->isNotEmpty())
-            <h6 class="fw-bold text-dark mt-4 mb-3">Past &amp; cancelled events</h6>
+            <h6 class="fw-bold text-dark mt-4 mb-3">{{ __('Past & cancelled events') }}</h6>
             <div class="community-event-grid">
                 @foreach ($pastEvents as $event)
                     {{-- プロフィールと同じイベントの掲載（画像の左上に Cancelled / Ended の印が付く） --}}
@@ -294,22 +294,22 @@
                 <div class="community-chat-status" role="status" aria-live="polite"></div>
                 {{-- 送る前に選んだ画像を確認できる（× で取り消し） --}}
                 <div class="community-chat-attachment" hidden>
-                    <img alt="Selected photo">
+                    <img alt="{{ __('Selected photo') }}">
                     <span class="community-chat-attachment-name"></span>
-                    <button type="button" class="community-chat-attachment-remove" aria-label="Remove photo" title="Remove photo">
+                    <button type="button" class="community-chat-attachment-remove" aria-label="{{ __('Remove photo') }}" title="{{ __('Remove photo') }}">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
                 <form action="{{ route('community.chat.store', $community->id) }}" method="POST" enctype="multipart/form-data" class="community-chat-form">
                     @csrf
-                    <label class="btn community-chat-attach" title="Attach a photo">
+                    <label class="btn community-chat-attach" title="{{ __('Attach a photo') }}">
                         <i class="fa-regular fa-image" aria-hidden="true"></i>
                         <span class="visually-hidden">{{ __('Attach a photo')}}</span>
                         <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
                     </label>
                     <textarea name="message" class="form-control" rows="1" maxlength="2000"
-                        placeholder="{{ __('Write a message...') }}" aria-label="Write a message"></textarea>
-                    <button type="submit" class="btn community-chat-send" aria-label="Send message">
+                        placeholder="{{ __('Write a message...') }}" aria-label="{{ __('Write a message') }}"></textarea>
+                    <button type="submit" class="btn community-chat-send" aria-label="{{ __('Send message') }}">
                         <i class="fa-solid fa-paper-plane"></i>
                     </button>
                 </form>
@@ -348,7 +348,7 @@
                 </form>
 
                 @if ($invitedMembers->isNotEmpty())
-                    <h6 class="fw-bold text-dark small mt-3 mb-1">Waiting for a reply <span class="badge rounded-pill community-joined-badge">{{ $invitedMembers->count() }}</span></h6>
+                    <h6 class="fw-bold text-dark small mt-3 mb-1">{{ __('Waiting for a reply') }} <span class="badge rounded-pill community-joined-badge">{{ $invitedMembers->count() }}</span></h6>
                     @foreach ($invitedMembers as $invitee)
                         <div class="d-flex align-items-center gap-3 py-2 border-bottom">
                             <x-avatar :user="$invitee" />
@@ -1330,7 +1330,7 @@
                 && !notificationList.querySelector('.js-community-notification-empty')) {
                 const emptyItem = document.createElement('li');
                 emptyItem.className = 'js-community-notification-empty';
-                emptyItem.innerHTML = '<span class="dropdown-item-text text-muted">No new community notifications</span>';
+                emptyItem.innerHTML = '<span class="dropdown-item-text text-muted">{{ __('No new community notifications') }}</span>';
                 notificationList.lastElementChild.before(emptyItem);
             }
         };
@@ -1542,7 +1542,7 @@
         // ゴミ箱ボタンでメッセージを削除（本人かオーナーだけに表示される）
         list.addEventListener('click', async (event) => {
             const remove = event.target.closest('.community-chat-delete');
-            if (!remove || !confirm('Delete this message?')) {
+            if (!remove || !confirm({!! json_encode(__('Delete this message?'), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) !!})) {
                 return;
             }
             remove.disabled = true;

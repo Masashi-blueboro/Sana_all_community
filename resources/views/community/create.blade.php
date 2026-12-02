@@ -132,7 +132,7 @@
                         @endforeach
                     </select>
                     @if ($categoryOptions->isEmpty())
-                        <div class="event-form-help mt-1">There are no categories yet. An admin needs to add categories first.</div>
+                        <div class="event-form-help mt-1">{{ __('There are no categories yet. An admin needs to add categories first.') }}</div>
                     @endif
                     @error('category') <div class="text-danger small">{{ $message }}</div> @enderror
                 </div>

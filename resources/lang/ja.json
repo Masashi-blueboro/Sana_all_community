@@ -1007,5 +1007,13 @@
     "Cancel invite": "招待をキャンセル",
     "Submit review": "レビューを送信",
     "Open community": "コミュニティを開く",
-    "View all reviews": "すべてのレビューを見る"
+    "View all reviews": "すべてのレビューを見る",
+    "You're invited": "招待されています",
+    "Invite only": "招待制",
+    "Past & cancelled events": "過去・キャンセルされたイベント",
+    "Selected photo": "選択した写真",
+    "Remove photo": "写真を削除",
+    "Waiting for a reply": "返信待ち",
+    "There are no categories yet. An admin needs to add categories first.": "カテゴリがまだありません。管理者がカテゴリを追加する必要があります。",
+    "Community chat": "コミュニティチャット"
 }

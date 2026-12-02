@@ -2,18 +2,18 @@
     <div class="card border shadow-sm overflow-hidden home-community-chat" data-chat-url="{{ route('community.chat.index', $community->id) }}">
         <div class="card-header bg-white d-flex align-items-center justify-content-between gap-3">
             <div>
-                <p class="text-muted small mb-1">Community chat</p>
+                <p class="text-muted small mb-1">{{ __('Community chat') }}</p>
                 <h2 id="home-community-chat-title" class="h5 mb-0">{{ $community->name }}</h2>
             </div>
             <a href="{{ route('community.show', $community->id) }}#chat" class="btn btn-outline-secondary btn-sm">{{ __('Open community') }}</a>
         </div>
         <div class="home-community-chat-list" aria-live="polite"></div>
-        <div class="home-community-chat-empty">Loading messages...</div>
+        <div class="home-community-chat-empty">{{ __('Loading messages...') }}</div>
         <div class="home-community-chat-status" role="status" aria-live="polite"></div>
         <form action="{{ route('community.chat.store', $community->id) }}" method="POST" class="home-community-chat-form">
             @csrf
-            <textarea name="message" class="form-control" rows="1" maxlength="2000" required placeholder="Write a message..." aria-label="Write a message"></textarea>
-            <button type="submit" class="btn btn-primary" aria-label="Send message">
+            <textarea name="message" class="form-control" rows="1" maxlength="2000" required placeholder="{{ __('Write a message...') }}" aria-label="{{ __('Write a message') }}"></textarea>
+            <button type="submit" class="btn btn-primary" aria-label="{{ __('Send message') }}">
                 <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
             </button>
         </form>
