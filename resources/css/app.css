@@ -41,6 +41,8 @@ body {
     top: 100% !important;
     bottom: auto !important;
     transform: none !important;
+    max-width: calc(100vw - 1rem);
+    box-sizing: border-box;
 }
 
 .navbar .dropdown > .dropdown-menu {

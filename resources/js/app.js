@@ -7,6 +7,33 @@ document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
 	Dropdown.getOrCreateInstance(toggle, { display: 'static' });
 });
 
+/* Shift an opened menu horizontally so it stays inside the viewport. */
+document.addEventListener('shown.bs.dropdown', (event) => {
+	const menu = event.target.parentElement?.querySelector('.dropdown-menu');
+
+	if (!menu) {
+		return;
+	}
+
+	const edgeGap = 8;
+	menu.style.marginLeft = '';
+
+	const rect = menu.getBoundingClientRect();
+	let shift = 0;
+
+	if (rect.right > window.innerWidth - edgeGap) {
+		shift = window.innerWidth - edgeGap - rect.right;
+	}
+
+	if (rect.left + shift < edgeGap) {
+		shift = edgeGap - rect.left;
+	}
+
+	if (shift) {
+		menu.style.marginLeft = `${shift}px`;
+	}
+});
+
 const confirmationModalElement = document.querySelector('#action-confirmation-modal');
 const confirmationMessage = document.querySelector('#action-confirmation-message');
 const confirmationSubmit = document.querySelector('#action-confirmation-submit');
