@@ -1496,16 +1496,25 @@
                 top: 100%;
                 right: 0.5rem !important;
                 left: auto !important;
+                max-width: calc(100vw - 1rem) !important;
             }
 
             .all-navbar .navbar-nav > .category-nav:first-child > .category-menu.show {
                 display: block !important;
                 flex-direction: column !important;
+                position: fixed !important;
+                top: 4.25rem !important;
+                left: 0.5rem !important;
+                right: 0.5rem !important;
+                max-width: none !important;
+                width: auto !important;
+                max-height: calc(100vh - 5rem);
+                overflow-y: auto;
             }
 
             .all-navbar .navbar-nav > .category-nav:first-child > .category-menu .dropdown-item {
                 display: block;
-                white-space: nowrap;
+                white-space: normal;
             }
         }
 
