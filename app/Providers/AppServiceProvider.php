@@ -39,7 +39,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (config('app.env') === 'production') {
+        $isRenderRequest = ! app()->runningInConsole()
+            && str_ends_with((string) request()->getHost(), '.onrender.com');
+
+        if (config('app.env') === 'production' || $isRenderRequest) {
             URL::forceScheme('https');
         }
 
