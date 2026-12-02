@@ -67,13 +67,18 @@
     padding: 10px;
   }
 
+  .home-search input,
+  .home-search button,
+  .home-action {
+    font-size: clamp(0.7rem, 3.2vw, 0.8rem);
+  }
+
   .home-actions {
     gap: 8px;
   }
 
   .home-action {
     padding: 6px 8px;
-    font-size: 0.8rem;
   }
 }
 </style>

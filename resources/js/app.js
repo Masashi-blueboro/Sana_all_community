@@ -2,6 +2,10 @@ import './bootstrap';
 import './search-suggest';
 import { Modal } from 'bootstrap';
 
+document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
+	toggle.setAttribute('data-bs-display', 'static');
+});
+
 const confirmationModalElement = document.querySelector('#action-confirmation-modal');
 const confirmationMessage = document.querySelector('#action-confirmation-message');
 const confirmationSubmit = document.querySelector('#action-confirmation-submit');
