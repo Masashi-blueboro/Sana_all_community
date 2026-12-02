@@ -1316,6 +1316,10 @@
                 overflow-y: auto;
             }
 
+            .all-navbar .navbar-nav > .category-nav:first-child {
+                position: static !important;
+            }
+
             .all-navbar .dropdown-menu .dropdown-item,
             .all-navbar .dropdown-menu .dropdown-item-text {
                 white-space: normal;
