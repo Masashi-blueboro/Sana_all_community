@@ -104,18 +104,9 @@ class TranslationPageTest extends TestCase
         ])->assertOk()
             ->assertJson(['translation' => 'T:ja']);
 
-        $this->assertSame(
-            'A new phrase',
-            json_decode(file_get_contents($directory.'/en.json'), true)['A new phrase'],
-        );
-        $this->assertSame(
-            'T:ja',
-            json_decode(file_get_contents($directory.'/ja.json'), true)['A new phrase'],
-        );
-        $this->assertSame(
-            'T:es',
-            json_decode(file_get_contents($directory.'/es.json'), true)['A new phrase'],
-        );
+        $this->assertSame('A new phrase', app('translation.loader')->load('en', '*', '*')['A new phrase']);
+        $this->assertSame('T:ja', app('translation.loader')->load('ja', '*', '*')['A new phrase']);
+        $this->assertSame('T:es', app('translation.loader')->load('es', '*', '*')['A new phrase']);
 
         array_map('unlink', glob($directory.DIRECTORY_SEPARATOR.'*.json'));
         rmdir($directory);

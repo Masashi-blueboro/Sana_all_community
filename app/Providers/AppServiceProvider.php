@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserNotification;
 use App\Models\SiteSetting;
 use App\Services\MissingTranslationService;
+use App\Support\DatabaseTranslationLoader;
 use App\Services\LocalizedPolicyService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
@@ -32,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(MissingTranslationService::class);
         $this->app->singleton(LocalizedPolicyService::class);
+        $this->app->extend('translation.loader', fn ($loader) => new DatabaseTranslationLoader($loader));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\UiTranslation;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -51,26 +52,26 @@ final class LanguageFileWriter
      */
     public function addMissingKey(string $key, array $translations): void
     {
-        $directory = $this->directory ?? lang_path();
-
         foreach (array_keys(config('app.supported_locales')) as $locale) {
-            $path = $directory.DIRECTORY_SEPARATOR.$locale.'.json';
-            $values = File::exists($path) ? json_decode(File::get($path), true) : [];
-
-            if (! is_array($values) || array_key_exists($key, $values) || ! isset($translations[$locale])) {
+            if (! isset($translations[$locale])) {
                 continue;
             }
 
-            $values[$key] = $translations[$locale];
-
             try {
-                File::put(
-                    $path,
-                    json_encode($values, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n",
-                );
+                if (array_key_exists($key, $this->read($locale))) {
+                    continue;
+                }
+
+                UiTranslation::query()->insertOrIgnore([
+                    'locale' => $locale,
+                    'source_hash' => sha1($key),
+                    'source' => $key,
+                    'translation' => $translations[$locale],
+                ]);
             } catch (\Throwable $exception) {
-                Log::warning('Unable to write language file', [
-                    'path' => $path,
+                Log::warning('Unable to persist automatic translation', [
+                    'locale' => $locale,
+                    'key' => $key,
                     'error' => $exception->getMessage(),
                 ]);
             }
