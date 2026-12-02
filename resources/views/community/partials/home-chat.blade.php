@@ -5,7 +5,7 @@
                 <p class="text-muted small mb-1">Community chat</p>
                 <h2 id="home-community-chat-title" class="h5 mb-0">{{ $community->name }}</h2>
             </div>
-            <a href="{{ route('community.show', $community->id) }}#chat" class="btn btn-outline-secondary btn-sm">Open community</a>
+            <a href="{{ route('community.show', $community->id) }}#chat" class="btn btn-outline-secondary btn-sm">{{ __('Open community') }}</a>
         </div>
         <div class="home-community-chat-list" aria-live="polite"></div>
         <div class="home-community-chat-empty">Loading messages...</div>

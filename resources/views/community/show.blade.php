@@ -75,12 +75,12 @@
                         <form action="{{ route('community.invitations.accept', $community->id) }}" method="POST">
                             @csrf
                             @method('PATCH')
-                            <button type="submit" class="btn btn-primary btn-sm text-white fw-bold px-3">Accept invitation</button>
+                            <button type="submit" class="btn btn-primary btn-sm text-white fw-bold px-3">{{ __('Accept invitation') }}</button>
                         </form>
                         <form action="{{ route('community.leave', $community->id) }}" method="POST">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-outline-secondary btn-sm fw-bold px-3">Decline</button>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm fw-bold px-3">{{ __('Decline') }}</button>
                         </form>
                     @elseif ($membershipStatus === 'pending')
                         <span class="badge rounded-pill bg-light text-secondary border px-3 py-2">{{ __('Request pending') }}</span>
@@ -356,7 +356,7 @@
                             <form action="{{ route('community.members.remove', [$community->id, $invitee->id]) }}" method="POST">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">Cancel invite</button>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ __('Cancel invite') }}</button>
                             </form>
                         </div>
                     @endforeach

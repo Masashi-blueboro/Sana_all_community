@@ -66,8 +66,8 @@
                                 </table>
                             </div>
                             <div class="modal-footer border-0 justify-content-between">
-                                <button type="button" class="btn btn-outline-success btn-sm" id="cal-today">Today</button>
-                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-outline-success btn-sm" id="cal-today">{{ __('Today') }}</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ __('Close') }}</button>
                             </div>
                         </div>
                     </div>

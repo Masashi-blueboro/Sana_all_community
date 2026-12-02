@@ -124,8 +124,8 @@ Email： XXXXXXXX
                         <input type="checkbox", name="agree" id="agree">
                         <label for="checkbox">I agree with the terms and policy</label>
                         <button type="button" class="btn btn-outline-warning btn-sm"
-                            data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success btn-sm">Submit</button>
+                            data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                        <button type="submit" class="btn btn-success btn-sm">{{ __('Submit') }}</button>
                     </form> --}}
                 </div>
             </div>

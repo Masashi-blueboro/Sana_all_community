@@ -1000,5 +1000,12 @@
     "Saving image…": "画像を保存しています…",
     "The image could not be saved. Please try again.": "画像を保存できませんでした。もう一度お試しください。",
     "Image saved.": "画像を保存しました。",
-    "Choose your new image again before saving.": "保存する前に新しい画像を選び直してください。"
+    "Choose your new image again before saving.": "保存する前に新しい画像を選び直してください。",
+    "Search Product": "商品を検索",
+    "Search Review": "レビューを検索",
+    "Accept invitation": "招待を承諾",
+    "Cancel invite": "招待をキャンセル",
+    "Submit review": "レビューを送信",
+    "Open community": "コミュニティを開く",
+    "View all reviews": "すべてのレビューを見る"
 }

@@ -7,8 +7,8 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
     <form action="{{ route('search')}}" style="max-width: 800px" class="d-flex align-items-center gap-1">
         <input type="search" name="search" id="search" placeholder="Search..." class="form-control form-control-sm flex-grow-1">
-        <button type="submit" name="type" value="product" class="btn btn-primary btn-sm text-nowrap">Search Product</button>
-        <button type="submit" name="type" value="review" class="btn btn-outline-primary btn-sm text-nowrap">Search Review</button>
+        <button type="submit" name="type" value="product" class="btn btn-primary btn-sm text-nowrap">{{ __('Search Product') }}</button>
+        <button type="submit" name="type" value="review" class="btn btn-outline-primary btn-sm text-nowrap">{{ __('Search Review') }}</button>
     </form>
 
     <form action="{{ route('review.show', Auth::user()->id) }}" method="get" class="d-flex align-items-center gap-1">
@@ -90,7 +90,7 @@
 
         @if ($all_reviews->count() > 3)
             <li class="list-group-item border-0 px-0 pt-0">
-                <a href="" class="text-decoration-none small">View all  reviews</a>
+                <a href="" class="text-decoration-none small">{{ __('View all reviews') }}</a>
             </li>
         @endif
     </ul>
