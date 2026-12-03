@@ -23,6 +23,13 @@
 
     <title>{{ config('app.name') }} | @yield('title')</title>
 
+    <!-- App icon (home screen / install) -->
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#198754">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Sana">
+    <link rel="apple-touch-icon" href="{{ asset('images/pwa-icon-192.png') }}">
+
 
     <!-- Fonts -->
     <link rel="dns-prefetch" href="//fonts.bunny.net">
@@ -2154,6 +2161,135 @@
             </aside>
         @endauth
     </div>
+    @auth
+        <script>
+            (() => {
+                if (!('serviceWorker' in navigator)) {
+                    return;
+                }
+
+                const alertsUrl = @json(route('notifications.alerts'));
+                const seenKey = 'sana-alerts-seen';
+                const firstRun = localStorage.getItem(seenKey) === null;
+                const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
+                const canNotify = 'Notification' in window;
+                const pushPublicKey = @json(config('webpush.public_key'));
+                const pushSubscribeUrl = @json(route('push.subscribe'));
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+                const urlBase64ToUint8Array = (base64) => {
+                    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+                    const raw = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+                    return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+                };
+
+                // Stores this browser's push subscription so alerts arrive even when the page is closed.
+                const ensurePushSubscription = async () => {
+                    if (!pushPublicKey || !('PushManager' in window) || !canNotify || Notification.permission !== 'granted') {
+                        return;
+                    }
+
+                    const registration = await navigator.serviceWorker.ready;
+                    let subscription = await registration.pushManager.getSubscription();
+                    if (!subscription) {
+                        subscription = await registration.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(pushPublicKey),
+                        });
+                    }
+
+                    await fetch(pushSubscribeUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify(subscription.toJSON()),
+                    });
+                };
+
+                navigator.serviceWorker.register('/sw.js');
+
+                if (canNotify && Notification.permission === 'default') {
+                    document.addEventListener('click', () => {
+                        Notification.requestPermission().then(() => ensurePushSubscription()).catch(() => {});
+                    }, { once: true });
+                }
+
+                const showToast = (item) => {
+                    let stack = document.getElementById('sana-alert-stack');
+                    if (!stack) {
+                        stack = document.createElement('div');
+                        stack.id = 'sana-alert-stack';
+                        stack.style.cssText = 'position:fixed;top:72px;right:12px;z-index:1200;display:flex;flex-direction:column;gap:8px;max-width:min(320px,calc(100vw - 24px));';
+                        document.body.appendChild(stack);
+                    }
+
+                    const toast = document.createElement('a');
+                    toast.href = item.url;
+                    toast.className = 'card shadow text-dark text-decoration-none p-2';
+
+                    const title = document.createElement('strong');
+                    title.className = 'd-block';
+                    title.textContent = item.title;
+                    toast.appendChild(title);
+
+                    const body = document.createElement('small');
+                    body.className = 'd-block text-secondary';
+                    body.textContent = item.body;
+                    toast.appendChild(body);
+
+                    stack.appendChild(toast);
+                    setTimeout(() => toast.remove(), 8000);
+                };
+
+                const notify = async (item) => {
+                    if (canNotify && Notification.permission === 'granted') {
+                        const registration = await navigator.serviceWorker.ready;
+                        registration.showNotification(item.title, {
+                            body: item.body,
+                            icon: @json(asset('images/pwa-icon-192.png')),
+                            tag: item.key,
+                            data: { url: item.url },
+                        });
+                        return;
+                    }
+
+                    showToast(item);
+                };
+
+                const poll = async () => {
+                    try {
+                        const response = await fetch(alertsUrl, {
+                            headers: { Accept: 'application/json' },
+                            credentials: 'same-origin',
+                        });
+
+                        if (response.ok) {
+                            const { items } = await response.json();
+                            const fresh = items.filter((item) => !seen.has(item.key));
+
+                            items.forEach((item) => seen.add(item.key));
+                            localStorage.setItem(seenKey, JSON.stringify([...seen].slice(-200)));
+
+                            if (!firstRun) {
+                                fresh.forEach(notify);
+                            }
+                        }
+                    } catch (error) {
+                        // Network errors are retried on the next poll.
+                    }
+
+                    setTimeout(poll, 30000);
+                };
+
+                ensurePushSubscription().catch(() => {});
+                poll();
+            })();
+        </script>
+    @endauth
 </body>
 <footer class="bg-body-tertiary border-top mt-auto py-2 position-relative">
   <a href="#top" class="btn btn-primary position-absolute top-0 start-50 translate-middle rounded-circle shadow d-flex align-items-center justify-content-center" style="width:36px;height:36px" aria-label="Back to top">

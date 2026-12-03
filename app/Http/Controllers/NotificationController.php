@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Community;
 use App\Models\Event;
+use App\Models\Message;
 use App\Models\UserNotification;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class NotificationController extends Controller
 {
@@ -58,6 +61,45 @@ class NotificationController extends Controller
         ];
 
         return view('layouts.home.show', compact('title', 'columns', 'records'));
+    }
+
+    /**
+     * Unread notifications and messages for browser alerts. The page polls this endpoint.
+     */
+    public function alerts(): JsonResponse
+    {
+        $userId = Auth::id();
+
+        $notifications = UserNotification::query()
+            ->where('user_id', $userId)
+            ->whereNull('read_at')
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn (UserNotification $notification) => [
+                'key' => 'notification-'.$notification->id,
+                'title' => $notification->localized_title ?: $notification->title,
+                'body' => Str::limit($notification->localized_message ?: $notification->message ?: '', 120),
+                'url' => route('notifications.show', $notification),
+            ]);
+
+        $messages = Message::query()
+            ->where('receiver_id', $userId)
+            ->whereNull('read_at')
+            ->with('sender:id,name')
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn (Message $message) => [
+                'key' => 'message-'.$message->id,
+                'title' => $message->sender?->name ?? __('New message'),
+                'body' => Str::limit($message->message ?? '', 120),
+                'url' => route('messages.conversation', $message->sender_id),
+            ]);
+
+        return response()->json([
+            'items' => $notifications->concat($messages)->values(),
+        ]);
     }
 
     public function show(UserNotification $notification)

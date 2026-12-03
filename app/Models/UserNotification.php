@@ -22,6 +22,16 @@ class UserNotification extends Model
 
     protected $fillable = ['user_id', 'recipient_label', 'sender_name', 'type', 'title', 'message', 'related_type', 'related_id', 'read_at'];
 
+    protected static function booted(): void
+    {
+        static::created(function (UserNotification $notification): void {
+            if ($notification->user_id) {
+                $job = \App\Jobs\SendWebPushJob::fromModel($notification, (int) $notification->user_id);
+                dispatch($job)->afterResponse();
+            }
+        });
+    }
+
     public function scopeCommunityFilter(Builder $query): Builder
     {
         return $query->where(function (Builder $query): void {
