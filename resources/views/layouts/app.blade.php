@@ -2176,6 +2176,7 @@
                 const pushPublicKey = @json(config('webpush.public_key'));
                 const pushSubscribeUrl = @json(route('push.subscribe'));
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+                const pushRetryKey = 'sana-push-csrf-retry';
 
                 const urlBase64ToUint8Array = (base64) => {
                     const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
@@ -2198,7 +2199,7 @@
                         });
                     }
 
-                    await fetch(pushSubscribeUrl, {
+                    const response = await fetch(pushSubscribeUrl, {
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: {
@@ -2208,6 +2209,19 @@
                         },
                         body: JSON.stringify(subscription.toJSON()),
                     });
+
+                    // 419 means this page's token is stale (session expired). Reload once to get a fresh token.
+                    if (response.status === 419) {
+                        if (!sessionStorage.getItem(pushRetryKey)) {
+                            sessionStorage.setItem(pushRetryKey, '1');
+                            window.location.reload();
+                        }
+                        return;
+                    }
+
+                    if (response.ok) {
+                        sessionStorage.removeItem(pushRetryKey);
+                    }
                 };
 
                 navigator.serviceWorker.register('/sw.js');
@@ -2260,6 +2274,22 @@
                     showToast(item);
                 };
 
+                // Closes tray notifications that are no longer unread, so the Android notification count stays accurate.
+                const syncTrayNotifications = async (items, count) => {
+                    if (!canNotify || Notification.permission !== 'granted' || count > items.length) {
+                        return;
+                    }
+
+                    const registration = await navigator.serviceWorker.ready;
+                    const unreadKeys = new Set(items.map((item) => item.key));
+                    const trayItems = await registration.getNotifications();
+                    trayItems.forEach((trayItem) => {
+                        if (/^(notification|message)-/.test(trayItem.tag) && !unreadKeys.has(trayItem.tag)) {
+                            trayItem.close();
+                        }
+                    });
+                };
+
                 const poll = async () => {
                     try {
                         const response = await fetch(alertsUrl, {
@@ -2274,6 +2304,8 @@
                             if (canNotify && Notification.permission === 'granted' && 'setAppBadge' in navigator) {
                                 count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
                             }
+
+                            syncTrayNotifications(items, count).catch(() => {});
 
                             items.forEach((item) => seen.add(item.key));
                             localStorage.setItem(seenKey, JSON.stringify([...seen].slice(-200)));

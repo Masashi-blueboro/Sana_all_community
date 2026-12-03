@@ -94,7 +94,7 @@ class NotificationController extends Controller
                 'key' => 'message-'.$message->id,
                 'title' => $message->sender?->name ?? __('New message'),
                 'body' => Str::limit($message->message ?? '', 120),
-                'url' => route('messages.conversation', $message->sender_id),
+                'url' => route('messages.index'),
             ]);
 
         return response()->json([

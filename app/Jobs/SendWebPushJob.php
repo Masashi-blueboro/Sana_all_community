@@ -50,7 +50,7 @@ class SendWebPushJob implements ShouldQueue
             'message-'.$model->id,
             $model->sender?->name ?? __('New message'),
             Str::limit($model->message ?? '', 120),
-            route('messages.conversation', $model->sender_id),
+            route('messages.index'),
         );
     }
 
