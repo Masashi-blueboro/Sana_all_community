@@ -54,6 +54,11 @@ class MessageController extends Controller
 
     public function conversation(User $user)
     {
+        // The chat panel calls this as JSON. A plain browser visit (e.g. an old push notification link) goes to the message list instead.
+        if (! request()->expectsJson()) {
+            return redirect()->route('messages.index');
+        }
+
         $currentUserId = (int) Auth::id();
         abort_if($user->id === $currentUserId, 404);
         abort_unless(Auth::user()->canDirectMessageWith($user), 403, 'Students and teachers cannot message each other directly.');
