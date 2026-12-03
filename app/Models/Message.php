@@ -11,6 +11,16 @@ class Message extends Model
 
     protected $fillable = ['sender_id', 'receiver_id', 'message', 'read_at'];
 
+    protected static function booted(): void
+    {
+        static::created(function (Message $message): void {
+            if ($message->receiver_id) {
+                $job = \App\Jobs\SendWebPushJob::fromModel($message, (int) $message->receiver_id);
+                dispatch($job)->afterResponse();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['read_at' => 'datetime'];

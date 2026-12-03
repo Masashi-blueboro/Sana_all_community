@@ -18,6 +18,9 @@ final class MissingTranslationService
     /** @var array<string, array<string, string>> */
     private array $resolved = [];
 
+    /** @var array<string, bool> */
+    private array $scheduled = [];
+
     private ?float $startedAt = null;
 
     public function __construct(
@@ -50,6 +53,44 @@ final class MissingTranslationService
             return $this->resolved[$key][$locale] ?? $key;
         }
 
+        // Network translation is slow, so pages render the source text right away
+        // and the translations are saved after the response has been sent.
+        if ($this->hasPendingLocales($key)) {
+            if (! isset($this->scheduled[$key])) {
+                $this->scheduled[$key] = true;
+                app()->terminating(fn () => $this->persistTranslations($key, $locale));
+            }
+
+            return $this->cachedTranslation($key, $locale);
+        }
+
+        return $this->persistTranslations($key, $locale);
+    }
+
+    private function hasPendingLocales(string $key): bool
+    {
+        foreach (array_keys(config('app.supported_locales', [])) as $targetLocale) {
+            if ($targetLocale !== 'en' && ! Cache::has($this->cacheKey($targetLocale, $key))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function cachedTranslation(string $key, string $locale): string
+    {
+        if ($locale === 'en') {
+            return $key;
+        }
+
+        $cached = Cache::get($this->cacheKey($locale, $key));
+
+        return is_string($cached) && trim($cached) !== '' ? $cached : $key;
+    }
+
+    private function persistTranslations(string $key, string $locale): ?string
+    {
         $translations = ['en' => $key];
 
         $pending = [];
