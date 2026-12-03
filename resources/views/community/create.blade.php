@@ -183,6 +183,7 @@
                         'crop' => $editing ? ($community->icon_crop ?? []) : [],
                         'fileInputId' => 'community-icon',
                         'frameRatio' => '1 / 1',
+                        'keepWholeWhenUnset' => true,
                         'prefix' => 'icon-crop',
                         'field' => 'icon_crop',
                         'title' => __('Adjust icon position'),
@@ -201,6 +202,7 @@
                         'crop' => $editing ? ($community->image_crop ?? []) : [],
                         'fileInputId' => 'community-cover-image',
                         'frameRatio' => '1100 / 260',
+                        'keepWholeWhenUnset' => true,
                     ])
                 </div>
             </div>

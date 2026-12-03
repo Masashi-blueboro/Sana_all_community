@@ -6,21 +6,10 @@ use App\Models\Bookmark;
 use App\Models\Event;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
+// ブックマークの追加と解除（一覧はイベント一覧の ?bookmark=1 で出す）
 class BookmarkController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $events = $request->user()
-            ->bookmarkedEvents()
-            ->visibleTo($request->user())
-            ->latest('events.created_at')
-            ->paginate(12);
-
-        return view('bookmarks.index', compact('events'));
-    }
-
     public function store(
         Request $request,
         Event $event

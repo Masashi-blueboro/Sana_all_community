@@ -27,7 +27,7 @@ class EventController extends Controller
     {
         // コミュニティ内のイベントはイベントページに出さない
         // 他の人の下書き・非公開のイベントは出さない（自分のイベントは出す。検索の候補や全体検索と同じルール）
-        // 中止したイベントは、自分のものでもイベントページには出さない
+        // 中止したイベントは、主催者本人にだけ出す（終わっていないもの）
         $query = Event::query()
             ->listedFor(Auth::user())
             ->whereNull('community_id')
