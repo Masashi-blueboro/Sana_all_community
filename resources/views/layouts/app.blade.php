@@ -942,7 +942,7 @@
             .all-navbar .navbar-nav > .category-nav:first-child {
                 width: auto;
                 flex: 0 0 auto;
-                z-index: 1;
+                z-index: 3;
             }
 
             .all-navbar .navbar-nav > .view-all-nav-item {
