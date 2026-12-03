@@ -27,16 +27,43 @@ class LibreTranslateService
             return $translated;
         }
 
-        if (! $googleEnabled) {
-            return null;
+        if ($googleEnabled) {
+            $googleTranslated = $this->translateWithGoogleFallback($text, $targetLang, $sourceLang);
+            if ($googleTranslated !== null && ! $this->isUntranslatedText($text, $googleTranslated)) {
+                return $googleTranslated;
+            }
         }
 
-        $googleTranslated = $this->translateWithGoogleFallback($text, $targetLang, $sourceLang);
+        $myMemoryTranslated = $this->translateWithMyMemory($text, $targetLang, $sourceLang);
 
-        return $googleTranslated !== null
-            && ! $this->isUntranslatedText($text, $googleTranslated)
-                ? $googleTranslated
-                : null;
+        return $myMemoryTranslated !== null && ! $this->isUntranslatedText($text, $myMemoryTranslated)
+            ? $myMemoryTranslated
+            : null;
+    }
+
+    private function translateWithMyMemory(string $text, string $targetLang, string $sourceLang): ?string
+    {
+        $source = strtolower($sourceLang) === 'auto' ? 'Autodetect' : strtolower($sourceLang);
+        $target = strtolower($targetLang) === 'zh' ? 'zh-CN' : strtolower($targetLang);
+
+        try {
+            $response = Http::connectTimeout(5)
+                ->timeout(10)
+                ->get('https://api.mymemory.translated.net/get', [
+                    'q' => $text,
+                    'langpair' => "{$source}|{$target}",
+                ]);
+
+            $translated = $response->json('responseData.translatedText');
+            if ($response->successful() && (int) $response->json('responseStatus') === 200
+                && is_string($translated) && trim($translated) !== '') {
+                return trim(html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('MyMemory translation failed: ' . $e->getMessage());
+        }
+
+        return null;
     }
 
     private function translateWithLibreTranslate(string $text, string $targetLang, string $sourceLang): ?string

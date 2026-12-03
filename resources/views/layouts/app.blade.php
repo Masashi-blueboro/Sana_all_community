@@ -2274,6 +2274,22 @@
                     showToast(item);
                 };
 
+                // Closes tray notifications that are no longer unread, so the Android notification count stays accurate.
+                const syncTrayNotifications = async (items, count) => {
+                    if (!canNotify || Notification.permission !== 'granted' || count > items.length) {
+                        return;
+                    }
+
+                    const registration = await navigator.serviceWorker.ready;
+                    const unreadKeys = new Set(items.map((item) => item.key));
+                    const trayItems = await registration.getNotifications();
+                    trayItems.forEach((trayItem) => {
+                        if (/^(notification|message)-/.test(trayItem.tag) && !unreadKeys.has(trayItem.tag)) {
+                            trayItem.close();
+                        }
+                    });
+                };
+
                 const poll = async () => {
                     try {
                         const response = await fetch(alertsUrl, {
@@ -2288,6 +2304,8 @@
                             if (canNotify && Notification.permission === 'granted' && 'setAppBadge' in navigator) {
                                 count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
                             }
+
+                            syncTrayNotifications(items, count).catch(() => {});
 
                             items.forEach((item) => seen.add(item.key));
                             localStorage.setItem(seenKey, JSON.stringify([...seen].slice(-200)));
