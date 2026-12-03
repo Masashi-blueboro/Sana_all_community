@@ -439,7 +439,33 @@ class HelpController extends Controller
             $data['image_path'] = $newImagePath;
         }
 
-        $help->update($data);
+        // 変わった項目を調べてから保存する
+        $help->fill($data);
+        $changedFields = array_diff(array_keys($help->getDirty()), ['image_crop']);
+        $help->save();
+
+        // 画像の位置調整以外が変わっていたら、応募中・採用済みの人に通知する
+        if ($changedFields !== []) {
+            $owner = Auth::user();
+
+            $applicantIds = $help->applications()
+                ->whereIn('status', ['accepted', 'pending'])
+                ->where('user_id', '!=', $help->user_id)
+                ->pluck('user_id')
+                ->unique();
+
+            foreach ($applicantIds as $userId) {
+                UserNotification::create([
+                    'user_id' => $userId,
+                    'sender_name' => $owner->username ?: $owner->name,
+                    'type' => 'help_updated',
+                    'title' => __('Help updated'),
+                    'message' => __("The Help ':title' has been updated.", ['title' => $help->title]),
+                    'related_type' => Help::class,
+                    'related_id' => $help->id,
+                ]);
+            }
+        }
 
         // DB更新後に古い画像を削除
         if ($newImagePath && $oldImagePath) {

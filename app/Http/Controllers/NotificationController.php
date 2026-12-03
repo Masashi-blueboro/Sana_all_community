@@ -171,7 +171,7 @@ class NotificationController extends Controller
         }
 
         // コミュニティのイベントの中止のお知らせは、そのイベントの詳細ページで中止の理由を見せる
-        if ($notification->type === 'event_cancelled') {
+        if (in_array($notification->type, ['event_canceled', 'event_cancelled'], true)) {
             return $this->eventNotificationRedirect((int) $notification->related_id);
         }
 

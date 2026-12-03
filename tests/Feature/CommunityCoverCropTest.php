@@ -144,6 +144,19 @@ class CommunityCoverCropTest extends TestCase
             ->assertOk()
             ->assertSee('class="d-block w-100 h-100 object-fit-contain"', false)
             ->assertDontSee('object-position:', false);
+
+        // 編集画面は「写真全体」（ズーム1）のまま始まる。名前を直して保存しただけで見え方が変わらない
+        $this->get(route('community.edit', $community->id))
+            ->assertOk()
+            ->assertSee('data-keep-whole="1"', false)
+            ->assertSee('name="image_crop[zoom]" id="crop-zoom-input" value="1"', false);
+
+        $this->put(route('community.update', $community->id), $this->form([
+            'name' => 'Renamed Club',
+            'image_crop' => ['zoom' => '1', 'x' => '50', 'y' => '50'],
+        ]))->assertRedirect(route('community.show', $community->id));
+        $this->get(route('community.show', $community->id))
+            ->assertSee('object-fit: contain; object-position: 50% 50%; transform: scale(1);', false);
     }
 
     public function test_icon_position_and_zoom_are_saved_and_shown(): void

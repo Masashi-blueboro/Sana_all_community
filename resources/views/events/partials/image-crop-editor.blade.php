@@ -13,6 +13,9 @@
     $field = $field ?? 'image_crop';
     $title = $title ?? __('Adjust cover position');
     $frameWidth = $frameWidth ?? '100%';
+    // true にすると、保存済みでまだ調整していない画像は「枠いっぱい」にせず、今の見え方（写真全体）のまま始める
+    // （コミュニティは前から写真全体を出しているので、名前を直して保存しただけで見え方が変わらないように）
+    $keepWholeWhenUnset = $keepWholeWhenUnset ?? false;
     $crop = $crop ?? [];
     $hasCrop = ! empty($crop);
     $zoom = old($field.'.zoom', $crop['zoom'] ?? 1);
@@ -21,7 +24,8 @@
 @endphp
 
 <div id="{{ $prefix }}-editor" class="mt-3 {{ $imageUrl ? '' : 'd-none' }}" data-has-crop="{{ $hasCrop ? '1' : '0' }}"
-    data-file-input="{{ $fileInputId }}" data-frame-ratio="{{ $frameRatio }}">
+    data-file-input="{{ $fileInputId }}" data-frame-ratio="{{ $frameRatio }}"
+    data-keep-whole="{{ $keepWholeWhenUnset && $imageUrl && ! $hasCrop ? '1' : '0' }}">
     <div class="event-form-label mb-1">{{ $title }}</div>
     <small class="event-form-help d-block mb-2">{{ __('Drag the image to reposition it, or use the sliders below.')}}</small>
 
@@ -79,7 +83,8 @@
         // 「ちょうど枠が埋まる」倍率（全体表示 → 枠いっぱい）
         let fillZoom = 1;
         // 新しい画像を選んだときだけ、読み込み後にリセットする
-        let resetOnLoad = editor.dataset.hasCrop !== '1';
+        // （data-keep-whole="1" のときは、保存済みの画像を今の見え方＝写真全体のまま始める）
+        let resetOnLoad = editor.dataset.hasCrop !== '1' && editor.dataset.keepWhole !== '1';
 
         function apply() {
             const zoom = parseFloat(zoomRange.value);
