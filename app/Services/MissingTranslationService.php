@@ -4,17 +4,32 @@ namespace App\Services;
 
 use App\Support\CategoryTranslator;
 use App\Support\LanguageFileWriter;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 final class MissingTranslationService
 {
+    /**
+     * Keeps translation calls from running past PHP's request time limit. Keys
+     * not finished within the budget are left unsaved and retried on later requests.
+     */
+    private const REQUEST_BUDGET_SECONDS = 20.0;
+
     /** @var array<string, array<string, string>> */
     private array $resolved = [];
+
+    private ?float $startedAt = null;
 
     public function __construct(
         private readonly LanguageFileWriter $languageFiles,
         private readonly CategoryTranslator $translator,
+        private readonly MyMemoryTranslationService $fastTranslations,
     ) {}
+
+    private function cacheKey(string $locale, string $key): string
+    {
+        return 'ui-translation:'.$locale.':'.sha1($key);
+    }
 
     /**
      * Translate a missing JSON translation key and persist it for every locale.
@@ -37,20 +52,44 @@ final class MissingTranslationService
 
         $translations = ['en' => $key];
 
+        $pending = [];
+        foreach (array_keys(config('app.supported_locales', [])) as $targetLocale) {
+            if ($targetLocale !== 'en' && ! Cache::has($this->cacheKey($targetLocale, $key))) {
+                $pending[] = $targetLocale;
+            }
+        }
+        $fast = $this->fastTranslations->translateMany($key, $pending);
+
         foreach (array_keys(config('app.supported_locales', [])) as $targetLocale) {
             if ($targetLocale === 'en') {
                 continue;
             }
 
-            try {
-                $translation = $this->translator->translate($key, $targetLocale);
-            } catch (\Throwable $exception) {
-                Log::warning('Automatic translation failed', [
-                    'key' => $key,
-                    'target' => $targetLocale,
-                    'error' => $exception->getMessage(),
-                ]);
-                $translation = null;
+            $cacheKey = $this->cacheKey($targetLocale, $key);
+
+            if (Cache::has($cacheKey)) {
+                $translation = Cache::get($cacheKey);
+            } else {
+                $translation = $fast[$targetLocale] ?? null;
+
+                if ($translation === null) {
+                    if ($this->budgetExceeded()) {
+                        return $key;
+                    }
+
+                    try {
+                        $translation = $this->translator->translate($key, $targetLocale);
+                    } catch (\Throwable $exception) {
+                        Log::warning('Automatic translation failed', [
+                            'key' => $key,
+                            'target' => $targetLocale,
+                            'error' => $exception->getMessage(),
+                        ]);
+                        $translation = null;
+                    }
+                }
+
+                Cache::put($cacheKey, $translation ?? '', now()->addDays(7));
             }
 
             if ($translation === null || trim($translation) === '') {
@@ -134,6 +173,13 @@ final class MissingTranslationService
                 'error' => $exception->getMessage(),
             ]);
         }
+    }
+
+    private function budgetExceeded(): bool
+    {
+        $this->startedAt ??= microtime(true);
+
+        return microtime(true) - $this->startedAt > self::REQUEST_BUDGET_SECONDS;
     }
 
     private function shouldTranslate(string $key): bool

@@ -49,6 +49,11 @@ class LibreTranslateService
         $baseUrl = rtrim($configuredUrl, '/');
         $apiKey  = config('services.libretranslate.key');
 
+        if (empty($apiKey) && str_contains($baseUrl, 'libretranslate.com')) {
+            // The public LibreTranslate instance rejects keyless requests.
+            return null;
+        }
+
         $sourceLang = $this->resolveSourceLanguage($text, $sourceLang, $baseUrl, $apiKey);
         if ($sourceLang === null) {
             return null;

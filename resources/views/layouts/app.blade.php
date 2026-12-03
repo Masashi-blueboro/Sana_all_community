@@ -987,7 +987,6 @@
                 padding: 0.25rem 0;
                 background: #fff;
                 box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-                z-index: 1;
             }
 
             .all-navbar .navbar-nav > .category-nav:first-child > .category-menu.show {
@@ -1510,6 +1509,7 @@
                 width: auto !important;
                 max-height: calc(100vh - 5rem);
                 overflow-y: auto;
+                z-index: 1101 !important;
             }
 
             .all-navbar .navbar-nav > .category-nav:first-child > .category-menu .dropdown-item {
