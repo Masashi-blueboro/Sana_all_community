@@ -61,8 +61,33 @@
   background-color: #F58634 !important;
 }
 
+@media (max-width: 1199.98px) {
+  .home-controls {
+    top: 54%;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .home-controls {
+    top: 58%;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .home-controls {
+    top: 62%;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .home-controls {
+    top: 66%;
+  }
+}
+
 @media (max-width: 420px) {
   .home-controls {
+    top: 70%;
     gap: 8px;
     padding: 10px;
   }

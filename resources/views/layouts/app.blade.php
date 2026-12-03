@@ -1541,6 +1541,43 @@
             text-overflow: clip;
             white-space: nowrap;
         }
+
+        @media (max-width: 1199.98px) {
+            .navbar,
+            .navbar > .container-fluid {
+                height: auto !important;
+                min-height: 72px !important;
+            }
+
+            .navbar > .container-fluid {
+                flex-wrap: wrap !important;
+            }
+
+            .all-navbar {
+                width: 100% !important;
+                min-width: 0;
+            }
+
+            .all-navbar > .navbar-nav {
+                width: 100% !important;
+                min-width: 0;
+                margin-left: 0 !important;
+                flex-wrap: wrap !important;
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 899.98px) {
+            .navbar,
+            .navbar > .container-fluid {
+                min-height: 112px !important;
+            }
+
+            .navbar > .container-fluid > .my-auto {
+                width: 100% !important;
+                flex: 0 0 100% !important;
+            }
+        }
     </style>
 </head>
 
@@ -2090,12 +2127,12 @@
         @endauth
     </div>
 </body>
-<footer class="bg-body-tertiary border-top mt-auto py-4 position-relative">
-  <a href="#top" class="btn btn-primary position-absolute top-0 start-50 translate-middle rounded-circle shadow" style="width:44px;height:44px" aria-label="Back to top">
-    <i class="fa-solid fa-angles-up text-white mt-2"></i>
+<footer class="bg-body-tertiary border-top mt-auto py-2 position-relative">
+  <a href="#top" class="btn btn-primary position-absolute top-0 start-50 translate-middle rounded-circle shadow d-flex align-items-center justify-content-center" style="width:36px;height:36px" aria-label="Back to top">
+    <i class="fa-solid fa-angles-up text-white"></i>
   </a>
-  <div class="container text-center pt-2">
-    <ul class="list-inline small mb-2">
+  <div class="container text-center pt-1">
+    <ul class="list-inline small mb-1">
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" href="#">{{ __('Home') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-term" href="#">{{ __('Terms and Privacy') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-guide" href="#">{{ __('Community Guidelines') }}</a></li>

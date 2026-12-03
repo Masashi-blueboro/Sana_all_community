@@ -22,19 +22,19 @@ CREATE DATABASE laravel;
    - CA: `<CA_PATH>`
 
 HOST:
-gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+<TIDB_HOST>
 
 PORT:
-4000
+<TIDB_PORT>
 
 USERNAME:
-cNkQ6wX3Eq2CU5b.root
+<TIDB_USERNAME>
 
 PASSWORD:
-qwK35t7HeSREJpKe
+<TIDB_PASSWORD>
 
 DATABASE:
-sys
+<DB_NAME>
 
 CA:
 
@@ -140,7 +140,16 @@ Do not write `APP_KEY` or `DB_PASSWORD` to files in GitHub. Add them only to Ren
    - `php artisan route:cache`
    - `php artisan view:cache`
    - `php artisan migrate --force`
+   - `php artisan db:seed --class=HelpCategorySeeder --force`
 4. Open the Render URL after deployment completes.
+
+If help categories are missing from an already deployed database, run this once in the Render Shell:
+
+```sh
+php artisan db:seed --class=HelpCategorySeeder --force
+```
+
+Running the Herd PHP command on your computer seeds the local database, not Render's database.
 
 ## 8. Verify the Deployed Application
 
@@ -149,6 +158,7 @@ Do not write `APP_KEY` or `DB_PASSWORD` to files in GitHub. Add them only to Ren
 - CSS, JavaScript, and images are displayed.
 - Users can register.
 - Tables have been created in TiDB Cloud.
+- Help categories are available on the `/helps` page.
 - Messaging works.
 - Students and teachers cannot message each other directly.
 - Image uploads work.
