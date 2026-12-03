@@ -181,5 +181,6 @@
     update();
 })();
 </script>
+<script type="application/json" id="profile-image-messages">{!! json_encode(collect(['Choose an image with no more than 24 million pixels.', 'This image could not be opened. Upload another image.', 'Choose a JPG, PNG or GIF image up to 6 MB.', 'Saving image…', 'The image could not be saved. Please try again.', 'Image saved.', 'Choose your new image again before saving.', 'Upload this image again to adjust its position.'])->mapWithKeys(fn ($text) => [$text => __($text)]), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 <script src="{{ asset('js/profile-image-editor.js') }}" defer></script>
 @endsection

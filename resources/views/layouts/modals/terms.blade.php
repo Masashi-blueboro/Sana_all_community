@@ -1,3 +1,35 @@
+<style>
+    #modal-term .modal-dialog {
+        max-width: min(900px, calc(100vw - 1rem));
+        margin: 4rem auto 1rem;
+    }
+
+    #modal-term .modal-title {
+        min-width: 0;
+        font-size: clamp(1.25rem, 3vw, 2.5rem);
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
+
+    #modal-term .modal-body {
+        max-height: calc(100vh - 190px);
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 575.98px) {
+        #modal-term .modal-dialog {
+            margin-top: 2rem;
+        }
+
+        #modal-term .modal-header {
+            padding: 0.75rem;
+        }
+    }
+</style>
+
 <div class="modal fade" id="modal-term" tabindex="-1" aria-hidden="true"
     data-policy-translation-url="{{ route('policies.translate', 'terms') }}"
     data-policy-source-stored="{{ filled($siteSettings['policy_terms'] ?? null) ? 'true' : 'false' }}"
@@ -369,8 +401,8 @@ Location / 所在地： Philippines<br>
                         <input type="checkbox", name="agree" id="agree">
                         <label for="checkbox">I agree with the terms and policy</label>
                         <button type="button" class="btn btn-outline-warning btn-sm"
-                            data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success btn-sm">Submit</button>
+                            data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                        <button type="submit" class="btn btn-success btn-sm">{{ __('Submit') }}</button>
                     </form> --}}
                 </div>
             </div>

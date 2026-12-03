@@ -344,9 +344,9 @@ class LanguageTest extends TestCase
             ->post(route('admin.categories.store'), ['name' => 'Gardening', 'translations' => ['ja' => 'ガーデニング']])
             ->assertRedirect(route('admin.categories.index'));
 
-        $english = json_decode(file_get_contents($dir.'/en.json'), true);
-        $japanese = json_decode(file_get_contents($dir.'/ja.json'), true);
-        $spanish = json_decode(file_get_contents($dir.'/es.json'), true);
+        $english = app('translation.loader')->load('en', '*', '*');
+        $japanese = app('translation.loader')->load('ja', '*', '*');
+        $spanish = app('translation.loader')->load('es', '*', '*');
         $this->assertSame('Gardening', $english['Gardening']);
         $this->assertSame('ガーデニング', $japanese['Gardening']);
         $this->assertSame('T:es', $spanish['Gardening']);
@@ -354,7 +354,7 @@ class LanguageTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.categories.store'), ['name' => 'Sports', 'translations' => []])
             ->assertRedirect(route('admin.categories.index'));
-        $japanese = json_decode(file_get_contents($dir.'/ja.json'), true);
+        $japanese = app('translation.loader')->load('ja', '*', '*');
         $this->assertSame('スポーツ', $japanese['Sports']);
 
         $this->actingAs($admin)

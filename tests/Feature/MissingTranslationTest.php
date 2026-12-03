@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\UiTranslation;
 use App\Support\LanguageFileWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
@@ -67,14 +68,11 @@ class MissingTranslationTest extends TestCase
 
         $this->assertSame('新しい文章', Lang::get('New sentence'));
 
-        $english = json_decode(file_get_contents($this->languageDirectory.'/en.json'), true);
-        $japanese = json_decode(file_get_contents($this->languageDirectory.'/ja.json'), true);
-        $spanish = json_decode(file_get_contents($this->languageDirectory.'/es.json'), true);
-
-        $this->assertSame('New sentence', $english['New sentence']);
-        $this->assertSame('既存', $japanese['Existing']);
-        $this->assertSame('新しい文章', $japanese['New sentence']);
-        $this->assertSame('Frase nueva', $spanish['New sentence']);
+        $this->assertSame('New sentence', UiTranslation::query()->where('locale', 'en')->where('source', 'New sentence')->value('translation'));
+        $this->assertSame('新しい文章', UiTranslation::query()->where('locale', 'ja')->where('source', 'New sentence')->value('translation'));
+        $this->assertSame('Frase nueva', UiTranslation::query()->where('locale', 'es')->where('source', 'New sentence')->value('translation'));
+        $this->assertSame('既存', json_decode(file_get_contents($this->languageDirectory.'/ja.json'), true)['Existing']);
+        $this->assertSame('新しい文章', app('translation.loader')->load('ja', '*', '*')['New sentence']);
         Http::assertSentCount(2);
     }
 

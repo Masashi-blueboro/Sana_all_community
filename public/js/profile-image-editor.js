@@ -3,6 +3,9 @@
     const dialog = document.getElementById('profile-image-dialog');
     if (!form || !dialog) return;
 
+    const messages = JSON.parse(document.getElementById('profile-image-messages')?.textContent || '{}');
+    const t = text => messages[text] || text;
+
     const canvas = dialog.querySelector('canvas');
     const frame = dialog.querySelector('[data-crop-frame]');
     const sliders = Object.fromEntries(['x', 'y', 'zoom'].map(key => [key, document.getElementById(`profile-crop-${key}`)]));
@@ -39,8 +42,8 @@
         state.control.querySelector('[data-image-undo]').hidden = !state.removed;
         state.control.querySelector('.profile-image-status').textContent = state.removed
             ? dialog.dataset.removeFeedback
-            : (state.uploadLost ? 'Choose your new image again before saving.'
-                : (state.source && !state.canAdjust ? 'Upload this image again to adjust its position.' : ''));
+            : (state.uploadLost ? t('Choose your new image again before saving.')
+                : (state.source && !state.canAdjust ? t('Upload this image again to adjust its position.') : ''));
     }
 
     function loadImage(url) {
@@ -48,12 +51,12 @@
             const image = new Image();
             image.onload = () => {
                 if (image.naturalWidth * image.naturalHeight > 24000000) {
-                    reject(new Error('Choose an image with no more than 24 million pixels.'));
+                    reject(new Error(t('Choose an image with no more than 24 million pixels.')));
                 } else {
                     resolve(image);
                 }
             };
-            image.onerror = () => reject(new Error('This image could not be opened. Upload another image.'));
+            image.onerror = () => reject(new Error(t('This image could not be opened. Upload another image.')));
             image.src = url;
         });
     }
@@ -138,7 +141,7 @@
             const revision = ++state.revision;
             restoreInput(state);
             if (!['image/jpeg', 'image/png', 'image/gif'].includes(file.type) || file.size > 6144 * 1024) {
-                feedback.textContent = 'Choose a JPG, PNG or GIF image up to 6 MB.';
+                feedback.textContent = t('Choose a JPG, PNG or GIF image up to 6 MB.');
                 return;
             }
             const ticket = ++loading;
@@ -201,7 +204,7 @@
             const disabled = buttons.map(button => button.disabled);
             buttons.forEach(button => { button.disabled = true; });
             feedback.classList.toggle('is-success', false);
-            feedback.textContent = 'Saving image…';
+            feedback.textContent = t('Saving image…');
             try {
                 const response = await fetch(saveButton.dataset.url, {
                     method: 'POST', body: data, headers: { Accept: 'application/json' },
@@ -209,7 +212,7 @@
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok) {
                     throw new Error(result.errors ? Object.values(result.errors).flat().join(' ')
-                        : 'The image could not be saved. Please try again.');
+                        : t('The image could not be saved. Please try again.'));
                 }
                 if (state.source.startsWith('blob:')) URL.revokeObjectURL(state.source);
                 state.source = result.source || result.url || '';
@@ -232,7 +235,7 @@
                     document.querySelectorAll('[data-profile-avatar-initial]').forEach(initial => { initial.hidden = Boolean(result.url); });
                 }
                 feedback.classList.toggle('is-success', true);
-                feedback.textContent = 'Image saved.';
+                feedback.textContent = t('Image saved.');
             } catch (error) {
                 feedback.textContent = error.message;
             } finally {

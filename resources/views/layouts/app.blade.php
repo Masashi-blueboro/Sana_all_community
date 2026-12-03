@@ -977,10 +977,14 @@
             .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
                 position: absolute;
                 top: 100%;
-                left: 0;
+                left: auto;
+                right: 0;
                 z-index: 1101;
-                width: min(260px, calc(100vw - 1rem));
+                width: auto;
+                min-width: 10rem;
+                max-width: calc(100vw - 1rem);
                 margin-top: 0.25rem !important;
+                padding: 0.25rem 0;
                 background: #fff;
                 box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
                 z-index: 1;
@@ -1003,7 +1007,7 @@
                 display: block;
                 width: 100%;
                 padding: 0.5rem 0.75rem;
-                white-space: normal;
+                white-space: nowrap;
             }
 
             .all-navbar .language-dropdown-menu {
@@ -1150,6 +1154,7 @@
             width: clamp(28px, 2.8vw, 36px);
             height: clamp(28px, 2.8vw, 36px);
         }
+
     </style>
 
     @if ($sidebar !== '')
@@ -1229,6 +1234,314 @@
             }
         </style>
     @endif
+
+    <style>
+        /* Keep the compact navigation inside a consistent header on narrow screens. */
+        .navbar {
+            height: 64px;
+            min-height: 64px;
+        }
+
+        .navbar > .container-fluid {
+            height: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .all-navbar .dropdown-menu {
+            top: 100% !important;
+            bottom: auto !important;
+            transform: translateY(0.25rem) !important;
+            box-sizing: border-box;
+        }
+
+        .all-navbar .category-position {
+            margin-top: 0 !important;
+            align-self: center;
+        }
+
+        .all-navbar .category-nav {
+            align-items: center;
+        }
+
+        @media (max-width: 1199.98px) {
+            .navbar {
+                height: 72px;
+                min-height: 72px;
+            }
+
+            .navbar-brand {
+                max-width: 38vw;
+            }
+
+            .navbar-brand .h5 {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .all-navbar {
+                max-height: 100%;
+                overflow: visible;
+            }
+
+            .all-navbar > .navbar-nav {
+                flex-wrap: nowrap !important;
+                min-width: 0;
+            }
+
+            .all-navbar .dropdown-menu {
+                right: 0 !important;
+                left: auto !important;
+                max-width: calc(100vw - 1rem) !important;
+                max-height: calc(100vh - 7rem) !important;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            .all-navbar .message-dropdown-menu,
+            .all-navbar .js-community-notification-list {
+                width: min(360px, calc(100vw - 1rem)) !important;
+                min-width: 0 !important;
+            }
+
+            .all-navbar .navbar-icon-group {
+                position: static !important;
+            }
+
+            .all-navbar .message-dropdown-menu,
+            .all-navbar [aria-labelledby="notificationDropdown"],
+            .all-navbar .js-community-notification-list {
+                right: 0.5rem !important;
+                left: auto !important;
+                width: min(360px, calc(100vw - 1rem)) !important;
+                max-width: calc(100vw - 1rem) !important;
+                max-height: calc(100vh - 7rem) !important;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
+                position: absolute !important;
+                right: 0.5rem !important;
+                left: auto !important;
+                width: min(320px, calc(100vw - 1rem)) !important;
+                min-width: 0 !important;
+                max-width: calc(100vw - 1rem) !important;
+                max-height: calc(100vh - 7rem) !important;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child {
+                position: static !important;
+            }
+
+            .all-navbar .dropdown-menu .dropdown-item,
+            .all-navbar .dropdown-menu .dropdown-item-text {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .navbar {
+                height: 68px;
+                min-height: 68px;
+            }
+
+            .navbar-brand {
+                max-width: 34vw;
+            }
+
+            .navbar-brand img {
+                height: 32px !important;
+            }
+
+            .navbar-brand .h5 {
+                font-size: 0.75rem;
+            }
+
+            .all-navbar .nav-link,
+            .all-navbar .btn-create {
+                padding: 6px 4px;
+                font-size: 0.8rem !important;
+            }
+
+            .all-navbar .navbar-icon-group .nav-link {
+                width: 34px;
+                height: 34px;
+            }
+        }
+
+        /* Split the brand and navigation into two rows before either can be clipped. */
+        @media (max-width: 899.98px) {
+            .navbar {
+                height: auto;
+                min-height: 112px;
+            }
+
+            .navbar > .container-fluid {
+                align-content: center;
+                flex-wrap: wrap;
+                height: auto;
+                min-height: 112px;
+            }
+
+            .navbar-brand {
+                flex: 0 0 auto;
+                height: 48px;
+            }
+
+            .navbar > .container-fluid > .my-auto {
+                width: 100% !important;
+                flex: 0 0 100%;
+                height: auto;
+            }
+
+            .all-navbar {
+                width: 100%;
+                overflow: visible;
+            }
+
+            .all-navbar > .navbar-nav {
+                justify-content: flex-start;
+                flex-wrap: wrap !important;
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    </style>
+    <style>
+        /* Slightly smaller header text so Render's larger default text fits. */
+        .all-navbar .header-list,
+        .all-navbar .header-list-ja,
+        .all-navbar .header-list > a,
+        .all-navbar .category-nav .h6 {
+            font-size: clamp(0.8rem, 1vw, 1rem) !important;
+        }
+
+        .all-navbar .header-list.header-list-compact {
+            font-size: clamp(0.76rem, 0.9vw, 0.9rem) !important;
+        }
+
+        .all-navbar #languageDropdown,
+        .all-navbar #navbarDropdown,
+        .all-navbar > .navbar-nav > .btn-primary {
+            font-size: clamp(0.65rem, 0.8vw, 0.9rem);
+        }
+
+        .navbar-brand .h5 {
+            font-size: clamp(0.7rem, 1vw, 1.1rem);
+        }
+
+        /* Move the header category items up slightly. */
+        .all-navbar .category-position {
+            position: relative;
+            top: -6px;
+        }
+
+        /* Keep every header element in one horizontal row at all widths. */
+        .navbar,
+        .navbar > .container-fluid {
+            height: 64px !important;
+            min-height: 64px !important;
+            flex-wrap: nowrap !important;
+        }
+
+        .navbar > .container-fluid > .my-auto {
+            width: auto !important;
+            flex: 1 1 auto !important;
+            min-width: 0;
+            height: auto;
+        }
+
+        .all-navbar,
+        .all-navbar .navbar-nav,
+        .all-navbar .navbar-icon-group {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center;
+            width: auto !important;
+            overflow: visible;
+        }
+
+        .all-navbar .navbar-nav > .category-nav,
+        .all-navbar .navbar-nav > .navbar-icon-group,
+        .all-navbar .navbar-nav > .nav-item {
+            width: auto !important;
+            flex: 0 0 auto;
+            margin: 0 !important;
+        }
+
+        .all-navbar .navbar-nav > .view-all-nav-item {
+            display: flex !important;
+        }
+
+        .all-navbar .navbar-nav .category-menu-view-all {
+            display: none !important;
+        }
+
+        .all-navbar .nav-link,
+        .all-navbar .btn-create {
+            width: auto !important;
+            justify-content: center;
+            padding: 6px 4px !important;
+        }
+
+        @media (max-width: 1199.98px) {
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu {
+                display: none;
+                position: absolute !important;
+                top: 100%;
+                right: 0.5rem !important;
+                left: auto !important;
+                max-width: calc(100vw - 1rem) !important;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu.show {
+                display: block !important;
+                flex-direction: column !important;
+                position: fixed !important;
+                top: 4.25rem !important;
+                left: 0.5rem !important;
+                right: 0.5rem !important;
+                max-width: none !important;
+                width: auto !important;
+                max-height: calc(100vh - 5rem);
+                overflow-y: auto;
+            }
+
+            .all-navbar .navbar-nav > .category-nav:first-child > .category-menu .dropdown-item {
+                display: block;
+                white-space: normal;
+            }
+        }
+
+        .all-navbar .navbar-nav > .category-nav:first-child {
+            position: static !important;
+        }
+
+        .all-navbar .language-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            left: auto;
+        }
+
+        .all-navbar .language-dropdown-menu button,
+        .all-navbar .language-dropdown-menu li,
+        .all-navbar .language-dropdown-menu form {
+            display: block;
+            width: auto;
+        }
+
+        .navbar-brand .h5 {
+            overflow: visible;
+            text-overflow: clip;
+            white-space: nowrap;
+        }
+    </style>
 </head>
 
 <body class="{{ request()->routeIs('profile.show') ? 'profile-overview-page' : '' }}">

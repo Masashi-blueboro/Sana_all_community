@@ -75,7 +75,7 @@
                                             <div class="row mb-0">
 
                                                 <div class="col-md-6  offset-md-3">
-                                                    <button type="button" class="btn btn-outline-warning btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                    <button type="button" class="btn btn-outline-warning btn-sm" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
                                                     <button type="submit" class="btn btn-primary btn-sm">
                                                         Submit
                                                     </button>

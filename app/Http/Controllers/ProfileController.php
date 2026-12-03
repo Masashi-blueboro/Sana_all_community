@@ -421,6 +421,6 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('profile.show', Auth::id())
-            ->with('success', 'Profile updated successfully.');
+            ->with('success', __('Profile updated successfully.'));
     }
 }

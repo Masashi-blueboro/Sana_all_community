@@ -12,6 +12,45 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+/*
+ * Keep the base type readable on large screens while allowing the complete
+ * interface to scale down on phones and narrow embedded previews.
+ */
+html {
+    font-size: clamp(14px, calc(12px + 0.35vw), 16px);
+}
+
+body {
+    overflow-x: hidden;
+}
+
+@media (max-width: 575.98px) {
+    body {
+        font-size: 0.875rem;
+    }
+
+    .btn,
+    .form-control,
+    .form-select {
+        font-size: 0.875rem;
+    }
+}
+
+/* Keep dropdown menus below their trigger instead of allowing Popper to flip */
+.dropdown-menu {
+    top: 100% !important;
+    bottom: auto !important;
+    transform: none !important;
+    max-width: calc(100vw - 1rem);
+    box-sizing: border-box;
+}
+
+.navbar .dropdown > .dropdown-menu {
+    left: auto !important;
+    right: 0 !important;
+    margin-top: 0.25rem !important;
+}
+
 
  .btn-custom-outline:hover,
 .btn-custom-outline:active {

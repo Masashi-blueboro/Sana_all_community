@@ -13,6 +13,11 @@ use App\Models\User;
 use App\Models\UserNotification;
 use App\Models\SiteSetting;
 use App\Services\MissingTranslationService;
+use App\Support\DatabaseFileAdapter;
+use App\Support\DatabaseTranslationLoader;
+use Illuminate\Filesystem\FilesystemAdapter as LaravelFilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\Filesystem;
 use App\Services\LocalizedPolicyService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
@@ -32,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(MissingTranslationService::class);
         $this->app->singleton(LocalizedPolicyService::class);
+        $this->app->extend('translation.loader', fn ($loader) => new DatabaseTranslationLoader($loader));
     }
 
     /**
@@ -39,7 +45,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (config('app.env') === 'production') {
+        Storage::extend('database', function ($app, $config) {
+            $adapter = new DatabaseFileAdapter;
+
+            return new LaravelFilesystemAdapter(new Filesystem($adapter), $adapter, $config);
+        });
+
+        $isRenderRequest = ! app()->runningInConsole()
+            && str_ends_with((string) request()->getHost(), '.onrender.com');
+
+        if (config('app.env') === 'production' || $isRenderRequest) {
             URL::forceScheme('https');
         }
 
@@ -49,13 +64,6 @@ class AppServiceProvider extends ServiceProvider
             ?string $locale,
             bool $fallback,
         ): ?string {
-            // A browser request must never wait on external translation
-            // providers while rendering a page. Explicit translation flows
-            // (such as policy revisions) call the service directly.
-            if (app()->bound('request')) {
-                return null;
-            }
-
             return app(MissingTranslationService::class)->translate($key, $locale);
         });
 
