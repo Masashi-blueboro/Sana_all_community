@@ -126,6 +126,9 @@ Add the following values to Render Environment Variables.
 | `MYSQL_ATTR_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` |
 | `SESSION_DRIVER` | `database` |
 | `CACHE_STORE` | `database` |
+| `VAPID_PUBLIC_KEY` | Value from the local `.env` (browser push public key) |
+| `VAPID_PRIVATE_KEY` | Value from the local `.env` (browser push private key) |
+| `VAPID_SUBJECT` | `mailto:` address or the Render HTTPS URL |
 
 Do not write `APP_KEY` or `DB_PASSWORD` to files in GitHub. Add them only to Render Environment Variables.
 

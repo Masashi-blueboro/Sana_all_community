@@ -182,6 +182,12 @@ class User extends Authenticatable
         return $this->hasMany(UserNotification::class);
     }
 
+    public function unreadAlertCount(): int
+    {
+        return $this->userNotifications()->whereNull('read_at')->count()
+            + Message::query()->where('receiver_id', $this->id)->whereNull('read_at')->count();
+    }
+
     public function helps()
     {
         return $this->hasMany(Help::class, 'user_id');
