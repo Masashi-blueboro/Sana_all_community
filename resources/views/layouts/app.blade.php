@@ -1541,6 +1541,70 @@
             text-overflow: clip;
             white-space: nowrap;
         }
+
+        @media (max-width: 1199.98px) {
+            .navbar,
+            .navbar > .container-fluid {
+                height: auto !important;
+                min-height: 72px !important;
+            }
+
+            .navbar > .container-fluid {
+                flex-wrap: wrap !important;
+            }
+
+            .all-navbar {
+                width: 100% !important;
+                min-width: 0;
+            }
+
+            .all-navbar > .navbar-nav {
+                width: 100% !important;
+                min-width: 0;
+                margin-left: 0 !important;
+                flex-wrap: wrap !important;
+                justify-content: flex-start;
+                gap: 4px;
+            }
+
+            .all-navbar > .navbar-nav > .navbar-create-button,
+            .all-navbar > .navbar-nav > .navbar-account-item {
+                flex: 0 0 auto !important;
+            }
+
+            .all-navbar .navbar-icon-group + .navbar-icon-group {
+                margin-left: 0;
+            }
+
+            .all-navbar .navbar-icon-group .nav-link,
+            .all-navbar #navbarDropdown .navbar-avatar,
+            .all-navbar #navbarDropdown [data-profile-avatar-initial] {
+                flex: 0 0 auto;
+            }
+        }
+
+        @media (max-width: 899.98px) {
+            .navbar,
+            .navbar > .container-fluid {
+                min-height: 112px !important;
+            }
+
+            .navbar > .container-fluid > .my-auto {
+                width: 100% !important;
+                flex: 0 0 100% !important;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .all-navbar #navbarDropdown {
+                max-width: none;
+                overflow: visible;
+            }
+
+            .all-navbar #navbarDropdown .navbar-account-label {
+                display: none;
+            }
+        }
     </style>
 </head>
 
@@ -1886,13 +1950,14 @@
                                             ? __('Good morning')
                                             : (now()->hour < 18 ? __('Good afternoon') : __('Good evening'));
                                     @endphp
-                                    <a href="#" class="btn btn-primary text-white d-inline-flex align-items-center justify-content-center  mt-2" data-bs-toggle="modal" data-bs-target="#modal-post">
+                                    <a href="#" class="btn btn-primary text-white d-inline-flex align-items-center justify-content-center mt-2 navbar-create-button" data-bs-toggle="modal" data-bs-target="#modal-post">
                                         <span class="fs-6 fw-normal">{{ __('Create') }}</span>
                                     </a>
-                                    <li class="nav-item dropdown dropdown-sm category-nav mt-2">
+                                    <li class="nav-item dropdown dropdown-sm category-nav mt-2 navbar-account-item">
                                         <a id="navbarDropdown" href="#"
                                             class="nav-link dropdown-toggle d-flex align-items-center gap-1 text-dark text-nowrap"
-                                            role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                                            aria-label="{{ __('Profile') }}">
                                             @if (Auth::user()->profile?->avatar)
                                                 @php
                                                     $avatarPath = Auth::user()->profile->avatar;
@@ -1906,7 +1971,7 @@
                                                     class="rounded-circle navbar-avatar" width="30" height="30" data-profile-saved-avatar hidden>
                                             @endif
                                             <span data-profile-avatar-initial @if (Auth::user()->profile?->avatar) hidden @endif><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
-                                            <span class="fs-6 fw-bold">{{ __($greeting) }}, <br>{{ Auth::user()->username }}</span>
+                                            <span class="fs-6 fw-bold navbar-account-label">{{ __($greeting) }}, <br>{{ Auth::user()->username }}</span>
                                         </a>
                                         <div class="dropdown-menu account-dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
                                             @if (Auth::user()->role === 'admin')
@@ -2090,12 +2155,12 @@
         @endauth
     </div>
 </body>
-<footer class="bg-body-tertiary border-top mt-auto py-4 position-relative">
-  <a href="#top" class="btn btn-primary position-absolute top-0 start-50 translate-middle rounded-circle shadow" style="width:44px;height:44px" aria-label="Back to top">
-    <i class="fa-solid fa-angles-up text-white mt-2"></i>
+<footer class="bg-body-tertiary border-top mt-auto py-2 position-relative">
+  <a href="#top" class="btn btn-primary position-absolute top-0 start-50 translate-middle rounded-circle shadow d-flex align-items-center justify-content-center" style="width:36px;height:36px" aria-label="Back to top">
+    <i class="fa-solid fa-angles-up text-white"></i>
   </a>
-  <div class="container text-center pt-2">
-    <ul class="list-inline small mb-2">
+  <div class="container text-center pt-1">
+    <ul class="list-inline small mb-1">
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" href="#">{{ __('Home') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-term" href="#">{{ __('Terms and Privacy') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-guide" href="#">{{ __('Community Guidelines') }}</a></li>

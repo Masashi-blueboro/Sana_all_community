@@ -8,5 +8,6 @@ php artisan route:cache
 php artisan view:cache
 
 php artisan migrate --force
+php artisan db:seed --class=HelpCategorySeeder --force
 
 apache2-foreground
