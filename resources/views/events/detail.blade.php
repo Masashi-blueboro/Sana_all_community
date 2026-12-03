@@ -195,17 +195,17 @@
         $priceText = (float) $event->price == 0 ? __('Free') : number_format((float) $event->price) . ' PHP';
         $hasPrice = (float) $event->price > 0;
         $feeNote = trim((string) ($event->fee_note ?? '')) !== '' ? $event->fee_note : null;
-        $isCancelled = $event->status === 'cancelled';
+        $isCanceled = $event->status === 'canceled';
         $hasEnded = $event->end_at->isPast();
         $myReview = auth()->check() ? $event->reviews->firstWhere('user_id', auth()->id()) : null;
         $canReview =
-            $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
+            $hasEnded && !$isCanceled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
         $reviewCount = $event->reviews->count();
         $averageRating = $reviewCount ? round($event->reviews->avg('rating'), 1) : 0;
         $myHostReview = auth()->check() ? $event->userReviews->firstWhere('user_id', auth()->id()) : null;
         $canReviewHost =
             $hasEnded &&
-            !$isCancelled &&
+            !$isCanceled &&
             !$isOwner &&
             $myParticipation &&
             $myParticipation->status === 'approved' &&
@@ -228,9 +228,9 @@
         @if (session('error'))
             <div class="alert alert-danger">{{ __(session('error')) }}</div>
         @endif
-        @if ($isCancelled)
+        @if ($isCanceled)
             <div class="alert alert-danger">
-                <strong>{{ __('This event has been cancelled.') }}</strong>
+                <strong>{{ __('This event has been canceled.') }}</strong>
                 @if ($event->cancel_reason)
                     <div class="mt-1" style="white-space: pre-line;">{{ __('Reason') }}: {{ $event->cancel_reason }}</div>
                 @endif
@@ -252,8 +252,8 @@
                     @endif
 
                     <span class="event-deadline">
-                        @if ($isCancelled)
-                            {{ __('Cancelled') }}
+                        @if ($isCanceled)
+                            {{ __('Canceled') }}
                         @elseif ($daysLeft > 0)
                             {{ __('Closes in') }} {{ $daysLeft }} {{ __('days') }}
                         @elseif ($daysLeft === 0)
@@ -546,9 +546,9 @@
                     <div class="progress mb-3" style="height: 6px;">
                         <div class="progress-bar" style="width: {{ $percent }}%;"></div>
                     </div>
-                    @if ($isCancelled)
+                    @if ($isCanceled)
                         <div class="alert alert-secondary text-center small py-2 mb-0">
-                            {{ __('This event has been cancelled.') }}</div>
+                            {{ __('This event has been canceled.') }}</div>
                     @elseif ($isOwner)
                         <a href="{{ route('events.edit', $event) }}"
                             class="btn btn-outline-primary w-100 mb-2">{{ __('Edit event') }}</a>

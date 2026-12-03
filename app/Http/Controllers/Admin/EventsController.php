@@ -85,7 +85,7 @@ class EventsController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'approval_required' => ['required', 'boolean'],
             'visibility' => ['required', 'in:public,private'],
-            'status' => ['required', 'in:draft,published,cancelled'],
+            'status' => ['required', 'in:draft,published,canceled'],
             'categories' => ['sometimes', 'array'],
             'categories.*' => ['integer', 'distinct', 'exists:categories,id'],
         ]);

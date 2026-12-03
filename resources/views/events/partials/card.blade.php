@@ -4,7 +4,8 @@
         background: #ffffff;
         border: 1px solid #e5e7eb;
         border-radius: 16px;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -168,7 +169,8 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
         overflow-wrap: anywhere;
         height: 2.8em;
         flex-shrink: 0;
@@ -182,7 +184,8 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
         overflow-wrap: anywhere;
         height: 3em;
         flex-shrink: 0;
@@ -206,6 +209,20 @@
         text-decoration: none;
     }
 
+    .event-status.status-accepted {
+        background: #bbf7d0;
+        color: #166534;
+    }
+
+    .event-status.status-rejected {
+        background: #fecaca;
+        color: #991b1b;
+    }
+
+    .event-status.status-canceled {
+        background: #e5e7eb;
+        color: #4b5563;
+    }
 
     /* レスポンシブ対応 */
     @media (max-width: 1200px) {
@@ -275,12 +292,46 @@
             @endforeach
 
             @php
-                $joinTillBadge = $event->join_till_badge;
+                $myParticipation = null;
+
+                if (auth()->check() && $event->relationLoaded('participants')) {
+                    $myParticipation = $event->participants->first();
+                }
+
+                $participationBadge = match ($myParticipation?->status) {
+                    'pending' => [
+                        'label' => 'Pending approval',
+                        'class' => 'status-info',
+                    ],
+                    'approved' => [
+                        'label' => 'Approved',
+                        'class' => 'status-accepted',
+                    ],
+                    'rejected' => [
+                        'label' => 'Rejected',
+                        'class' => 'status-rejected',
+                    ],
+                    default => null,
+                };
+
+                $joinTillBadge =
+                    $event->status === 'canceled'
+                        ? [
+                            'label' => 'Canceled',
+                            'class' => 'status-canceled',
+                        ]
+                        : $event->join_till_badge;
             @endphp
 
-            <span class="badge event-status {{ __($joinTillBadge['class']) }}">
+            <span class="badge event-status {{ $joinTillBadge['class'] }}">
                 {{ __($joinTillBadge['label']) }}
             </span>
+
+            @if ($participationBadge)
+                <span class="badge event-status {{ $participationBadge['class'] }}">
+                    {{ __($participationBadge['label']) }}
+                </span>
+            @endif
         </div>
         <h2 class="event-card-title">{{ __($event->title) }}</h2>
         <p class="event-card-description">{{ __($event->description) }}</p>

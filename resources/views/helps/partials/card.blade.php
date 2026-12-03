@@ -4,7 +4,8 @@
         background: #ffffff;
         border: 1px solid #e5e7eb;
         border-radius: 16px;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -23,7 +24,8 @@
         width: 100%;
         height: 160px;
         background-color: #f3f4f6;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
     }
 
     .help-card-image {
@@ -169,7 +171,8 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
         overflow-wrap: anywhere;
         height: 1.8em;
         flex-shrink: 0;
@@ -183,7 +186,8 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden; isolation: isolate;
+        overflow: hidden;
+        isolation: isolate;
         overflow-wrap: anywhere;
         height: 3em;
         flex-shrink: 0;
@@ -207,7 +211,10 @@
         text-decoration: none;
     }
 
-
+    .help-status.status-canceled {
+        background: #e5e7eb;
+        color: #4b5563;
+    }
 
     /* レスポンシブ対応 */
     @media (max-width: 1200px) {
@@ -231,7 +238,13 @@
     $category = $help->getRelationValue('category');
     $categoryLabel = $category?->getAttribute('name');
 
-    $deadlineBadge = $help->application_deadline_badge;
+    $deadlineBadge =
+        $help->status === 'canceled'
+            ? [
+                'label' => 'Canceled',
+                'class' => 'status-canceled',
+            ]
+            : $help->application_deadline_badge;
 
     $myApplication = null;
     $applicationBadge = null;
@@ -281,7 +294,8 @@
 <article class="help-card">
     {{-- Image --}}
     <div class="help-card-image-wrapper">
-        <img src="{{ $helpImageUrl }}" alt="{{ __($help->title) }}" class="help-card-image" style="{{ $help->imageStyle() }}">
+        <img src="{{ $helpImageUrl }}" alt="{{ __($help->title) }}" class="help-card-image"
+            style="{{ $help->imageStyle() }}">
 
         {{-- Help作成者本人：編集・削除メニュー --}}
         @auth
@@ -317,7 +331,8 @@
                         class="bookmark-form">
                         @csrf
 
-                        <button type="submit" class="favorite-button" aria-label="{{ __('Add to bookmarks') }}" aria-pressed="false">
+                        <button type="submit" class="favorite-button" aria-label="{{ __('Add to bookmarks') }}"
+                            aria-pressed="false">
                             ♡
                         </button>
                     </form>
@@ -328,105 +343,105 @@
                 ♡
             </a>
         @endauth
-</div>
-
-{{-- Card body --}}
-<div class="help-card-body">
-    {{-- Category, Status, Deadline --}}
-    <div class="help-card-badges">
-        @if (filled($categoryLabel))
-            <span class="badge help-category">
-                {{ __($categoryLabel) }}
-            </span>
-        @else
-            <span class="badge help-category">
-                {{ __('Uncategorized') }}
-            </span>
-        @endif
-
-        <span class="badge help-status {{ $deadlineBadge['class'] }}">
-            {{ __($deadlineBadge['label']) }}
-        </span>
-
-        @if ($applicationBadge)
-            <span class="badge help-status {{ $applicationBadge['class'] }}">
-                {{ __($applicationBadge['label']) }}
-            </span>
-        @endif
     </div>
 
-    {{-- タイトル --}}
-    <h2 class="help-card-title">
-        {{ __($help->title) }}
-    </h2>
-
-    {{-- 会社名 --}}
-    @if ($help->company_name)
-        <p class="mb-2 fw-semibold text-dark">
-            {{ __($help->company_name) }}
-        </p>
-    @endif
-
-    {{-- 説明 --}}
-    <p class="help-card-description">
-        {{ __(\Illuminate\Support\Str::limit(strip_tags($help->description), 110)) }}
-    </p>
-
-    {{-- Help情報 --}}
-    <div class="small text-muted mb-3">
-        @if ($eventDateLabel)
-            <div class="mb-1">
-                <span aria-hidden="true">📅</span>
-                {{ $eventDateLabel }}
-            </div>
-        @endif
-
-        @if ($help->location)
-            <div class="mb-1">
-                <span aria-hidden="true">📍</span>
-                {{ __($help->location) }}
-            </div>
-        @endif
-
-        @if ($rewardLabel)
-            <div class="mb-1">
-                <span aria-hidden="true">🎁</span>
-                {{ $rewardLabel }} PHP
-            </div>
-        @endif
-
-        @if ($help->capacity)
-            <div>
-                <span aria-hidden="true">👥</span>
-                @if ($help->capacity == 1)
-                    {{ __('Capacity :count person', ['count' => $help->capacity]) }}
-                @else
-                    {{ __('Capacity :count people', ['count' => $help->capacity]) }}
-                @endif
-            </div>
-        @endif
-    </div>
-
-    {{-- フッター --}}
-    <div class="help-card-footer">
-        <time datetime="{{ $help->application_deadline?->format('Y-m-d') ?? '' }}">
-            @if ($help->application_deadline)
-                {{ __('Apply by') }}
-                {{ \App\Support\LocalizedValue::dateTime($help->application_deadline, 'date') }}
+    {{-- Card body --}}
+    <div class="help-card-body">
+        {{-- Category, Status, Deadline --}}
+        <div class="help-card-badges">
+            @if (filled($categoryLabel))
+                <span class="badge help-category">
+                    {{ __($categoryLabel) }}
+                </span>
             @else
-                {{ __('Open application') }}
+                <span class="badge help-category">
+                    {{ __('Uncategorized') }}
+                </span>
             @endif
-        </time>
 
-        <a href="{{ route('helps.show', $help->id) }}">
-            {{ __('View details') }} &gt;
-        </a>
+            <span class="badge help-status {{ $deadlineBadge['class'] }}">
+                {{ __($deadlineBadge['label']) }}
+            </span>
+
+            @if ($applicationBadge)
+                <span class="badge help-status {{ $applicationBadge['class'] }}">
+                    {{ __($applicationBadge['label']) }}
+                </span>
+            @endif
+        </div>
+
+        {{-- タイトル --}}
+        <h2 class="help-card-title">
+            {{ __($help->title) }}
+        </h2>
+
+        {{-- 会社名 --}}
+        @if ($help->company_name)
+            <p class="mb-2 fw-semibold text-dark">
+                {{ __($help->company_name) }}
+            </p>
+        @endif
+
+        {{-- 説明 --}}
+        <p class="help-card-description">
+            {{ __(\Illuminate\Support\Str::limit(strip_tags($help->description), 110)) }}
+        </p>
+
+        {{-- Help情報 --}}
+        <div class="small text-muted mb-3">
+            @if ($eventDateLabel)
+                <div class="mb-1">
+                    <span aria-hidden="true">📅</span>
+                    {{ $eventDateLabel }}
+                </div>
+            @endif
+
+            @if ($help->location)
+                <div class="mb-1">
+                    <span aria-hidden="true">📍</span>
+                    {{ __($help->location) }}
+                </div>
+            @endif
+
+            @if ($rewardLabel)
+                <div class="mb-1">
+                    <span aria-hidden="true">🎁</span>
+                    {{ $rewardLabel }} PHP
+                </div>
+            @endif
+
+            @if ($help->capacity)
+                <div>
+                    <span aria-hidden="true">👥</span>
+                    @if ($help->capacity == 1)
+                        {{ __('Capacity :count person', ['count' => $help->capacity]) }}
+                    @else
+                        {{ __('Capacity :count people', ['count' => $help->capacity]) }}
+                    @endif
+                </div>
+            @endif
+        </div>
+
+        {{-- フッター --}}
+        <div class="help-card-footer">
+            <time datetime="{{ $help->application_deadline?->format('Y-m-d') ?? '' }}">
+                @if ($help->application_deadline)
+                    {{ __('Apply by') }}
+                    {{ \App\Support\LocalizedValue::dateTime($help->application_deadline, 'date') }}
+                @else
+                    {{ __('Open application') }}
+                @endif
+            </time>
+
+            <a href="{{ route('helps.show', $help->id) }}">
+                {{ __('View details') }} &gt;
+            </a>
+        </div>
     </div>
-</div>
 </article>
 
 @if (auth()->check() && (int) $help->user_id === (int) auth()->id())
-@include('helps.partials.cancel-help-modal', [
-    'help' => $help,
-])
+    @include('helps.partials.cancel-help-modal', [
+        'help' => $help,
+    ])
 @endif

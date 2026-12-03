@@ -32,7 +32,7 @@ class Help extends Model
         'application_deadline',
         'status',
         'published_at',
-        'delete_reason',
+        'cancel_reason',
     ];
 
     protected $casts = [

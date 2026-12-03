@@ -46,15 +46,15 @@
                         </div>
                     </div>
 
-                    <label for="delete_reason-{{ $help->getKey() }}" class="event-info-label">
+                    <label for="cancel_reason-{{ $help->getKey() }}" class="event-info-label">
                         {{ __('Reason') }}
                     </label>
 
-                    <textarea name="delete_reason" id="delete_reason-{{ $help->getKey() }}" rows="3" maxlength="500" required
-                        class="form-control @error('delete_reason') is-invalid @enderror"
-                        placeholder="{{ __('Please tell the applicants why the Help is deleted.') }}">{{ old('delete_reason') }}</textarea>
+                    <textarea name="cancel_reason" id="cancel_reason-{{ $help->getKey() }}" rows="3" maxlength="500" required
+                        class="form-control @error('cancel_reason') is-invalid @enderror"
+                        placeholder="{{ __('Please tell the applicants why the Help is deleted.') }}">{{ old('cancel_reason') }}</textarea>
 
-                    @error('delete_reason')
+                    @error('cancel_reason')
                         <div class="text-danger small">
                             {{ $message }}
                         </div>

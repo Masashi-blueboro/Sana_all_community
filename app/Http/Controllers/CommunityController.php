@@ -163,7 +163,7 @@ class CommunityController extends Controller
             ->get();
         // 終了・中止したイベントは Events タブの下の欄に新しい順で出す（下書きは出さない）
         $pastEvents = $this->withCardData($community->events())
-            ->where(fn ($query) => $query->where('status', 'cancelled')
+            ->where(fn ($query) => $query->where('status', 'canceled')
                 ->orWhere(fn ($query) => $query->where('status', 'published')->where('start_at', '<', now())))
             ->orderByDesc('start_at')
             ->get();

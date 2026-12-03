@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -72,7 +73,24 @@ class HelpController extends Controller
         $confirmedOnly = $request->boolean('confirmed');
 
         $query = Help::query()
-            ->where('status', 'published')
+            ->where(function ($visibilityQuery) {
+                // 公開中かつ開催日が過ぎていないHelpは全員に表示
+                $visibilityQuery->where(function ($publishedQuery) {
+                    $publishedQuery
+                        ->where('status', 'published')
+                        ->whereDate('event_start_at', '>=', today());
+                });
+
+                // キャンセル済みHelpはオーナー本人だけに表示
+                if (Auth::check()) {
+                    $visibilityQuery->orWhere(function ($canceledQuery) {
+                        $canceledQuery
+                            ->where('status', 'canceled')
+                            ->where('user_id', Auth::id())
+                            ->whereDate('event_start_at', '>=', today());
+                    });
+                }
+            })
             ->with([
                 'user',
                 'category:id,name',
@@ -435,6 +453,13 @@ class HelpController extends Controller
 
     public function cancel(Request $request, Help $help)
 {
+    Log::info('Help cancel started', [
+        'help_id' => $help->id,
+        'status_before' => $help->status,
+        'user_id' => $request->user()?->id,
+        'owner_id' => $help->user_id,
+    ]);
+
     if ((int) $help->user_id !== (int) $request->user()->id) {
         abort(403);
     }
@@ -454,44 +479,66 @@ class HelpController extends Controller
         ],
     ]);
 
-    DB::transaction(function () use (
-        $request,
-        $help,
-        $validated
-    ): void {
-        $owner = $request->user();
+    try {
+        DB::transaction(function () use (
+            $request,
+            $help,
+            $validated
+        ): void {
+            $owner = $request->user();
 
-        $applicantIds = $help->applications()
-            ->whereIn('status', [
-                'approved',
-                'pending',
-            ])
-            ->where('user_id', '!=', $help->user_id)
-            ->pluck('user_id')
-            ->unique();
+            $applicantIds = $help->applications()
+                ->whereIn('status', [
+                    'accepted',
+                    'pending',
+                ])
+                ->where('user_id', '!=', $help->user_id)
+                ->pluck('user_id')
+                ->unique();
 
-        $help->status = 'canceled';
-        $help->delete_reason = $validated['cancel_reason'];
-        $help->save();
+            $help->status = 'canceled';
+            $help->cancel_reason = $validated['cancel_reason'];
+            $help->saveOrFail();
 
-        foreach ($applicantIds as $userId) {
-            UserNotification::create([
-                'user_id' => $userId,
-                'sender_name' => $owner->username ?: $owner->name,
-                'type' => 'help_canceled',
-                'title' => __('Help canceled'),
-                'message' => __(
-                    "The Help ':title' has been canceled.\nReason: :reason",
-                    [
-                        'title' => $help->title,
-                        'reason' => $help->delete_reason,
-                    ]
-                ),
-                'related_type' => Help::class,
-                'related_id' => $help->id,
+            Log::info('Help saved as canceled', [
+                'help_id' => $help->id,
+                'status_after_save' => $help->fresh()->status,
+                'applicant_ids' => $applicantIds->values()->all(),
             ]);
-        }
-    });
+
+            foreach ($applicantIds as $userId) {
+                UserNotification::create([
+                    'user_id' => $userId,
+                    'sender_name' => $owner->username ?: $owner->name,
+                    'type' => 'help_canceled',
+                    'title' => __('Help canceled'),
+                    'message' => __(
+                        "The Help ':title' has been canceled.\nReason: :reason",
+                        [
+                            'title' => $help->title,
+                            'reason' => $help->cancel_reason,
+                        ]
+                    ),
+                    'related_type' => Help::class,
+                    'related_id' => $help->id,
+                ]);
+            }
+        });
+    } catch (\Throwable $e) {
+        Log::error('Help cancel failed', [
+            'help_id' => $help->id,
+            'exception' => $e,
+        ]);
+
+        return back()
+            ->withInput()
+            ->with('error', __('Failed to cancel the Help.'));
+    }
+
+    Log::info('Help cancel transaction completed', [
+        'help_id' => $help->id,
+        'status_after_transaction' => $help->fresh()->status,
+    ]);
 
     return redirect()
         ->route('helps.index')

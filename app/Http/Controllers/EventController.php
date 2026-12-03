@@ -31,12 +31,26 @@ class EventController extends Controller
         $query = Event::query()
             ->listedFor(Auth::user())
             ->whereNull('community_id')
-            ->where(function ($statusQuery) {
-                $statusQuery
-                    ->whereNull('status')
-                    ->orWhere('status', '!=', 'cancelled');
-            })
-            ->where('end_at', '>=', now());
+            ->where(function ($visibilityQuery) {
+                $visibilityQuery->where(function ($publicQuery) {
+                    $publicQuery
+                        ->where(function ($statusQuery) {
+                            $statusQuery
+                                ->whereNull('status')
+                                ->orWhere('status', '!=', 'canceled');
+                        })
+                        ->where('end_at', '>=', now());
+                });
+
+                if (Auth::check()) {
+                    $visibilityQuery->orWhere(function ($ownerQuery) {
+                        $ownerQuery
+                            ->where('status', 'canceled')
+                            ->where('owner_id', Auth::id())
+                            ->where('end_at', '>=', now());
+                    });
+                }
+            });
 
         // get categories
         $categories = Category::query()
@@ -160,13 +174,6 @@ class EventController extends Controller
         $startDate = $startOfMonth->copy()->startOfWeek(Carbon::SUNDAY);
         $endDate = $endOfMonth->copy()->endOfWeek(Carbon::SATURDAY);
 
-        // $validated = $request->validate([
-        //     'event_date' => [
-        //         'nullable',
-        //         'date_format:Y-m-d',
-        //     ],
-        // ]);
-
         $selectedEventDate = $validated['event_date'] ?? null;
 
         // カレンダーで選択した開催日で絞り込み
@@ -189,6 +196,21 @@ class EventController extends Controller
         }
 
         //////////////////////////// Event /////////////////////////////
+        if (Auth::check()) {
+            $query->with([
+                'participants' => function ($participantQuery) {
+                    $participantQuery
+                        ->where('user_id', Auth::id())
+                        ->select([
+                            'id',
+                            'event_id',
+                            'user_id',
+                            'status',
+                        ]);
+                },
+            ]);
+        }
+
         $events = $query->with(['categories.translations'])->paginate(24)->withQueryString();
 
         $hasMyEvents = Auth::check() && Event::where('owner_id', Auth::id())->whereNull('community_id')->exists();
@@ -420,7 +442,7 @@ class EventController extends Controller
                 'sender_name' => $commenter->username ?: 'Unknown user',
                 'type' => 'event_comment',
                 'title' => 'New event comment',
-                'message' => ($commenter->username ?: 'Unknown user')." commented on '{$event->title}'.",
+                'message' => ($commenter->username ?: 'Unknown user') . " commented on '{$event->title}'.",
                 'related_type' => Event::class,
                 'related_id' => $event->id,
             ]);
@@ -432,8 +454,8 @@ class EventController extends Controller
     public function requestJoin(Event $event)
     {
         $this->abortUnlessVisible($event);
-        if ($event->status === 'cancelled') {
-            return back()->with('error', 'This event has been cancelled.');
+        if ($event->status === 'canceled') {
+            return back()->with('error', 'This event has been canceled.');
         }
         $alreadyRequested = EventParticipant::where('event_id', $event->id)
             ->where('user_id', Auth::id())
@@ -472,7 +494,7 @@ class EventController extends Controller
                 'sender_name' => $user->username ?: 'Unknown user',
                 'type' => 'event_join_request',
                 'title' => 'Event registration request',
-                'message' => ($user->username ?: 'Unknown user')." requested to join '{$event->title}'.",
+                'message' => ($user->username ?: 'Unknown user') . " requested to join '{$event->title}'.",
                 'related_type' => Event::class,
                 'related_id' => $event->id,
             ]);
@@ -483,7 +505,7 @@ class EventController extends Controller
                 'sender_name' => $user->username ?: 'Unknown user',
                 'type' => 'event_joined',
                 'title' => 'New participant',
-                'message' => ($user->username ?: 'Unknown user')." joined '{$event->title}'.",
+                'message' => ($user->username ?: 'Unknown user') . " joined '{$event->title}'.",
                 'related_type' => Event::class,
                 'related_id' => $event->id,
             ]);
@@ -511,9 +533,9 @@ class EventController extends Controller
 
             UserNotification::create([
                 'user_id' => $event->owner_id,
-                'type' => 'participant_cancelled',
-                'title' => 'Participant cancelled',
-                'message' => "{$userName} cancelled their participation in '{$event->title}'.",
+                'type' => 'participant_canceled',
+                'title' => 'Participant canceled',
+                'message' => "{$userName} canceled their participation in '{$event->title}'.",
                 'related_type' => Event::class,
                 'related_id' => $event->id,
             ]);
@@ -608,8 +630,8 @@ class EventController extends Controller
             abort(403);
         }
 
-        if ($event->status === 'cancelled') {
-            return back()->with('error', 'This event has already been cancelled.');
+        if ($event->status === 'canceled') {
+            return back()->with('error', 'This event has already been canceled.');
         }
 
         $request->validate([
@@ -617,7 +639,7 @@ class EventController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $event): void {
-            $event->status = 'cancelled';
+            $event->status = 'canceled';
             $event->cancel_reason = $request->cancel_reason;
             $event->save();
 
@@ -631,9 +653,9 @@ class EventController extends Controller
                 ->each(fn($userId) => UserNotification::create([
                     'user_id' => $userId,
                     'sender_name' => $owner->username ?: 'Unknown user',
-                    'type' => 'event_cancelled',
-                    'title' => 'Event cancelled',
-                    'message' => "The event '{$event->title}' has been cancelled.\nReason: {$event->cancel_reason}",
+                    'type' => 'event_canceled',
+                    'title' => 'Event canceled',
+                    'message' => "The event '{$event->title}' has been canceled.\nReason: {$event->cancel_reason}",
                     'related_type' => Event::class,
                     'related_id' => $event->id,
                 ]));
@@ -651,8 +673,8 @@ class EventController extends Controller
         }
 
         // 中止されたイベントは止める
-        if ($event->status === 'cancelled') {
-            return back()->with('error', 'This event has been cancelled.');
+        if ($event->status === 'canceled') {
+            return back()->with('error', 'This event has been canceled.');
         }
 
         // 参加確定した人だけ
@@ -694,8 +716,8 @@ class EventController extends Controller
             return back()->with('error', 'You can review the host after the event ends.');
         }
 
-        if ($event->status === 'cancelled') {
-            return back()->with('error', 'This event has been cancelled.');
+        if ($event->status === 'canceled') {
+            return back()->with('error', 'This event has been canceled.');
         }
 
         // 主催者は自分をレビューできない
@@ -830,13 +852,35 @@ class EventController extends Controller
     // 招待のみのコミュニティのイベントは、そのコミュニティが見えない人には存在しないものとして扱う
     private function abortUnlessVisible(Event $event): void
     {
-        abort_unless($event->isVisibleTo(Auth::user()), 404);
+        $isOwner = Auth::check()
+            && (int) $event->owner_id === (int) Auth::id();
+
+        // キャンセル済みイベントはオーナー以外には存在しない扱い
+        if ($event->status === 'canceled') {
+            abort_unless($isOwner, 404);
+
+            return;
+        }
+
+        // 通常イベントは既存の公開条件を維持
+        abort_unless(
+            $event->isVisibleTo(Auth::user()),
+            404
+        );
     }
 
     /////////// Bookmark /////////////////////
     public function addBookmark(Event $event)
     {
         $this->abortUnlessVisible($event);
+
+        if ($event->status === 'canceled') {
+            return back()->with(
+                'error',
+                'This event has been canceled.'
+            );
+        }
+
         Bookmark::firstOrCreate([
             'user_id' => Auth::id(),
             'event_id' => $event->id,
@@ -870,10 +914,25 @@ class EventController extends Controller
                     ->where('user_id', Auth::id())
                     ->select('event_id')
             )
+            ->where(function ($visibilityQuery) {
+                // キャンセルされていないイベント
+                $visibilityQuery->where(function ($statusQuery) {
+                    $statusQuery
+                        ->whereNull('status')
+                        ->orWhere('status', '!=', 'canceled');
+                });
+
+                // キャンセル済みはオーナー本人だけ
+                $visibilityQuery->orWhere(function ($ownerQuery) {
+                    $ownerQuery
+                        ->where('status', 'canceled')
+                        ->where('owner_id', Auth::id());
+                });
+            })
             ->visibleTo(Auth::user())
             ->with(['categories'])
             ->orderBy('start_at')
-            ->paginate(10);
+            ->paginate(24);
 
         $events->getCollection()->transform(function ($event) {
             $event->category_name = ucfirst($event->category);
