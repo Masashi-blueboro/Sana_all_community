@@ -1564,6 +1564,22 @@
                 margin-left: 0 !important;
                 flex-wrap: wrap !important;
                 justify-content: flex-start;
+                gap: 4px;
+            }
+
+            .all-navbar > .navbar-nav > .navbar-create-button,
+            .all-navbar > .navbar-nav > .navbar-account-item {
+                flex: 0 0 auto !important;
+            }
+
+            .all-navbar .navbar-icon-group + .navbar-icon-group {
+                margin-left: 0;
+            }
+
+            .all-navbar .navbar-icon-group .nav-link,
+            .all-navbar #navbarDropdown .navbar-avatar,
+            .all-navbar #navbarDropdown [data-profile-avatar-initial] {
+                flex: 0 0 auto;
             }
         }
 
@@ -1583,11 +1599,6 @@
             .all-navbar #navbarDropdown {
                 max-width: none;
                 overflow: visible;
-            }
-
-            .all-navbar #navbarDropdown .navbar-avatar,
-            .all-navbar #navbarDropdown [data-profile-avatar-initial] {
-                flex: 0 0 auto;
             }
 
             .all-navbar #navbarDropdown .navbar-account-label {
@@ -1939,10 +1950,10 @@
                                             ? __('Good morning')
                                             : (now()->hour < 18 ? __('Good afternoon') : __('Good evening'));
                                     @endphp
-                                    <a href="#" class="btn btn-primary text-white d-inline-flex align-items-center justify-content-center  mt-2" data-bs-toggle="modal" data-bs-target="#modal-post">
+                                    <a href="#" class="btn btn-primary text-white d-inline-flex align-items-center justify-content-center mt-2 navbar-create-button" data-bs-toggle="modal" data-bs-target="#modal-post">
                                         <span class="fs-6 fw-normal">{{ __('Create') }}</span>
                                     </a>
-                                    <li class="nav-item dropdown dropdown-sm category-nav mt-2">
+                                    <li class="nav-item dropdown dropdown-sm category-nav mt-2 navbar-account-item">
                                         <a id="navbarDropdown" href="#"
                                             class="nav-link dropdown-toggle d-flex align-items-center gap-1 text-dark text-nowrap"
                                             role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
