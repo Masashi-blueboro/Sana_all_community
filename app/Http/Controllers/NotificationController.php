@@ -99,6 +99,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'items' => $notifications->concat($messages)->values(),
+            'count' => Auth::user()->unreadAlertCount(),
         ]);
     }
 

@@ -2268,8 +2268,12 @@
                         });
 
                         if (response.ok) {
-                            const { items } = await response.json();
+                            const { items, count } = await response.json();
                             const fresh = items.filter((item) => !seen.has(item.key));
+
+                            if (canNotify && Notification.permission === 'granted' && 'setAppBadge' in navigator) {
+                                count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+                            }
 
                             items.forEach((item) => seen.add(item.key));
                             localStorage.setItem(seenKey, JSON.stringify([...seen].slice(-200)));

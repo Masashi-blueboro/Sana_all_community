@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Message;
 use App\Models\PushSubscription;
+use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -73,6 +74,7 @@ class SendWebPushJob implements ShouldQueue
             'body' => $this->body,
             'url' => $this->url,
             'tag' => $this->key,
+            'count' => User::find($this->userId)?->unreadAlertCount() ?? 0,
         ], JSON_UNESCAPED_UNICODE);
 
         foreach ($subscriptions as $subscription) {
