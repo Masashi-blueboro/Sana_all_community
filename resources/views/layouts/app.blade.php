@@ -1578,6 +1578,22 @@
                 flex: 0 0 100% !important;
             }
         }
+
+        @media (max-width: 767.98px) {
+            .all-navbar #navbarDropdown {
+                max-width: none;
+                overflow: visible;
+            }
+
+            .all-navbar #navbarDropdown .navbar-avatar,
+            .all-navbar #navbarDropdown [data-profile-avatar-initial] {
+                flex: 0 0 auto;
+            }
+
+            .all-navbar #navbarDropdown .navbar-account-label {
+                display: none;
+            }
+        }
     </style>
 </head>
 
@@ -1929,7 +1945,8 @@
                                     <li class="nav-item dropdown dropdown-sm category-nav mt-2">
                                         <a id="navbarDropdown" href="#"
                                             class="nav-link dropdown-toggle d-flex align-items-center gap-1 text-dark text-nowrap"
-                                            role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                                            aria-label="{{ __('Profile') }}">
                                             @if (Auth::user()->profile?->avatar)
                                                 @php
                                                     $avatarPath = Auth::user()->profile->avatar;
@@ -1943,7 +1960,7 @@
                                                     class="rounded-circle navbar-avatar" width="30" height="30" data-profile-saved-avatar hidden>
                                             @endif
                                             <span data-profile-avatar-initial @if (Auth::user()->profile?->avatar) hidden @endif><i class="fa-solid fa-circle-user" aria-hidden="true"></i></span>
-                                            <span class="fs-6 fw-bold">{{ __($greeting) }}, <br>{{ Auth::user()->username }}</span>
+                                            <span class="fs-6 fw-bold navbar-account-label">{{ __($greeting) }}, <br>{{ Auth::user()->username }}</span>
                                         </a>
                                         <div class="dropdown-menu account-dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
                                             @if (Auth::user()->role === 'admin')
