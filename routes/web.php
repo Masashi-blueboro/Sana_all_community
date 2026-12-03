@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\NotificationController as AdminNotificationContro
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\JoinedCommunityController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MessageTranslationController;
@@ -71,7 +70,8 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
-    Route::get('/communities/joined', [JoinedCommunityController::class, 'index'])->name('communities.joined');
+    // 参加中のコミュニティは、コミュニティ一覧の「Joined Communities」で見る（古いアドレスはそこへ送る）
+    Route::get('/communities/joined', fn () => redirect()->route('community.index', ['filter' => 'joined']))->name('communities.joined');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{user}/conversation', [MessageController::class, 'conversation'])
         ->name('messages.conversation');
@@ -272,7 +272,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
     // Bookmark
-    Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmark');
+    // ブックマークした一覧は、イベント一覧の「Bookmark」で見る（古いアドレスはそこへ送る）
+    Route::get('/bookmarks', fn () => redirect()->route('events.index', ['bookmark' => 1]))->name('bookmark');
     Route::post('/events/{event}/bookmark', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::delete('/events/{event}/bookmark', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
 });
