@@ -1063,6 +1063,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "Dili matipigan ang background nga imahe. Susiha nga pwede isulat ang storage directory.",
     "User deactivated.": "Gi-deactivate ang user.",
     "User activated.": "Gi-activate ang user.",
+    "User permanently deleted.": "Gitangtang na permanente ang user.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "Ibalhin o tangtanga una ang mga komunidad, kalihokan, o mga post sa tabang nga iya sa user sa dili pa tangtangon ang account.",
     "User role updated.": "Na-update ang role sa user.",
     "Help updated": "Na-update ang help",
     "The Help ':title' has been updated.": "Na-update ang Help “:title”.",

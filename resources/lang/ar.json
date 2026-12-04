@@ -1065,6 +1065,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "تعذر حفظ صورة الخلفية. تحقق من أن مجلد التخزين قابل للكتابة.",
     "User deactivated.": "تم تعطيل المستخدم.",
     "User activated.": "تم تفعيل المستخدم.",
+    "User permanently deleted.": "تم حذف المستخدم نهائيًا.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "انقل أو احذف المجتمعات والفعاليات وإعلانات المساعدة التي يملكها هذا المستخدم قبل حذف الحساب.",
     "User role updated.": "تم تحديث دور المستخدم.",
     "Help updated": "تم تحديث المساعدة",
     "The Help ':title' has been updated.": "تم تحديث المساعدة «:title».",

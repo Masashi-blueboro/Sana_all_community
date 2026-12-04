@@ -1064,6 +1064,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "Не удалось сохранить фоновое изображение. Проверьте, доступна ли папка хранилища для записи.",
     "User deactivated.": "Пользователь деактивирован.",
     "User activated.": "Пользователь активирован.",
+    "User permanently deleted.": "Пользователь удалён безвозвратно.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "Перед удалением аккаунта перенесите или удалите сообщества, события или объявления о помощи этого пользователя.",
     "User role updated.": "Роль пользователя обновлена.",
     "Help updated": "Помощь обновлена",
     "The Help ':title' has been updated.": "Помощь “:title” обновлена.",

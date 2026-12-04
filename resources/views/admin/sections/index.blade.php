@@ -97,34 +97,41 @@
         }
 
         .admin-section-table {
-            min-width: 640px;
-            width: max-content;
-            max-width: none;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
             margin: 0;
+            table-layout: auto;
             border-collapse: separate;
             border-spacing: 0;
         }
 
         .admin-section-table thead th {
-            padding: 12px 16px;
-            font-size: 12px;
+            padding: 10px 12px;
+            font-size: 10px;
             font-weight: 700;
-            white-space: nowrap;
+            text-transform: uppercase;
+            overflow-wrap: anywhere;
         }
 
         .admin-section-table tbody td {
-            max-width: 320px;
-            padding: 11px 16px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            padding: 8px 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .admin-section-table[data-has-actions="true"] thead th:last-child {
+            width: 13%;
+        }
+
+        .admin-section-table[data-has-actions="true"] tbody td:last-child > .d-flex {
+            flex-wrap: wrap;
         }
 
         .admin-section-table .admin-sticky-col {
             position: sticky;
             left: 0;
             z-index: 2;
-            min-width: 140px;
+            min-width: 0;
             box-shadow: 1px 0 0 var(--admin-line), 4px 0 6px -4px rgba(0, 0, 0, .18);
             background-clip: padding-box;
         }
@@ -211,6 +218,13 @@
         .btn-custom-outline:hover,
         .btn-custom-outline:active {
             color: #ffffff !important;
+        }
+
+        @media (max-width: 1100px) {
+            .admin-section-table thead th,
+            .admin-section-table tbody td {
+                padding-inline: 4px;
+            }
         }
 
         @media (max-width: 760px) {
@@ -473,15 +487,17 @@
                 @php
                     $stickyKeys = ['name', 'localized_name', 'title', 'recipient_name', 'sender.username', 'user.username'];
                     $stickyIndex = collect(array_values($columns))->search(fn ($key) => in_array($key, $stickyKeys, true));
+                    $hasActions = in_array($title, ['Categories', 'Events', 'Notifications', 'Messages', 'Communities', 'Comments', 'Reviews', 'Queue Jobs', 'Read at', 'Sent'], true);
                 @endphp
                 <table class="table admin-section-table align-middle table-hover admin-themed-table"
-                    @if ($stickyIndex !== false) data-sticky-col="{{ $stickyIndex + 1 }}" @endif>
+                    @if ($stickyIndex !== false) data-sticky-col="{{ $stickyIndex + 1 }}" @endif
+                    @if ($hasActions) data-has-actions="true" @endif>
                     <thead class="bg-primary text-white">
                         <tr>
                             @foreach ($columns as $label => $key)
                                 <th>{{ __($label) }}</th>
                             @endforeach
-                            @if (in_array($title, ['Categories', 'Events', 'Notifications', 'Messages', 'Communities', 'Comments', 'Reviews', 'Queue Jobs', 'Read at', 'Sent'], true))
+                            @if ($hasActions)
                                 <th>{{ __('Actions') }}</th>
                             @endif
                         </tr>

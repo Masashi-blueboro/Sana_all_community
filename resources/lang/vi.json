@@ -1063,6 +1063,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "Không thể lưu ảnh nền. Kiểm tra thư mục lưu trữ có quyền ghi không.",
     "User deactivated.": "Đã vô hiệu hóa người dùng.",
     "User activated.": "Đã kích hoạt người dùng.",
+    "User permanently deleted.": "Người dùng đã bị xóa vĩnh viễn.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "Hãy chuyển nhượng hoặc xóa cộng đồng, sự kiện hoặc bài đăng trợ giúp của người dùng này trước khi xóa tài khoản.",
     "User role updated.": "Đã cập nhật vai trò người dùng.",
     "Help updated": "Đã cập nhật trợ giúp",
     "The Help ':title' has been updated.": "Đã cập nhật trợ giúp “:title”.",

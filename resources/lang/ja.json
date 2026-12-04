@@ -1072,6 +1072,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "背景画像を保存できませんでした。保存ディレクトリが書き込み可能か確認してください。",
     "User deactivated.": "ユーザーを無効化しました。",
     "User activated.": "ユーザーを有効化しました。",
+    "User permanently deleted.": "ユーザーを完全に削除しました。",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "アカウントを削除する前に、このユーザーが所有するコミュニティ、イベント、ヘルプ投稿を移管または削除してください。",
     "User role updated.": "ユーザーの役割を更新しました。",
     "Help updated": "ヘルプを更新しました",
     "The Help ':title' has been updated.": "ヘルプ「:title」を更新しました。",

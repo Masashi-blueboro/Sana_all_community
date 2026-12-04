@@ -92,14 +92,46 @@
     }
 
     .admin-table-wrap {
-        overflow-x: auto;
+        overflow-x: hidden;
         border: 1px solid var(--admin-line);
         border-radius: 5px;
         background: #fff;
     }
 
-    .admin-table-wrap table {
-        min-width: 680px;
+    .admin-language-table thead th:nth-child(1) { width: 27%; }
+    .admin-language-table thead th:nth-child(2) { width: 58%; }
+    .admin-language-table thead th:nth-child(3) { width: 15%; }
+    .admin-language-table {
+        table-layout: fixed;
+        font-size: 11px;
+    }
+
+    .admin-language-table thead th:first-child,
+    .admin-language-table tbody td:first-child {
+        position: sticky;
+        left: 0;
+        background-clip: padding-box;
+        box-shadow: 1px 0 0 var(--admin-line), 4px 0 6px -4px rgba(0, 0, 0, .18);
+    }
+
+    .admin-language-table thead th:first-child {
+        z-index: 4;
+        background-color: #35c6c5 !important;
+    }
+
+    .admin-language-table tbody td:first-child {
+        z-index: 2;
+        background-color: #fff !important;
+    }
+
+    .admin-language-table tbody tr:hover td:first-child {
+        background-color: #eaf6f6 !important;
+    }
+
+    .admin-translation-value {
+        display: block;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
 
     .admin-table-wrap td,
@@ -146,6 +178,27 @@
 
         .admin-toolbar select {
             flex-basis: auto;
+        }
+
+        .admin-language-table tbody td:last-child .d-flex {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        .admin-translation-value {
+            overflow-x: auto;
+            overflow-y: hidden;
+            white-space: nowrap;
+        }
+
+        .admin-language-pagination .pagination {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .admin-language-pagination .page-link {
+            padding: 0.25rem 0.4rem;
+            font-size: 11px;
         }
     }
 </style>
@@ -208,7 +261,7 @@
         </form>
 
         <div class="admin-table-wrap">
-            <table class="table table-hover align-middle mb-0 admin-themed-table">
+            <table class="table table-hover align-middle mb-0 admin-themed-table admin-language-table">
                 <thead class="table-success">
                     <tr>
                         <th>{{ __('Word key') }}</th>
@@ -220,7 +273,7 @@
                     @forelse ($words as $key => $value)
                         <tr>
                             <td><code>{{ $key }}</code></td>
-                            <td>{{ $value }}</td>
+                            <td><div class="admin-translation-value">{{ $value }}</div></td>
                             <td class="text-end">
                                 <div class="d-flex align-items-center justify-content-end gap-2">
                                     <a href="{{ route('admin.languages.edit', ['locale' => $locale, 'key' => $key]) }}"
@@ -250,7 +303,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="mt-3">
+        <div class="admin-language-pagination mt-3">
             {{ $words->links() }}
         </div>
     </section>

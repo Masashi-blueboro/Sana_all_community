@@ -1065,6 +1065,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "배경 이미지를 저장할 수 없습니다. 저장 디렉터리에 쓰기 권한이 있는지 확인하세요.",
     "User deactivated.": "사용자가 비활성화되었습니다.",
     "User activated.": "사용자가 활성화되었습니다.",
+    "User permanently deleted.": "사용자가 영구적으로 삭제되었습니다.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "계정을 삭제하기 전에 이 사용자가 소유한 커뮤니티, 이벤트 또는 도움 요청 게시물을 이전하거나 삭제하세요.",
     "User role updated.": "사용자 역할이 업데이트되었습니다.",
     "Help updated": "도움말이 업데이트되었습니다",
     "The Help ':title' has been updated.": "도움말 “:title”이(가) 업데이트되었습니다.",

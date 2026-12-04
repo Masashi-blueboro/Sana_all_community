@@ -178,6 +178,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics');
         Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
+        Route::delete('/users/{id}', [UsersController::class, 'destroy'])->name('users.destroy');
         Route::delete('/users/{id}/deactivate', [UsersController::class, 'deactivate'])->name('users.deactivate');
         Route::patch('/users/{id}/activate', [UsersController::class, 'activate'])->name('users.activate');
         Route::patch('/users/{id}/role', [UsersController::class, 'changeRole'])->name('users.role');

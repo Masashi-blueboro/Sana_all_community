@@ -1063,6 +1063,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "ไม่สามารถบันทึกรูปภาพพื้นหลังได้ โปรดตรวจสอบว่าไดเรกทอรีจัดเก็บเขียนได้",
     "User deactivated.": "ปิดใช้งานผู้ใช้แล้ว",
     "User activated.": "เปิดใช้งานผู้ใช้แล้ว",
+    "User permanently deleted.": "ลบผู้ใช้อย่างถาวรแล้ว",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "โปรดย้ายหรือลบชุมชน กิจกรรม หรือประกาศขอความช่วยเหลือของผู้ใช้นี้ก่อนลบบัญชี",
     "User role updated.": "อัปเดตบทบาทผู้ใช้แล้ว",
     "Help updated": "อัปเดตความช่วยเหลือแล้ว",
     "The Help ':title' has been updated.": "อัปเดตความช่วยเหลือ “:title” แล้ว",

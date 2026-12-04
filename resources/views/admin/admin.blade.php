@@ -177,30 +177,42 @@
         }
 
         .admin-table {
-            min-width: 900px;
+            width: 100%;
+            min-width: 0;
+            table-layout: fixed;
             margin: 0;
             color: var(--admin-ink);
-            font-size: 13px;
+            font-size: 12px;
             border-collapse: separate;
             border-spacing: 0;
         }
+
+        .admin-table thead th:nth-child(1) { width: 14%; }
+        .admin-table thead th:nth-child(2) { width: 6%; }
+        .admin-table thead th:nth-child(3) { width: 6%; }
+        .admin-table thead th:nth-child(4) { width: 20%; }
+        .admin-table thead th:nth-child(5) { width: 15%; }
+        .admin-table thead th:nth-child(6) { width: 10%; }
+        .admin-table thead th:nth-child(7) { width: 9%; }
+        .admin-table thead th:nth-child(8) { width: 9%; }
+        .admin-table thead th:nth-child(9) { width: 11%; }
 
         .admin-table thead th {
             padding: 12px 16px;
             /* border-bottom: 1px solid #24aaa9;
             color: #103f40; */
             background: var(--admin-teal);
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
             text-transform: uppercase;
-            white-space: nowrap;
+            overflow-wrap: anywhere;
         }
 
         .admin-table tbody td {
             padding: 10px 16px;
             border-color: #c9e8df;
             vertical-align: middle;
-            white-space: nowrap;
+            overflow-wrap: anywhere;
             background-color: transparent !important;
         }
 
@@ -208,7 +220,7 @@
             position: sticky;
             left: 0;
             z-index: 2;
-            min-width: 140px;
+            min-width: 0;
             box-shadow: 1px 0 0 #c9e8df, 4px 0 6px -4px rgba(0, 0, 0, .18);
             background-clip: padding-box;
         }
@@ -314,6 +326,145 @@
             background-color: rgba(192, 245, 245, 0.5) !important;
         }
 
+        @media (max-width: 1100px) {
+            .admin-table {
+                font-size: 11px;
+            }
+
+            .admin-table thead th,
+            .admin-table tbody td {
+                padding-inline: 6px;
+            }
+
+            .admin-avatar {
+                width: 26px;
+                height: 26px;
+            }
+
+            .admin-badge {
+                padding-inline: 5px;
+                font-size: 10px;
+            }
+
+            .admin-action-buttons {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 4px;
+            }
+
+            .admin-action-button {
+                width: 28px;
+                height: 28px;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .admin-toolbar,
+            .admin-pagination {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .admin-search {
+                max-width: none;
+                flex-basis: auto;
+            }
+
+            .admin-sort {
+                justify-content: space-between;
+            }
+
+            .admin-table-wrap {
+                overflow: visible;
+                border: 0;
+                background: transparent;
+            }
+
+            .admin-table {
+                display: block;
+                table-layout: auto;
+                border-spacing: 0;
+            }
+
+            .admin-table thead {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            .admin-table tbody {
+                display: grid;
+                gap: 12px;
+                width: 100%;
+            }
+
+            .admin-table tbody tr {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                border: 1px solid #badbd5;
+                border-radius: 5px;
+                background: #fff;
+            }
+
+            .admin-table tbody td {
+                display: flex;
+                flex-direction: column;
+                width: auto;
+                min-width: 0;
+                padding: 8px;
+                border: 0;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                background-color: transparent !important;
+            }
+
+            .admin-table tbody td::before {
+                content: attr(data-label);
+                margin-bottom: 4px;
+                color: var(--admin-muted);
+                font-size: 10px;
+                font-weight: 700;
+                text-transform: uppercase;
+            }
+
+            .admin-table tbody td:nth-child(1),
+            .admin-table tbody td:nth-child(4),
+            .admin-table tbody td:nth-child(9) {
+                grid-column: 1 / -1;
+            }
+
+            .admin-table .admin-sticky-col {
+                position: static;
+                left: auto;
+                z-index: auto;
+                box-shadow: none;
+            }
+
+            .admin-table tbody td.admin-sticky-col,
+            .admin-table tbody td.admin-actions-empty {
+                background-color: transparent !important;
+            }
+
+            .admin-table tbody td.admin-actions-empty {
+                display: none;
+            }
+
+            .admin-table tbody td.admin-empty {
+                display: block;
+                grid-column: 1 / -1;
+            }
+
+            .admin-table tbody td.admin-empty::before {
+                content: none;
+            }
+        }
+
         @media (max-width: 760px) {
             .admin-dashboard {
                 grid-template-columns: minmax(0, 1fr);
@@ -363,29 +514,6 @@
                 justify-content: space-between;
             }
 
-            .admin-table-wrap {
-                overflow-x: auto;
-            }
-
-            .admin-table {
-                min-width: 900px;
-                font-size: 12px;
-            }
-
-            .admin-table thead th {
-                padding: 8px 12px;
-                font-size: 10px;
-            }
-
-            .admin-table tbody td {
-                padding: 8px 12px;
-                white-space: nowrap;
-            }
-
-            .admin-table tbody td:nth-child(n + 4):nth-child(-n + 6) {
-                font-size: 11px;
-            }
-
             .admin-avatar {
                 width: 26px;
                 height: 26px;
@@ -421,6 +549,9 @@
 
             @if (session('status'))
                 <div class="alert alert-success py-2 mt-3" role="status">{{ session('status') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="alert alert-danger py-2 mt-3" role="alert">{{ session('error') }}</div>
             @endif
 
             <div class="container-fluid mt-4">
@@ -465,7 +596,7 @@
                                 $profileUrl = Route::has('profile.show') ? route('profile.show', $user->id) : null;
                             @endphp
                             <tr @if ($profileUrl) style="cursor: pointer;" onclick="if (event.target.closest('a, button, form, input, select')) return; window.location.href = '{{ $profileUrl }}';" @endif>
-                                <td class="fw-semibold admin-sticky-col">
+                                <td class="fw-semibold admin-sticky-col" data-label="{{ __('Name') }}">
                                     @if (Route::has('profile.show'))
                                         <a href="{{ route('profile.show', $user->id) }}"
                                             class="text-decoration-none text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</a>
@@ -473,8 +604,8 @@
                                         <span class="text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $user->id }}</td>
-                                <td>
+                                <td data-label="ID">{{ $user->id }}</td>
+                                <td data-label="{{ __('Avatar') }}">
                                     <span class="admin-avatar">
                                         @if ($user->profile?->avatar)
                                                 @php
@@ -488,20 +619,20 @@
                                             @endif
                                     </span>
                                 </td>
-                                <td>{{ $user->email }}</td>
-                                <td>{{ \App\Support\LocalizedValue::dateTime($user->created_at, 'date') }}</td>
-                                <td>{{ $user->preferred_language_label }}</td>
-                                <td>
+                                <td data-label="{{ __('Email Address') }}">{{ $user->email }}</td>
+                                <td data-label="{{ __('Registered') }}">{{ \App\Support\LocalizedValue::dateTime($user->created_at, 'date') }}</td>
+                                <td data-label="{{ __('Language') }}">{{ $user->preferred_language_label }}</td>
+                                <td data-label="{{ __('Status') }}">
                                     <span class="admin-badge {{ $user->trashed() ? 'inactive' : 'active' }}">
                                         {{ $user->trashed() ? __('Inactive') : __('Active') }}
                                     </span>
                                 </td>
-                                <td>
+                                <td data-label="{{ __('Role') }}">
                                     <span class="admin-badge {{ $user->role === 'admin' ? 'role-admin' : 'role-user' }}">
                                         {{ \App\Support\LocalizedValue::role($user->role) }}
                                     </span>
                                 </td>
-                                <td>
+                                <td @if (Auth::id() === $user->id) class="admin-actions-empty" @else data-label="{{ __('Actions') }}" @endif>
                                     @if (Auth::id() !== $user->id)
                                         <div class="admin-action-buttons">
                                             @if ($user->trashed())
@@ -523,13 +654,19 @@
                                                 title="{{ $user->role === 'user' ? __('Make admin') : __('Change role') }}">
                                                 <i class="fa-solid fa-user-gear"></i>
                                             </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm admin-action-button"
+                                                data-bs-toggle="modal" data-bs-target="#delete-user-{{ $user->id }}"
+                                                aria-label="{{ __('Delete') }} {{ $user->username ?: __('Unknown user') }}"
+                                                title="{{ __('Delete') }}">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
                                         </div>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td class="admin-empty" colspan="12">{{ __('No users match this search.') }}</td>
+                                <td class="admin-empty" colspan="9">{{ __('No users match this search.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -547,6 +684,7 @@
         @if (Auth::id() !== $user->id)
             @include('admin.users.modals.status')
             @include('admin.users.modals.role')
+            @include('admin.users.modals.delete')
         @endif
     @endforeach
 @endsection

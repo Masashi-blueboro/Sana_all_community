@@ -1065,6 +1065,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "The background image could not be saved. Check that the storage directory is writable.",
     "User deactivated.": "User deactivated.",
     "User activated.": "User activated.",
+    "User permanently deleted.": "User permanently deleted.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "Transfer or remove this user's communities, events, or help listings before deleting the account.",
     "User role updated.": "User role updated.",
     "Help updated": "Help updated",
     "The Help ':title' has been updated.": "The Help ':title' has been updated.",

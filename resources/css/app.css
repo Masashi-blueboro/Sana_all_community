@@ -57,7 +57,37 @@ body {
     color: #ffffff !important;
 }
 
+ .admin-themed-table {
+     width: 100%;
+     min-width: 0;
+     table-layout: auto;
+     border-collapse: separate;
+     border-spacing: 0;
+     font-size: 12px;
+ }
+
  .admin-themed-table thead th {
+     padding: 10px 12px;
      background-color: #35c6c5 !important;
      color: #173d3d !important;
+     font-size: 10px;
+     font-weight: 700;
+     text-transform: uppercase;
+     vertical-align: middle;
+     overflow-wrap: anywhere;
+ }
+
+ .admin-themed-table tbody td {
+     overflow-wrap: anywhere;
+ }
+
+ @media (max-width: 1100px) {
+     .admin-themed-table {
+         font-size: 11px;
+     }
+
+     .admin-themed-table thead th,
+     .admin-themed-table tbody td {
+         padding-inline: 4px;
+     }
  }

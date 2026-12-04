@@ -1063,6 +1063,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "无法保存背景图片。请检查存储目录是否可写。",
     "User deactivated.": "用户已停用。",
     "User activated.": "用户已启用。",
+    "User permanently deleted.": "用户已永久删除。",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "请先转移或删除该用户拥有的社区、活动或求助信息，然后再删除账户。",
     "User role updated.": "用户角色已更新。",
     "Help updated": "帮助已更新",
     "The Help ':title' has been updated.": "帮助“:title”已更新。",

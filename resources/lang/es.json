@@ -1064,6 +1064,8 @@
     "The background image could not be saved. Check that the storage directory is writable.": "No se pudo guardar la imagen de fondo. Verifica que el directorio de almacenamiento tenga permisos de escritura.",
     "User deactivated.": "Usuario desactivado.",
     "User activated.": "Usuario activado.",
+    "User permanently deleted.": "El usuario se eliminó permanentemente.",
+    "Transfer or remove this user's communities, events, or help listings before deleting the account.": "Transfiere o elimina las comunidades, los eventos o las publicaciones de ayuda de este usuario antes de eliminar la cuenta.",
     "User role updated.": "Rol de usuario actualizado.",
     "Help updated": "Ayuda actualizada",
     "The Help ':title' has been updated.": "La ayuda “:title” se ha actualizado.",

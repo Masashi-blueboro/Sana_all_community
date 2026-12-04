@@ -83,7 +83,7 @@
         .stats-panel-header { padding: 13px 16px; border-bottom: 1px solid #dce8e5; font-weight: 700; }
         .stats-panel-body { padding: 12px 16px; }
         .stats-panel .table { margin-bottom: 0; }
-        .stats-panel th { color: #70827f; font-size: 12px; white-space: nowrap; }
+        .stats-panel th { color: #70827f; font-size: 10px; white-space: normal; overflow-wrap: anywhere; }
         .stats-url { max-width: 360px; overflow-wrap: anywhere; }
         .stats-line-chart { display: block; width: 100%; height: 170px; }
         .chart-grid-line { stroke: #e6efed; stroke-width: 1; }
@@ -99,7 +99,7 @@
         .category-chart-value { color: #70827f; font-variant-numeric: tabular-nums; }
         .stats-empty { padding: 18px; color: #70827f; text-align: center; }
 
-        @media (max-width: 900px) {
+        @media (max-width: 760px) {
             .admin-dashboard { grid-template-columns: 1fr; }
             .admin-main { grid-column: 1; }
             .admin-dashboard .admin-sidebar {
