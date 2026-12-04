@@ -20,6 +20,11 @@ class ResetPasswordController extends Controller
 
     use ResetsPasswords;
 
+    public function __construct()
+    {
+        $this->middleware('throttle:10,1')->only('reset');
+    }
+
     /**
      * Where to redirect users after resetting their password.
      *

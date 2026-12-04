@@ -3,9 +3,11 @@
 namespace App\Jobs;
 
 use App\Models\Message;
+use App\Models\MessageCall;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Models\UserNotification;
+use Illuminate\Support\Facades\App;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -25,6 +27,9 @@ class SendWebPushJob implements ShouldQueue
         public string $title,
         public string $body,
         public string $url,
+        public ?string $messageCallId = null,
+        public ?string $callerName = null,
+        public array $actions = [],
     ) {
     }
 
@@ -49,13 +54,63 @@ class SendWebPushJob implements ShouldQueue
             $userId,
             'message-'.$model->id,
             $model->sender?->name ?? __('New message'),
-            Str::limit($model->message ?? '', 120),
+            Str::limit($model->message ?: (
+                $model->attachment_name
+                    ? __('Shared a file: :name', ['name' => $model->attachment_name])
+                    : ''
+            ), 120),
             route('messages.index'),
         );
     }
 
+    public static function forMessageCall(MessageCall $call, User $caller, User $callee): self
+    {
+        $previousLocale = App::getLocale();
+        $locale = $callee->preferred_language;
+        $supportedLocales = config('app.supported_locales', []);
+        App::setLocale(is_string($locale) && array_key_exists($locale, $supportedLocales)
+            ? $locale
+            : config('app.locale'));
+
+        try {
+            $callerName = $caller->username ?: __('Unknown user');
+            $mediaLabel = $call->media_type === 'video' ? __('Video call') : __('Voice call');
+
+            return new self(
+                (int) $callee->id,
+                'message-call-'.$call->getKey(),
+                __('Incoming call'),
+                __(':name is calling you (:type).', ['name' => $callerName, 'type' => $mediaLabel]),
+                route('messages.index'),
+                (string) $call->getKey(),
+                $callerName,
+                [
+                    ['action' => 'answer', 'title' => __('Answer')],
+                    ['action' => 'decline', 'title' => __('Decline')],
+                ],
+            );
+        } finally {
+            App::setLocale($previousLocale);
+        }
+    }
+
     public function handle(): void
     {
+        $messageCall = null;
+        if ($this->messageCallId !== null) {
+            $messageCall = MessageCall::query()
+                ->with('caller:id,username')
+                ->whereKey($this->messageCallId)
+                ->where('callee_id', $this->userId)
+                ->where('status', 'ringing')
+                ->where('expires_at', '>', now())
+                ->first();
+
+            if (! $messageCall) {
+                return;
+            }
+        }
+
         $subscriptions = PushSubscription::where('user_id', $this->userId)->get();
         if ($subscriptions->isEmpty() || ! config('webpush.public_key') || ! config('webpush.private_key')) {
             return;
@@ -69,13 +124,26 @@ class SendWebPushJob implements ShouldQueue
             ],
         ]);
 
-        $payload = json_encode([
+        $payloadData = [
             'title' => $this->title,
             'body' => $this->body,
             'url' => $this->url,
             'tag' => $this->key,
             'count' => User::find($this->userId)?->unreadAlertCount() ?? 0,
-        ], JSON_UNESCAPED_UNICODE);
+        ];
+
+        if ($messageCall) {
+            $payloadData['kind'] = 'message_call';
+            $payloadData['call'] = [
+                'id' => (string) $messageCall->getKey(),
+                'caller_id' => (int) $messageCall->caller_id,
+                'caller_name' => $messageCall->caller?->username ?: $this->callerName,
+                'media_type' => $messageCall->media_type,
+            ];
+            $payloadData['actions'] = $this->actions;
+        }
+
+        $payload = json_encode($payloadData, JSON_UNESCAPED_UNICODE);
 
         foreach ($subscriptions as $subscription) {
             $webPush->queueNotification(

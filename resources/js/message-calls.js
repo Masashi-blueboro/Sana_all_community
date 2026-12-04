@@ -9,6 +9,10 @@ if (chatPanel && callOverlay) {
 	const localVideo = callOverlay.querySelector('#message-call-local-video');
 	const remoteVideo = callOverlay.querySelector('#message-call-remote-video');
 	const remoteAudio = callOverlay.querySelector('#message-call-remote-audio');
+	const sidebarToggle = callOverlay.querySelector('[data-call-sidebar-toggle]');
+	const chatViewTabs = chatPanel.querySelector('[data-message-chat-view-tabs]');
+	const chatPanelParent = chatPanel.parentNode;
+	const chatPanelNextSibling = chatPanel.nextSibling;
 	const actions = Object.fromEntries(
 		[...callOverlay.querySelectorAll('[data-call-action]')].map((button) => [button.dataset.callAction, button]),
 	);
@@ -29,10 +33,111 @@ if (chatPanel && callOverlay) {
 		{ urls: 'stun:stun.cloudflare.com:3478' },
 	];
 	const sleep = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+	const waitForPageVisible = () => new Promise((resolve) => {
+		if (document.visibilityState !== 'hidden') {
+			resolve();
+			return;
+		}
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState !== 'hidden') {
+				document.removeEventListener('visibilitychange', handleVisibilityChange);
+				resolve();
+			}
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+	});
 	let activeCall = null;
 	let incomingPollFailures = 0;
+	let pushSubscriptionCheckFailed = false;
+	let pendingNotificationCallId = null;
+	let callSidebarOpen = false;
+	let chatPanelWasHiddenBeforeCall = chatPanel.hidden;
 
 	const callUrl = (template, marker, value) => template.replace(marker, encodeURIComponent(value));
+	const restoreChatPanelPosition = () => {
+		if (chatPanel.parentNode !== callOverlay && !callSidebarOpen) {
+			return;
+		}
+
+		const nextSibling = chatPanelNextSibling?.parentNode === chatPanelParent ? chatPanelNextSibling : null;
+		chatPanelParent.insertBefore(chatPanel, nextSibling);
+	};
+	const setCallSidebarOpen = (open) => {
+		if (open === callSidebarOpen) {
+			return;
+		}
+
+		if (open) {
+			if (!activeCall) {
+				return;
+			}
+
+			callOverlay.append(chatPanel);
+			chatPanel.classList.add('message-chat-panel--call-docked');
+			chatPanel.hidden = false;
+			chatViewTabs.hidden = false;
+			callOverlay.classList.add('message-call-overlay--sidebar-open');
+			callSidebarOpen = true;
+		} else {
+			chatPanel.classList.remove('message-chat-panel--call-docked');
+			chatViewTabs.hidden = true;
+			callOverlay.classList.remove('message-call-overlay--sidebar-open');
+			callSidebarOpen = false;
+			restoreChatPanelPosition();
+			chatPanel.hidden = activeCall ? true : chatPanelWasHiddenBeforeCall;
+		}
+
+		sidebarToggle?.setAttribute('aria-expanded', String(callSidebarOpen));
+	};
+	const restoreCallChatPanel = () => {
+		if (callSidebarOpen) {
+			setCallSidebarOpen(false);
+		}
+		chatPanel.hidden = chatPanelWasHiddenBeforeCall;
+		chatPanelWasHiddenBeforeCall = true;
+	};
+	const openCallConversation = (state) => {
+		if (!state.participantId || String(chatPanel.dataset.participantId) === String(state.participantId)) {
+			return;
+		}
+
+		window.dispatchEvent(new CustomEvent('sana:open-message-conversation', {
+			detail: {
+				url: callUrl(callOverlay.dataset.messageConversationUrlTemplate, '__USER__', state.participantId),
+				sendUrl: callUrl(callOverlay.dataset.messageSendUrlTemplate, '__USER__', state.participantId),
+				name: state.participantName,
+			},
+		}));
+	};
+
+	const hasCallPushSubscription = async () => {
+		if (
+			callOverlay.dataset.pushSubscribed !== 'true'
+			|| !('PushManager' in window)
+			|| !('Notification' in window)
+			|| Notification.permission !== 'granted'
+		) {
+			return false;
+		}
+
+		try {
+			const registration = await navigator.serviceWorker.ready;
+			const subscription = await registration.pushManager.getSubscription();
+			if (!subscription) {
+				callOverlay.dataset.pushSubscribed = 'false';
+			}
+			pushSubscriptionCheckFailed = false;
+			return Boolean(subscription);
+		} catch (error) {
+			if (!pushSubscriptionCheckFailed) {
+				console.error('Failed to check the push subscription:', error);
+				pushSubscriptionCheckFailed = true;
+			}
+			return false;
+		}
+	};
 
 	const requestJson = async (url, method = 'GET', payload = null) => {
 		const headers = {
@@ -108,6 +213,7 @@ if (chatPanel && callOverlay) {
 		}
 		stopMedia(state);
 		activeCall = null;
+		restoreCallChatPanel();
 		callOverlay.hidden = true;
 		callTitle.textContent = '';
 		callStatus.textContent = '';
@@ -131,12 +237,34 @@ if (chatPanel && callOverlay) {
 	};
 
 	const displayCall = (state, title, status) => {
+		if (!activeCall) {
+			chatPanelWasHiddenBeforeCall = chatPanel.hidden;
+		}
 		activeCall = state;
 		callTitle.textContent = title;
 		callStatus.textContent = status;
 		callOverlay.hidden = false;
 		audioState.hidden = state.mediaType === 'video' && state.phase !== 'incoming';
 		videoStage.hidden = state.mediaType !== 'video' || state.phase === 'incoming';
+	};
+
+	const closeCallNotification = (state) => {
+		if (!state.callId || !navigator.serviceWorker) {
+			return;
+		}
+
+		void navigator.serviceWorker.ready.then(async (registration) => {
+			if (typeof registration.getNotifications !== 'function') {
+				return;
+			}
+
+			const notifications = await registration.getNotifications({
+				tag: `message-call-${state.callId}`,
+			});
+			notifications.forEach((notification) => notification.close());
+		}).catch((error) => {
+			console.warn('Unable to close the incoming call notification:', error);
+		});
 	};
 
 	const createCallState = (role, mediaType, participantId, participantName) => ({
@@ -462,6 +590,7 @@ if (chatPanel && callOverlay) {
 
 			console.error('Unable to start a peer-to-peer call:', error);
 			stopMedia(state);
+			closeCallNotification(state);
 			state.phase = 'failed';
 			setCallStatus(state, error.message || labels.callFailed);
 			setVisibleActions(['cancel']);
@@ -476,6 +605,7 @@ if (chatPanel && callOverlay) {
 		state.phase = 'answering';
 		setVisibleActions([]);
 		setCallStatus(state, labels.connecting);
+		closeCallNotification(state);
 
 		try {
 			state.localStream = await getCallMedia(state);
@@ -545,6 +675,7 @@ if (chatPanel && callOverlay) {
 
 		state.ending = true;
 		stopMedia(state);
+		closeCallNotification(state);
 		setVisibleActions([]);
 		try {
 			if (state.callId) {
@@ -568,12 +699,12 @@ if (chatPanel && callOverlay) {
 		}
 	};
 
-	const showIncomingCall = (call) => {
+	const showIncomingCall = (call, startPolling = true) => {
 		if (activeCall) {
-			return;
+			return null;
 		}
 
-		const state = createCallState('callee', call.media_type, '', call.caller_name || '');
+		const state = createCallState('callee', call.media_type, call.caller_id || '', call.caller_name || '');
 		state.callId = call.id;
 		displayCall(
 			state,
@@ -581,12 +712,21 @@ if (chatPanel && callOverlay) {
 			`${labels.incomingCall} ${state.participantName}`,
 		);
 		setVisibleActions(['answer', 'decline']);
-		void pollCall(state);
+		if (startPolling) {
+			void pollCall(state);
+		}
+
+		return state;
 	};
 
 	const pollIncomingCalls = async () => {
 		while (true) {
-			if (!activeCall) {
+			if (document.visibilityState === 'hidden') {
+				await waitForPageVisible();
+				continue;
+			}
+
+			if (!activeCall && !pendingNotificationCallId && !(await hasCallPushSubscription())) {
 				try {
 					const response = await requestJson(callOverlay.dataset.incomingUrl);
 					incomingPollFailures = 0;
@@ -601,14 +741,99 @@ if (chatPanel && callOverlay) {
 				}
 			}
 
-			await sleep(3000);
+			await sleep(20000);
 		}
+	};
+
+	const checkIncomingCallPush = async (call) => {
+		if (!call?.id || activeCall || document.visibilityState === 'hidden') {
+			return;
+		}
+
+		try {
+			const response = await requestJson(callOverlay.dataset.incomingUrl);
+			if (!activeCall && response.call && String(response.call.id) === String(call.id)) {
+				showIncomingCall(response.call);
+			}
+		} catch (error) {
+			console.error('Failed to validate an incoming call notification:', error);
+		}
+	};
+
+	const openIncomingCallFromNotification = async (callId, action) => {
+		try {
+			const response = await requestJson(callOverlay.dataset.incomingUrl);
+			const call = response.call;
+			if (!call || String(call.id) !== String(callId)) {
+				return;
+			}
+
+			let state = activeCall;
+			if (state && String(state.callId) !== String(callId)) {
+				return;
+			}
+			if (!state) {
+				state = showIncomingCall(call);
+			}
+			if (!state) {
+				return;
+			}
+
+			if (action === 'answer') {
+				void answerCall(state);
+			} else if (action === 'decline') {
+				void endCall(state, 'declined');
+			}
+		} catch (error) {
+			if (![403, 404, 410].includes(error.status)) {
+				console.error('Failed to open an incoming call notification:', error);
+			}
+		} finally {
+			if (pendingNotificationCallId === callId) {
+				pendingNotificationCallId = null;
+			}
+		}
+	};
+
+	const consumeNotificationCall = () => {
+		const url = new URL(window.location.href);
+		const callId = url.searchParams.get('messageCallId');
+		const action = url.searchParams.get('messageCallAction');
+
+		if (callId || action) {
+			url.searchParams.delete('messageCallId');
+			url.searchParams.delete('messageCallAction');
+			window.history.replaceState(
+				window.history.state,
+				'',
+				`${url.pathname}${url.search}${url.hash}`,
+			);
+		}
+
+		return { callId, action };
 	};
 
 	chatPanel.querySelectorAll('[data-message-call-start]').forEach((button) => {
 		button.addEventListener('click', () => {
 			void startCall(button.dataset.messageCallStart);
 		});
+	});
+	sidebarToggle?.addEventListener('click', () => {
+		if (!activeCall) {
+			return;
+		}
+
+		const shouldOpen = !callSidebarOpen;
+		if (shouldOpen) {
+			openCallConversation(activeCall);
+		}
+		setCallSidebarOpen(shouldOpen);
+	});
+	window.addEventListener('sana:message-conversation-closed', () => {
+		if (activeCall && callSidebarOpen) {
+			chatPanelWasHiddenBeforeCall = true;
+			setCallSidebarOpen(false);
+		}
 	});
 
 	callOverlay.addEventListener('click', (event) => {
@@ -639,6 +864,20 @@ if (chatPanel && callOverlay) {
 				break;
 		}
 	});
+
+	if (navigator.serviceWorker) {
+		navigator.serviceWorker.addEventListener('message', (event) => {
+			if (event.data?.type === 'incoming-message-call') {
+				void checkIncomingCallPush(event.data.call);
+			}
+		});
+	}
+
+	const notificationCall = consumeNotificationCall();
+	if (notificationCall.callId) {
+		pendingNotificationCallId = notificationCall.callId;
+		void openIncomingCallFromNotification(notificationCall.callId, notificationCall.action);
+	}
 
 	void pollIncomingCalls();
 }

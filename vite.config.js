@@ -25,6 +25,13 @@ export default defineConfig(({ mode }) => {
         : null;
 
     return {
+        css: {
+            preprocessorOptions: {
+                scss: {
+                    quietDeps: true,
+                },
+            },
+        },
         plugins: [
             tailwindcss(),
             laravel({

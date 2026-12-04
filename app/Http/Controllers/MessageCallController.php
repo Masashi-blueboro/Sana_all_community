@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendWebPushJob;
 use App\Models\MessageCall;
 use App\Models\MessageCallCandidate;
 use App\Models\User;
@@ -60,6 +61,8 @@ class MessageCallController extends Controller
             return response()->json(['message' => 'One of the participants is already on a call.'], 409);
         }
 
+        dispatch(SendWebPushJob::forMessageCall($call, $caller, $user))->afterResponse();
+
         return response()->json([
             'call' => [
                 'id' => $call->id,
@@ -96,6 +99,7 @@ class MessageCallController extends Controller
         return response()->json([
             'call' => [
                 'id' => $call->id,
+                'caller_id' => $call->caller_id,
                 'caller_name' => $call->caller->username ?: 'Unknown user',
                 'media_type' => $call->media_type,
             ],

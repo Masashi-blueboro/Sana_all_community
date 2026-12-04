@@ -158,16 +158,180 @@ const chatStatus = document.querySelector('#message-chat-status');
 const chatList = document.querySelector('#message-chat-list');
 const chatForm = document.querySelector('#message-chat-form');
 const chatInput = document.querySelector('#message-chat-input');
+const chatFiles = document.querySelector('#message-chat-files');
+const chatFilesList = document.querySelector('#message-chat-files-list');
+const chatFilesEmpty = document.querySelector('[data-message-chat-files-empty]');
+const attachmentInput = document.querySelector('#message-chat-attachment-input');
+const attachmentPreview = document.querySelector('[data-message-attachment-preview]');
+const attachmentName = document.querySelector('[data-message-attachment-name]');
 
-if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
+if (
+	chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput
+	&& chatFiles && chatFilesList && chatFilesEmpty && attachmentInput && attachmentPreview && attachmentName
+) {
 	let activeRequest = 0;
 	let dragState = null;
+	const chatStateKey = 'sana-open-message-chat';
+	const currentUserId = chatPanel.dataset.userId;
+	const fullscreenClass = 'message-chat-panel--fullscreen';
+	const fullscreenButton = chatPanel.querySelector('[data-message-chat-fullscreen]');
 	const callButtons = chatPanel.querySelectorAll('[data-message-call-start]');
+	const attachmentButton = chatPanel.querySelector('[data-message-attachment-trigger]');
+	const removeAttachmentButton = chatPanel.querySelector('[data-message-attachment-remove]');
+	const chatViewTabs = chatPanel.querySelector('[data-message-chat-view-tabs]');
+	const textMeasureContext = document.createElement('canvas').getContext('2d');
+	let fullscreenWidthFrame = null;
+	const setChatView = (view) => {
+		const showFiles = view === 'files';
+		chatList.hidden = showFiles;
+		chatForm.hidden = showFiles;
+		chatFiles.hidden = !showFiles;
+		chatPanel.dataset.view = showFiles ? 'files' : 'chat';
+		chatViewTabs?.querySelectorAll('[data-message-chat-view]').forEach((button) => {
+			button.setAttribute('aria-pressed', String(button.dataset.messageChatView === chatPanel.dataset.view));
+		});
+	};
+	const updateEmptyFilesState = () => {
+		chatFilesEmpty.hidden = chatFilesList.childElementCount > 0;
+	};
+	const resetAttachmentSelection = () => {
+		attachmentInput.value = '';
+		attachmentName.textContent = '';
+		attachmentPreview.hidden = true;
+	};
 	const setCallButtonsEnabled = (enabled) => {
 		callButtons.forEach((button) => {
 			button.disabled = !enabled;
 		});
+		if (attachmentButton) {
+			attachmentButton.disabled = !enabled;
+		}
 	};
+	const updateFullscreenWidth = () => {
+		if (!chatPanel.classList.contains(fullscreenClass) || window.innerWidth <= 767.98) {
+			if (fullscreenWidthFrame !== null) {
+				window.cancelAnimationFrame(fullscreenWidthFrame);
+				fullscreenWidthFrame = null;
+			}
+			chatPanel.style.removeProperty('--message-chat-fullscreen-width');
+			return;
+		}
+
+		if (fullscreenWidthFrame !== null) {
+			window.cancelAnimationFrame(fullscreenWidthFrame);
+		}
+
+		fullscreenWidthFrame = window.requestAnimationFrame(() => {
+			fullscreenWidthFrame = null;
+			if (!chatPanel.classList.contains(fullscreenClass) || window.innerWidth <= 767.98) {
+				return;
+			}
+
+			const availableWidth = Math.min(1400, window.innerWidth - 48);
+			const minimumWidth = Math.min(640, availableWidth);
+			const textElements = chatList.querySelectorAll(
+				'.message-chat-item p:not([hidden]), .message-chat-item textarea, .message-chat-sender, .message-chat-item time',
+			);
+			const measureTextWidth = (content, element) => {
+				const style = window.getComputedStyle(element);
+				const fontSize = Number.parseFloat(style.fontSize) || 16;
+				if (textMeasureContext) {
+					textMeasureContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+				}
+
+				return content.split(/\r?\n/).reduce((widestLine, line) => {
+					const lineWidth = textMeasureContext
+						? textMeasureContext.measureText(line).width
+						: Array.from(line).length * fontSize * 0.6;
+					return Math.max(widestLine, lineWidth);
+				}, 0);
+			};
+			let widestText = measureTextWidth(chatTitle.textContent, chatTitle);
+
+			for (const element of textElements) {
+				const content = 'value' in element ? element.value : element.textContent;
+				widestText = Math.max(widestText, measureTextWidth(content, element));
+			}
+
+			const desiredWidth = Math.ceil(widestText + 96);
+			const width = Math.min(availableWidth, Math.max(minimumWidth, desiredWidth));
+			chatPanel.style.setProperty('--message-chat-fullscreen-width', `${width}px`);
+		});
+	};
+	const clearStoredConversation = () => {
+		try {
+			localStorage.removeItem(chatStateKey);
+		} catch (error) {
+			console.warn('Unable to clear the saved conversation:', error);
+		}
+	};
+	const storeConversation = (conversation) => {
+		try {
+			localStorage.setItem(chatStateKey, JSON.stringify({
+				userId: currentUserId,
+				url: conversation.url,
+				sendUrl: conversation.sendUrl,
+				name: conversation.name,
+				fullscreen: chatPanel.classList.contains(fullscreenClass),
+			}));
+		} catch (error) {
+			console.warn('Unable to save the open conversation:', error);
+		}
+	};
+	const setChatFullscreen = (enabled, persist = true) => {
+		const fullscreen = enabled && window.innerWidth > 767.98;
+		chatPanel.classList.toggle(fullscreenClass, fullscreen);
+		chatPanel.style.left = '';
+		chatPanel.style.top = '';
+		chatPanel.style.right = '';
+		chatPanel.style.bottom = '';
+		updateFullscreenWidth();
+
+		if (fullscreenButton) {
+			const label = fullscreen
+				? fullscreenButton.dataset.exitLabel
+				: fullscreenButton.dataset.enterLabel;
+			fullscreenButton.setAttribute('aria-pressed', String(fullscreen));
+			fullscreenButton.setAttribute('aria-label', label);
+			fullscreenButton.title = label;
+			const icon = fullscreenButton.querySelector('i');
+			icon?.classList.toggle('fa-expand', !fullscreen);
+			icon?.classList.toggle('fa-compress', fullscreen);
+		}
+
+		if (!persist) {
+			return;
+		}
+
+		try {
+			const savedConversation = JSON.parse(localStorage.getItem(chatStateKey) || 'null');
+			if (savedConversation?.userId === currentUserId) {
+				localStorage.setItem(chatStateKey, JSON.stringify({
+					...savedConversation,
+					fullscreen,
+				}));
+			}
+		} catch (error) {
+			console.warn('Unable to save the conversation display mode:', error);
+		}
+	};
+	const closeConversation = () => {
+		activeRequest += 1;
+		clearStoredConversation();
+		setChatFullscreen(false, false);
+		chatPanel.hidden = true;
+		chatPanel.dataset.participantId = '';
+		chatPanel.dataset.participantName = '';
+		setCallButtonsEnabled(false);
+		resetAttachmentSelection();
+		setChatView('chat');
+		window.dispatchEvent(new CustomEvent('sana:message-conversation-closed'));
+	};
+
+	fullscreenButton?.addEventListener('click', () => {
+		setChatFullscreen(!chatPanel.classList.contains(fullscreenClass));
+	});
+	chatPanel.querySelector('[data-close-message-chat]')?.addEventListener('click', closeConversation);
 
 	const chatHeader = chatPanel.querySelector('.message-chat-header');
 	const keepPanelInViewport = (left, top) => {
@@ -181,7 +345,12 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 
 	if (chatHeader) {
 		chatHeader.addEventListener('pointerdown', (event) => {
-			if (event.button !== 0 || event.target.closest('button')) {
+			if (
+				event.button !== 0
+				|| event.target.closest('button')
+				|| chatPanel.classList.contains(fullscreenClass)
+				|| chatPanel.classList.contains('message-chat-panel--call-docked')
+			) {
 				return;
 			}
 
@@ -226,6 +395,12 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 	}
 
 	window.addEventListener('resize', () => {
+		updateFullscreenWidth();
+
+		if (chatPanel.classList.contains(fullscreenClass)) {
+			return;
+		}
+
 		if (chatPanel.hidden || chatPanel.style.left === '') {
 			return;
 		}
@@ -242,6 +417,119 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
 		'X-Requested-With': 'XMLHttpRequest',
 	};
+
+	const openConversation = async (url, sendUrl, name, sourceButton = null, persist = true) => {
+		const requestId = ++activeRequest;
+		const conversationName = name || 'Conversation';
+		chatPanel.hidden = false;
+		chatPanel.dataset.participantId = '';
+		chatPanel.dataset.participantName = '';
+		setCallButtonsEnabled(false);
+		chatTitle.textContent = conversationName;
+		chatStatus.textContent = 'Loading messages...';
+		chatList.replaceChildren();
+		chatFilesList.replaceChildren();
+		updateEmptyFilesState();
+		resetAttachmentSelection();
+		setChatView('chat');
+		updateFullscreenWidth();
+		chatForm.dataset.sendUrl = sendUrl;
+		chatInput.disabled = false;
+		chatForm.querySelector('button[type="submit"]').disabled = false;
+
+		if (persist) {
+			storeConversation({ url, sendUrl, name: conversationName });
+		}
+
+		try {
+			const response = await fetch(url, {
+				headers: { Accept: 'application/json' },
+				credentials: 'same-origin',
+			});
+
+			if (!response.ok) {
+				throw new Error('Unable to load conversation');
+			}
+
+			const conversation = await response.json();
+			sourceButton?.classList.remove('dropdown-item--unread', 'fw-semibold', 'unread-row');
+			const unreadBadge = document.querySelector('#unread-messages-badge');
+			if (unreadBadge && Number.isInteger(conversation.read_count)) {
+				const currentCount = Number.parseInt(unreadBadge.textContent, 10) || 0;
+				const remainingCount = Math.max(0, currentCount - conversation.read_count);
+				unreadBadge.textContent = remainingCount;
+				unreadBadge.hidden = remainingCount < 1;
+			} else if (unreadBadge && Number.isInteger(conversation.unread_count)) {
+				unreadBadge.textContent = conversation.unread_count;
+				unreadBadge.hidden = conversation.unread_count < 1;
+			}
+
+			if (requestId !== activeRequest) {
+				return;
+			}
+
+			chatTitle.textContent = conversation.participant.name || chatTitle.textContent;
+			chatPanel.dataset.participantId = conversation.participant.id || '';
+			chatPanel.dataset.participantName = conversation.participant.name || chatTitle.textContent;
+			chatStatus.textContent = conversation.messages.length ? '' : 'No messages in this conversation.';
+			chatInput.disabled = !conversation.can_send;
+			chatForm.querySelector('button[type="submit"]').disabled = !conversation.can_send;
+			setCallButtonsEnabled(conversation.can_call === true);
+			if (!conversation.can_send) {
+				chatStatus.textContent = 'Messaging is unavailable because one of you blocked the other.';
+			}
+
+			for (const message of conversation.messages) {
+				appendMessage(message);
+			}
+		} catch {
+			if (requestId === activeRequest) {
+				chatPanel.dataset.participantId = '';
+				chatPanel.dataset.participantName = '';
+				setCallButtonsEnabled(false);
+				chatStatus.textContent = 'Could not load messages.';
+			}
+		}
+	};
+
+	window.addEventListener('sana:open-message-conversation', (event) => {
+		const detail = event.detail;
+		if (
+			!detail
+			|| typeof detail.url !== 'string'
+			|| typeof detail.sendUrl !== 'string'
+		) {
+			return;
+		}
+
+		const conversationUrl = new URL(detail.url, window.location.origin);
+		const sendUrl = new URL(detail.sendUrl, window.location.origin);
+		if (conversationUrl.origin !== window.location.origin || sendUrl.origin !== window.location.origin) {
+			return;
+		}
+
+		void openConversation(conversationUrl.href, sendUrl.href, detail.name || 'Conversation');
+	});
+
+	attachmentButton?.addEventListener('click', () => attachmentInput.click());
+	attachmentInput.addEventListener('change', () => {
+		const file = attachmentInput.files?.[0];
+		if (!file) {
+			resetAttachmentSelection();
+			return;
+		}
+
+		if (file.size > 5 * 1024 * 1024) {
+			chatStatus.textContent = chatPanel.dataset.fileTooLargeLabel;
+			resetAttachmentSelection();
+			return;
+		}
+
+		attachmentName.textContent = file.name;
+		attachmentPreview.hidden = false;
+		chatStatus.textContent = '';
+	});
+	removeAttachmentButton?.addEventListener('click', resetAttachmentSelection);
 
 	const appendMessage = (message) => {
 		const item = document.createElement('li');
@@ -278,15 +566,66 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		senderHeader.append(avatar, username);
 		bubble.append(senderHeader);
 
-		const body = document.createElement('p');
-		body.textContent = message.body;
-		bubble.append(body);
-
 		if (message.body) {
+			const body = document.createElement('p');
+			body.textContent = message.body;
+			bubble.append(body);
+
 			const translation = document.createElement('p');
 			translation.className = 'message-chat-translation';
 			translation.hidden = true;
 			bubble.append(translation);
+		}
+
+		if (message.attachment) {
+			const attachment = message.attachment;
+			const attachmentCard = document.createElement('div');
+			attachmentCard.className = 'message-chat-attachment';
+
+			if (attachment.is_image && attachment.preview_url) {
+				const previewLink = document.createElement('a');
+				previewLink.className = 'message-chat-attachment-preview-link';
+				previewLink.href = attachment.preview_url;
+				previewLink.target = '_blank';
+				previewLink.rel = 'noopener';
+				const previewImage = document.createElement('img');
+				previewImage.src = attachment.preview_url;
+				previewImage.alt = attachment.name;
+				previewImage.loading = 'lazy';
+				previewImage.decoding = 'async';
+				previewImage.fetchPriority = 'low';
+				previewLink.append(previewImage);
+				attachmentCard.append(previewLink);
+			}
+
+			const attachmentInfo = document.createElement('div');
+			attachmentInfo.className = 'message-chat-attachment-info';
+			const fileName = document.createElement('span');
+			fileName.className = 'message-chat-attachment-name';
+			fileName.textContent = attachment.name;
+			attachmentInfo.append(fileName);
+			attachmentCard.append(attachmentInfo);
+			bubble.append(attachmentCard);
+
+			const sharedFile = document.createElement('li');
+			sharedFile.className = 'message-chat-file';
+			sharedFile.dataset.messageId = message.id;
+			const sharedFileLink = document.createElement('a');
+			sharedFileLink.href = attachment.download_url;
+			sharedFileLink.download = '';
+			const sharedFileIcon = document.createElement('i');
+			sharedFileIcon.className = attachment.is_image ? 'fa-regular fa-image' : 'fa-regular fa-file-lines';
+			sharedFileIcon.setAttribute('aria-hidden', 'true');
+			const sharedFileName = document.createElement('span');
+			sharedFileName.className = 'message-chat-file-name';
+			sharedFileName.textContent = attachment.name;
+			const sharedFileDownload = document.createElement('span');
+			sharedFileDownload.className = 'message-chat-file-download';
+			sharedFileDownload.textContent = chatPanel.dataset.downloadLabel;
+			sharedFileLink.append(sharedFileIcon, sharedFileName, sharedFileDownload);
+			sharedFile.append(sharedFileLink);
+			chatFilesList.append(sharedFile);
+			updateEmptyFilesState();
 		}
 
 		if (message.sent_at) {
@@ -300,42 +639,64 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 
 		item.append(bubble);
 
-		if (message.body) {
+		if (message.body || message.attachment) {
 			const actions = document.createElement('div');
 			actions.className = 'message-chat-actions';
-			const translateButton = document.createElement('button');
-			translateButton.type = 'button';
-			translateButton.dataset.messageAction = 'translate';
-			translateButton.dataset.translateUrl = message.translate_url;
-			translateButton.setAttribute('aria-label', chatPanel.dataset.translateLabel);
-			translateButton.title = chatPanel.dataset.translateLabel;
-			translateButton.innerHTML = '<i class="fa-solid fa-language" aria-hidden="true"></i>';
-			actions.append(translateButton);
+			if (message.body) {
+				const translateButton = document.createElement('button');
+				translateButton.type = 'button';
+				translateButton.dataset.messageAction = 'translate';
+				translateButton.dataset.translateUrl = message.translate_url;
+				translateButton.setAttribute('aria-label', chatPanel.dataset.translateLabel);
+				translateButton.title = chatPanel.dataset.translateLabel;
+				translateButton.innerHTML = '<i class="fa-solid fa-language" aria-hidden="true"></i>';
+				actions.append(translateButton);
+			}
 
 			if (message.is_mine) {
-			const editButton = document.createElement('button');
-			editButton.type = 'button';
-			editButton.dataset.messageAction = 'edit';
-			editButton.setAttribute('aria-label', 'Edit message');
-			editButton.title = 'Edit message';
-			editButton.innerHTML = '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>';
-			const deleteButton = document.createElement('button');
-			deleteButton.type = 'button';
-			deleteButton.dataset.messageAction = 'delete';
-			deleteButton.setAttribute('aria-label', 'Delete message');
-			deleteButton.title = 'Delete message';
-			deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
-			actions.append(editButton, deleteButton);
+				if (message.body) {
+					const editButton = document.createElement('button');
+					editButton.type = 'button';
+					editButton.dataset.messageAction = 'edit';
+					editButton.setAttribute('aria-label', 'Edit message');
+					editButton.title = 'Edit message';
+					editButton.innerHTML = '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>';
+					actions.append(editButton);
+				}
+
+				const deleteButton = document.createElement('button');
+				deleteButton.type = 'button';
+				deleteButton.dataset.messageAction = 'delete';
+				deleteButton.setAttribute('aria-label', 'Delete message');
+				deleteButton.title = 'Delete message';
+				deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+				actions.append(deleteButton);
 			}
+
+			if (message.attachment) {
+				const downloadButton = document.createElement('a');
+				downloadButton.className = 'message-chat-download';
+				downloadButton.href = message.attachment.download_url;
+				downloadButton.download = '';
+				downloadButton.setAttribute('aria-label', `${chatPanel.dataset.downloadLabel}: ${message.attachment.name}`);
+				downloadButton.title = chatPanel.dataset.downloadLabel;
+				downloadButton.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i>';
+				actions.append(downloadButton);
+			}
+
 			bubble.append(actions);
 		}
 
 		chatList.append(item);
 		chatList.scrollTop = chatList.scrollHeight;
+		updateFullscreenWidth();
 	};
 
 	const replaceMessage = (item, message) => {
 		const currentScroll = chatList.scrollTop;
+		const fileItem = [...chatFilesList.children].find((entry) => entry.dataset.messageId === item.dataset.messageId);
+		fileItem?.remove();
+		updateEmptyFilesState();
 		item.remove();
 		appendMessage(message);
 		chatList.scrollTop = currentScroll;
@@ -397,68 +758,18 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		const openButton = event.target.closest('[data-message-chat-url]');
 
 		if (openButton) {
-			const requestId = ++activeRequest;
-			chatPanel.hidden = false;
-			chatPanel.dataset.participantId = '';
-			chatPanel.dataset.participantName = '';
-			setCallButtonsEnabled(false);
-			chatTitle.textContent = openButton.dataset.messageChatName || 'Conversation';
-			chatStatus.textContent = 'Loading messages...';
-			chatList.replaceChildren();
-			chatForm.dataset.sendUrl = openButton.dataset.messageChatSendUrl;
-			chatInput.disabled = false;
-			chatForm.querySelector('button[type="submit"]').disabled = false;
+			void openConversation(
+				openButton.dataset.messageChatUrl,
+				openButton.dataset.messageChatSendUrl,
+				openButton.dataset.messageChatName,
+				openButton,
+			);
+			return;
+		}
 
-			try {
-				const response = await fetch(openButton.dataset.messageChatUrl, {
-					headers: { Accept: 'application/json' },
-					credentials: 'same-origin',
-				});
-
-				if (!response.ok) {
-					throw new Error('Unable to load conversation');
-				}
-
-				const conversation = await response.json();
-				openButton.classList.remove('dropdown-item--unread', 'fw-semibold', 'unread-row');
-				const unreadBadge = document.querySelector('#unread-messages-badge');
-				if (unreadBadge && Number.isInteger(conversation.read_count)) {
-					const currentCount = Number.parseInt(unreadBadge.textContent, 10) || 0;
-					const remainingCount = Math.max(0, currentCount - conversation.read_count);
-					unreadBadge.textContent = remainingCount;
-					unreadBadge.hidden = remainingCount < 1;
-				} else if (unreadBadge && Number.isInteger(conversation.unread_count)) {
-					unreadBadge.textContent = conversation.unread_count;
-					unreadBadge.hidden = conversation.unread_count < 1;
-				}
-
-				if (requestId !== activeRequest) {
-					return;
-				}
-
-				chatTitle.textContent = conversation.participant.name || chatTitle.textContent;
-				chatPanel.dataset.participantId = conversation.participant.id || '';
-				chatPanel.dataset.participantName = conversation.participant.name || chatTitle.textContent;
-				chatStatus.textContent = conversation.messages.length ? '' : 'No messages in this conversation.';
-				chatInput.disabled = !conversation.can_send;
-				chatForm.querySelector('button[type="submit"]').disabled = !conversation.can_send;
-				setCallButtonsEnabled(conversation.can_call === true);
-				if (!conversation.can_send) {
-					chatStatus.textContent = 'Messaging is unavailable because one of you blocked the other.';
-				}
-
-				for (const message of conversation.messages) {
-					appendMessage(message);
-				}
-			} catch {
-				if (requestId === activeRequest) {
-					chatPanel.dataset.participantId = '';
-					chatPanel.dataset.participantName = '';
-					setCallButtonsEnabled(false);
-					chatStatus.textContent = 'Could not load messages.';
-				}
-			}
-
+		const viewButton = event.target.closest('[data-message-chat-view]');
+		if (viewButton) {
+			setChatView(viewButton.dataset.messageChatView);
 			return;
 		}
 
@@ -484,6 +795,7 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 				}
 				result.textContent = data.translation;
 				result.hidden = false;
+				updateFullscreenWidth();
 				chatStatus.textContent = '';
 			} catch (error) {
 				chatStatus.textContent = error.message || chatPanel.dataset.translationError;
@@ -522,7 +834,11 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 					if (!response.ok) {
 						throw new Error(result.message || 'Could not delete message.');
 					}
+					const fileItem = [...chatFilesList.children].find((entry) => entry.dataset.messageId === item.dataset.messageId);
+					fileItem?.remove();
+					updateEmptyFilesState();
 					item.remove();
+					updateFullscreenWidth();
 				} catch (error) {
 					actionButton.disabled = false;
 					chatStatus.textContent = error.message || 'Could not delete message.';
@@ -535,6 +851,8 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 			editor.className = 'form-control message-chat-edit';
 			editor.value = body.textContent;
 			body.replaceWith(editor);
+			editor.addEventListener('input', updateFullscreenWidth);
+			updateFullscreenWidth();
 			actionButton.setAttribute('aria-label', 'Save message');
 			actionButton.title = 'Save message';
 			actionButton.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
@@ -587,6 +905,7 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 			const body = document.createElement('p');
 			body.textContent = editor.defaultValue;
 			editor.replaceWith(body);
+			updateFullscreenWidth();
 			cancelButton.setAttribute('aria-label', 'Delete message');
 			cancelButton.title = 'Delete message';
 			cancelButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
@@ -599,19 +918,17 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 			return;
 		}
 
-		if (event.target.closest('[data-close-message-chat]')) {
-			activeRequest += 1;
-			chatPanel.hidden = true;
-			chatPanel.dataset.participantId = '';
-			chatPanel.dataset.participantName = '';
-			setCallButtonsEnabled(false);
-		}
 	});
 
 	chatForm.addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const message = chatInput.value.trim();
-		if (!message || !chatForm.dataset.sendUrl || chatInput.disabled) {
+		const file = attachmentInput.files?.[0];
+		if (!message && !file) {
+			chatStatus.textContent = chatPanel.dataset.messageOrFileRequiredLabel;
+			return;
+		}
+		if (!chatForm.dataset.sendUrl || chatInput.disabled) {
 			return;
 		}
 
@@ -620,16 +937,21 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		chatStatus.textContent = 'Sending...';
 
 		try {
+			const formData = new FormData();
+			formData.set('message', message);
+			if (file) {
+				formData.set('file', file);
+			}
+
 			const response = await fetch(chatForm.dataset.sendUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: {
 					Accept: 'application/json',
-					'Content-Type': 'application/json',
 					'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
 					'X-Requested-With': 'XMLHttpRequest',
 				},
-				body: JSON.stringify({ message }),
+				body: formData,
 			});
 			const result = await response.json();
 
@@ -639,6 +961,7 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 
 			appendMessage(result.message);
 			chatInput.value = '';
+			resetAttachmentSelection();
 			chatStatus.textContent = '';
 		} catch (error) {
 			chatStatus.textContent = error.message || 'Could not send message.';
@@ -656,13 +979,43 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		}
 
 		if (event.key === 'Escape') {
-			activeRequest += 1;
-			chatPanel.hidden = true;
-			chatPanel.dataset.participantId = '';
-			chatPanel.dataset.participantName = '';
-			setCallButtonsEnabled(false);
+			closeConversation();
 		}
 	});
+
+	const restoreConversation = () => {
+		try {
+			const savedConversation = JSON.parse(localStorage.getItem(chatStateKey) || 'null');
+			if (!savedConversation) {
+				return;
+			}
+
+			if (
+				savedConversation.userId !== currentUserId
+				|| typeof savedConversation.url !== 'string'
+				|| typeof savedConversation.sendUrl !== 'string'
+				|| typeof savedConversation.name !== 'string'
+			) {
+				clearStoredConversation();
+				return;
+			}
+
+			const url = new URL(savedConversation.url, window.location.origin);
+			const sendUrl = new URL(savedConversation.sendUrl, window.location.origin);
+			if (url.origin !== window.location.origin || sendUrl.origin !== window.location.origin) {
+				clearStoredConversation();
+				return;
+			}
+
+			setChatFullscreen(savedConversation.fullscreen === true, false);
+			void openConversation(url.href, sendUrl.href, savedConversation.name, null, false);
+		} catch (error) {
+			clearStoredConversation();
+			console.warn('Unable to restore the open conversation:', error);
+		}
+	};
+
+	restoreConversation();
 }
 
 document.addEventListener('click', async (event) => {

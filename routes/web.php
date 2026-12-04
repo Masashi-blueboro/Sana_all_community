@@ -51,17 +51,19 @@ Route::post('/categories', [CategoryController::class, 'store'])->name('categori
 Route::get('/search', [HomeController::class, 'search'])->name('search');
 // Suggestions displayed below every search bar
 Route::get('/search/suggest', \App\Http\Controllers\SearchSuggestionController::class)
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:60,1')
     ->name('search.suggest');
 Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])
+    ->middleware('throttle:5,10')
+    ->name('contact.store');
 Route::post('/language', [LanguageController::class, 'update'])->name('language.update');
 Route::get('/translate', [\App\Http\Controllers\TranslationController::class, 'index'])->name('translate');
 Route::post('/translate', [\App\Http\Controllers\TranslationController::class, 'translate'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:20,1')
     ->name('translate.store');
 Route::post('/policies/{suffix}/translate', [\App\Http\Controllers\PolicyTranslationController::class, 'translate'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:20,1')
     ->name('policies.translate');
 
 // Login User Middleware (Daichi)
@@ -70,9 +72,15 @@ Route::group(['middleware' => 'auth'], function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::get('/notifications/alerts', [NotificationController::class, 'alerts'])->name('notifications.alerts');
-    Route::post('/push/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->name('push.subscribe');
-    Route::post('/push/unsubscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+    Route::get('/notifications/alerts', [NotificationController::class, 'alerts'])
+        ->middleware('throttle:10,1')
+        ->name('notifications.alerts');
+    Route::post('/push/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('push.subscribe');
+    Route::post('/push/unsubscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('push.unsubscribe');
     Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
@@ -100,14 +108,24 @@ Route::group(['middleware' => 'auth'], function () {
         ->middleware('throttle:30,1')
         ->name('messages.calls.update');
     Route::post('/messages/{user}', [MessageController::class, 'send'])
+        ->middleware('throttle:20,1')
         ->name('messages.send');
+    Route::get('/messages/{message}/attachment', [MessageController::class, 'downloadAttachment'])
+        ->middleware('throttle:60,1')
+        ->name('messages.attachments.download');
+    Route::get('/messages/{message}/attachment/preview', [MessageController::class, 'previewAttachment'])
+        ->middleware('throttle:60,1')
+        ->name('messages.attachments.preview');
     Route::post('/messages/{message}/translate', [MessageTranslationController::class, 'direct'])
+        ->middleware('throttle:20,1')
         ->name('messages.translate');
     Route::patch('/messages/{message}', [MessageController::class, 'update'])
         ->name('messages.update');
     Route::post('/messages/{user}/block', [MessageController::class, 'block'])
         ->name('messages.block');
-    Route::post('/users/{user}/report', [ContactController::class, 'report'])->name('users.report');
+    Route::post('/users/{user}/report', [ContactController::class, 'report'])
+        ->middleware('throttle:5,10')
+        ->name('users.report');
     Route::delete('/messages/{user}/block', [MessageController::class, 'unblock'])
         ->name('messages.unblock');
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])
@@ -159,18 +177,40 @@ Route::group(['middleware' => 'auth'], function () {
     Route::delete('/community/{id}', [CommunityController::class, 'destroy'])->name('community.destroy');
 
     // Community chat
-    Route::get('/community/{id}/chat', [CommunityChatController::class, 'index'])->name('community.chat.index');
-    Route::post('/community/{id}/chat', [CommunityChatController::class, 'store'])->name('community.chat.store');
-    Route::get('/community/{id}/chat/unread', [CommunityChatController::class, 'unread'])->name('community.chat.unread');
-    Route::post('/community/{id}/chat/read', [CommunityChatController::class, 'markRead'])->name('community.chat.read');
+    Route::get('/community/{id}/chat', [CommunityChatController::class, 'index'])
+        ->middleware('throttle:30,1')
+        ->name('community.chat.index');
+    Route::post('/community/{id}/chat', [CommunityChatController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('community.chat.store');
+    Route::get('/community/{id}/chat/unread', [CommunityChatController::class, 'unread'])
+        ->middleware('throttle:30,1')
+        ->name('community.chat.unread');
+    Route::post('/community/{id}/chat/read', [CommunityChatController::class, 'markRead'])
+        ->middleware('throttle:30,1')
+        ->name('community.chat.read');
     Route::patch('/community/{id}/chat/{message}', [CommunityChatController::class, 'update'])->name('community.chat.update');
     Route::delete('/community/{id}/chat/{message}', [CommunityChatController::class, 'destroy'])->name('community.chat.destroy');
-    Route::post('/community/{id}/chat/{message}/translate', [MessageTranslationController::class, 'community'])->name('community.chat.translate');
-    Route::post('/comments/{comment}/translate', [ContentTranslationController::class, 'comment'])->name('comments.translate');
-    Route::post('/events/{event}/translate', [ContentTranslationController::class, 'event'])->whereNumber('event')->name('events.translate');
-    Route::post('/helps/{help}/translate', [ContentTranslationController::class, 'help'])->whereNumber('help')->name('helps.translate');
-    Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])->name('reviews.translate');
-    Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])->name('host-reviews.translate');
+    Route::post('/community/{id}/chat/{message}/translate', [MessageTranslationController::class, 'community'])
+        ->middleware('throttle:20,1')
+        ->name('community.chat.translate');
+    Route::post('/comments/{comment}/translate', [ContentTranslationController::class, 'comment'])
+        ->middleware('throttle:20,1')
+        ->name('comments.translate');
+    Route::post('/events/{event}/translate', [ContentTranslationController::class, 'event'])
+        ->middleware('throttle:20,1')
+        ->whereNumber('event')
+        ->name('events.translate');
+    Route::post('/helps/{help}/translate', [ContentTranslationController::class, 'help'])
+        ->middleware('throttle:20,1')
+        ->whereNumber('help')
+        ->name('helps.translate');
+    Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])
+        ->middleware('throttle:20,1')
+        ->name('reviews.translate');
+    Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])
+        ->middleware('throttle:20,1')
+        ->name('host-reviews.translate');
 
     // Join and leave communities, and approve membership requests
     Route::post('/community/{id}/join', [CommunityMembershipController::class, 'join'])->name('community.join');

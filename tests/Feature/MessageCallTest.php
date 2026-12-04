@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendWebPushJob;
 use App\Models\MessageCall;
 use App\Models\User;
 use App\Models\UserBlock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
 
 class MessageCallTest extends TestCase
@@ -28,6 +30,8 @@ class MessageCallTest extends TestCase
             ->assertSee('data-message-call-start="audio"', false)
             ->assertSee('data-message-call-start="video"', false)
             ->assertSee('id="message-call-overlay"', false)
+            ->assertSee('data-call-sidebar-toggle', false)
+            ->assertSee('data-message-chat-view="files"', false)
             ->assertSee(route('messages.calls.incoming'), false)
             ->assertSee(route('messages.calls.store', '__USER__'), false)
             ->assertSee(route('messages.calls.answer', '__CALL__'), false)
@@ -69,6 +73,7 @@ class MessageCallTest extends TestCase
             ->getJson(route('messages.calls.incoming'))
             ->assertOk()
             ->assertJsonPath('call.id', $callId)
+            ->assertJsonPath('call.caller_id', $caller->id)
             ->assertJsonPath('call.caller_name', $caller->username);
 
         $this->postJson(route('messages.calls.answer', $callId), [
@@ -108,6 +113,37 @@ class MessageCallTest extends TestCase
         $this->actingAs($caller)
             ->postJson(route('messages.calls.poll', $callId), ['after_signal_id' => 0])
             ->assertNotFound();
+    }
+
+    public function test_starting_a_call_schedules_a_localized_background_call_notification(): void
+    {
+        Bus::fake();
+        $caller = User::factory()->create([
+            'username' => 'caller',
+            'preferred_language' => 'en',
+        ]);
+        $callee = User::factory()->create(['preferred_language' => 'ja']);
+
+        $created = $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'audio',
+                'offer_sdp' => 'v=0',
+            ])
+            ->assertCreated();
+
+        $callId = $created->json('call.id');
+
+        Bus::assertDispatchedAfterResponse(
+            SendWebPushJob::class,
+            fn (SendWebPushJob $job): bool => $job->userId === $callee->id
+                && $job->messageCallId === $callId
+                && $job->title === '着信中'
+                && $job->body === 'callerさんから音声通話の着信です。'
+                && $job->actions === [
+                    ['action' => 'answer', 'title' => '応答'],
+                    ['action' => 'decline', 'title' => '拒否'],
+                ],
+        );
     }
 
     public function test_users_cannot_call_when_blocked_or_not_allowed_to_direct_message(): void

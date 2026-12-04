@@ -160,6 +160,34 @@
             display: none;
         }
 
+        .message-chat-panel.message-chat-panel--fullscreen {
+            top: 50%;
+            left: 50%;
+            right: auto;
+            bottom: auto;
+            width: min(var(--message-chat-fullscreen-width, 1100px), calc(100vw - 48px));
+            height: min(800px, calc(100vh - 48px));
+            max-width: none;
+            max-height: none;
+            border-radius: 12px;
+            transform: translate(-50%, -50%);
+        }
+
+        @supports (height: 100dvh) {
+            .message-chat-panel.message-chat-panel--fullscreen {
+                height: min(800px, calc(100dvh - 48px));
+            }
+        }
+
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-item,
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-bubble {
+            max-width: 100%;
+        }
+
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-item p {
+            overflow-wrap: anywhere;
+        }
+
         .message-chat-header {
             display: flex;
             min-height: 58px;
@@ -175,6 +203,12 @@
 
         .message-chat-header:active {
             cursor: grabbing;
+        }
+
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-header,
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-header:active {
+            cursor: default;
+            touch-action: auto;
         }
 
         .message-chat-header h2 {
@@ -221,6 +255,7 @@
             flex-direction: column;
             gap: 8px;
             overflow-y: auto;
+            min-height: 0;
             margin: 0;
             padding: 12px;
             list-style: none;
@@ -357,7 +392,7 @@
         }
 
         .message-call-dialog {
-            width: min(560px, 100%);
+            width: min(1100px, 100%);
             max-height: calc(100vh - 32px);
             overflow-y: auto;
             padding: 20px;
@@ -374,6 +409,8 @@
 
         .message-call-stage {
             position: relative;
+            display: grid;
+            place-items: center;
             min-height: 180px;
             margin: 16px 0;
             overflow: hidden;
@@ -384,8 +421,8 @@
         .message-call-stage video {
             display: block;
             width: 100%;
-            height: min(48vh, 360px);
-            object-fit: cover;
+            height: min(62vh, 700px);
+            object-fit: contain;
         }
 
         .message-call-stage .message-call-local-video {
@@ -615,6 +652,7 @@
             font-weight: 700;
         }
 
+        .message-chat-fullscreen,
         .message-chat-close {
             display: grid;
             width: 34px;
@@ -626,6 +664,8 @@
             color: inherit;
         }
 
+        .message-chat-fullscreen:hover,
+        .message-chat-fullscreen:focus-visible,
         .message-chat-close:hover,
         .message-chat-close:focus-visible {
             background: #ffffff24;
@@ -982,6 +1022,321 @@
                 bottom: 10px;
                 width: calc(100vw - 20px);
                 height: min(60vh, 480px);
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .message-chat-panel,
+            .message-chat-panel.message-chat-panel--fullscreen {
+                top: auto;
+                left: auto;
+                right: max(8px, env(safe-area-inset-right));
+                bottom: max(8px, env(safe-area-inset-bottom));
+                width: min(320px, calc(100vw - 20px));
+                height: min(360px, calc(100vh - 20px));
+                max-width: calc(100vw - 16px);
+                max-height: calc(100vh - 20px);
+                border-radius: 12px;
+                transform: none;
+            }
+
+            .message-chat-panel .message-chat-fullscreen {
+                display: none;
+            }
+        }
+
+        @supports (height: 100dvh) {
+            @media (max-width: 767.98px) {
+                .message-chat-panel,
+                .message-chat-panel.message-chat-panel--fullscreen {
+                    height: min(360px, calc(100dvh - 20px));
+                    max-height: calc(100dvh - 20px);
+                }
+            }
+        }
+
+        .message-chat-panel.message-chat-panel--call-docked,
+        .message-chat-panel.message-chat-panel--fullscreen.message-chat-panel--call-docked {
+            position: relative !important;
+            inset: auto !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-width: none !important;
+            max-height: none !important;
+            transform: none !important;
+            z-index: 1;
+            border-radius: 12px;
+        }
+
+        .message-chat-panel--call-docked .message-chat-fullscreen {
+            display: none;
+        }
+
+        .message-chat-panel--call-docked .message-chat-header,
+        .message-chat-panel--call-docked .message-chat-header:active {
+            cursor: default;
+            touch-action: auto;
+        }
+
+        .message-chat-view-tabs {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 6px;
+            padding: 8px 10px 0;
+        }
+
+        .message-chat-view-tabs[hidden],
+        .message-chat-list[hidden],
+        .message-chat-form[hidden],
+        .message-chat-files[hidden],
+        .message-chat-files-empty[hidden] {
+            display: none !important;
+        }
+
+        .message-chat-view-tabs button {
+            flex: 1 1 0;
+            padding: 6px 10px;
+            border: 1px solid #cbd8d3;
+            border-radius: 6px;
+            background: #fff;
+            color: #174e45;
+        }
+
+        .message-chat-view-tabs button[aria-pressed="true"] {
+            border-color: #174e45;
+            background: #174e45;
+            color: #fff;
+        }
+
+        .message-chat-files {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            overflow-y: auto;
+            min-height: 0;
+            padding: 12px;
+        }
+
+        .message-chat-files-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .message-chat-files-empty {
+            margin: auto;
+            color: #68736f;
+            text-align: center;
+        }
+
+        .message-chat-file a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #dce4e0;
+            border-radius: 8px;
+            color: #174e45;
+            text-decoration: none;
+        }
+
+        .message-chat-file a:hover,
+        .message-chat-file a:focus-visible {
+            border-color: #174e45;
+            background: #f0f7f3;
+        }
+
+        .message-chat-file-name {
+            min-width: 0;
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .message-chat-file-download {
+            flex: 0 0 auto;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .message-chat-attachment {
+            max-width: 100%;
+            margin-top: 6px;
+        }
+
+        .message-chat-attachment-preview-link {
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .message-chat-attachment-preview-link img {
+            display: block;
+            max-width: min(100%, 260px);
+            max-height: 240px;
+            border-radius: 6px;
+            object-fit: contain;
+        }
+
+        .message-chat-attachment-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .message-chat-attachment-name {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-size: 0.85rem;
+        }
+
+        .message-chat-actions a.message-chat-download {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            place-items: center;
+            padding: 2px 6px;
+            color: #68736f;
+            font-size: 0.8rem;
+            text-decoration: none;
+        }
+
+        .message-chat-actions a.message-chat-download:hover,
+        .message-chat-actions a.message-chat-download:focus-visible {
+            color: #174e45;
+            outline: 2px solid #174e45;
+            outline-offset: 2px;
+        }
+
+        .message-chat-form {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .message-chat-composer-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .message-chat-composer-row textarea {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .message-chat-composer-row button {
+            flex: 0 0 42px;
+            height: 40px;
+        }
+
+        .message-chat-attachment-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: #f0f3f1;
+        }
+
+        .message-chat-attachment-preview[hidden] {
+            display: none !important;
+        }
+
+        .message-chat-attachment-preview span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .message-chat-attachment-preview button {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            place-items: center;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: #68736f;
+        }
+
+        .message-chat-attachment-hint {
+            color: #68736f;
+            font-size: 0.75rem;
+        }
+
+        .message-call-overlay.message-call-overlay--sidebar-open {
+            grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+            gap: 16px;
+            padding: 24px;
+            place-items: stretch;
+            direction: ltr;
+        }
+
+        .message-call-overlay--sidebar-open .message-call-dialog {
+            width: 100%;
+            height: 100%;
+            max-height: none;
+            margin: 0 auto;
+        }
+
+        html[dir="rtl"] .message-call-overlay--sidebar-open .message-call-dialog,
+        html[dir="rtl"] .message-call-overlay--sidebar-open .message-chat-panel {
+            direction: rtl;
+        }
+
+        @media (max-width: 767.98px) {
+            .message-call-overlay.message-call-overlay--sidebar-open {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+                align-items: stretch;
+                gap: 8px;
+                overflow: hidden;
+                padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+            }
+
+            .message-call-overlay--sidebar-open .message-call-dialog {
+                width: 100%;
+                height: 100%;
+                min-height: 0;
+                max-height: none;
+                overflow-y: auto;
+                padding: 10px;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-stage {
+                min-height: 100px;
+                margin: 8px 0;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-stage video {
+                height: min(22vh, 180px);
+            }
+
+            .message-call-overlay--sidebar-open .message-call-audio-state {
+                min-height: 72px;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-privacy-note {
+                margin-top: 4px;
+                font-size: 0.72rem;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-actions {
+                gap: 6px;
+                margin-top: 8px;
+            }
+
+            .message-call-overlay--sidebar-open .message-chat-panel.message-chat-panel--call-docked {
+                min-height: 0;
             }
         }
 
@@ -2335,10 +2690,14 @@
                 </div>
             </div>
             <aside id="message-chat-panel" class="message-chat-panel" role="dialog" aria-labelledby="message-chat-title"
+                data-user-id="{{ auth()->id() }}"
                 data-translate-label="{{ __('Translate') }}"
                 data-translation-loading="{{ __('Searching...') }}"
                 data-translation-error="{{ __('Translation is unavailable right now.') }}"
-                data-profile-label="{{ __('View profile') }}" hidden>
+                data-profile-label="{{ __('View profile') }}"
+                data-download-label="{{ __('Download') }}"
+                data-file-too-large-label="{{ __('The file must be 5 MB or smaller.') }}"
+                data-message-or-file-required-label="{{ __('A message or file is required.') }}" hidden>
                 <header class="message-chat-header">
                     <h2 id="message-chat-title">{{ __('Conversation') }}</h2>
                     <div class="message-call-buttons">
@@ -2351,24 +2710,58 @@
                             <i class="fa-solid fa-video" aria-hidden="true"></i>
                         </button>
                     </div>
+                    <button type="button" class="message-chat-fullscreen" data-message-chat-fullscreen
+                        data-enter-label="{{ __('Expand conversation') }}"
+                        data-exit-label="{{ __('Restore conversation size') }}"
+                        aria-label="{{ __('Expand conversation') }}" title="{{ __('Expand conversation') }}"
+                        aria-pressed="false">
+                        <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                    </button>
                     <button type="button" class="message-chat-close" data-close-message-chat aria-label="{{ __('Close conversation') }}">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </header>
+                <nav class="message-chat-view-tabs" data-message-chat-view-tabs aria-label="{{ __('Chat and shared files') }}" hidden>
+                    <button type="button" data-message-chat-view="chat" aria-pressed="true">{{ __('Chat') }}</button>
+                    <button type="button" data-message-chat-view="files" aria-pressed="false">{{ __('Files') }}</button>
+                </nav>
                 <div id="message-chat-status" class="message-chat-status" role="status" aria-live="polite"></div>
                 <ol id="message-chat-list" class="message-chat-list" aria-live="polite"></ol>
+                <section id="message-chat-files" class="message-chat-files" aria-label="{{ __('Files') }}" hidden>
+                    <ul id="message-chat-files-list" class="message-chat-files-list"></ul>
+                    <p class="message-chat-files-empty" data-message-chat-files-empty>{{ __('No shared files yet.') }}</p>
+                </section>
                 <form id="message-chat-form" class="message-chat-form">
+                    <div class="message-chat-attachment-preview" data-message-attachment-preview hidden>
+                        <span data-message-attachment-name></span>
+                        <button type="button" data-message-attachment-remove aria-label="{{ __('Remove attachment') }}"
+                            title="{{ __('Remove attachment') }}">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="message-chat-composer-row">
                     <textarea id="message-chat-input" class="form-control" rows="1" maxlength="5000"
-                        placeholder="{{ __('Write a message') }}" aria-label="{{ __('Write a message') }}" required></textarea>
+                        placeholder="{{ __('Write a message') }}" aria-label="{{ __('Write a message') }}"></textarea>
+                    <button type="button" class="btn btn-outline-secondary message-chat-attach"
+                        data-message-attachment-trigger aria-label="{{ __('Attach a file') }}" title="{{ __('Attach a file') }}">
+                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                    </button>
+                    <input id="message-chat-attachment-input" type="file" hidden
+                        accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
                     <button type="submit" class="btn btn-success" aria-label="{{ __('Send message') }}">
                         <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                     </button>
+                    </div>
+                    <small class="message-chat-attachment-hint">{{ __('Share a file or photo. Maximum size: 5 MB.') }}</small>
                 </form>
             </aside>
             <section id="message-call-overlay" class="message-call-overlay" role="dialog" aria-modal="true"
                 aria-labelledby="message-call-title"
+                data-push-subscribed="false"
                 data-incoming-url="{{ route('messages.calls.incoming') }}"
                 data-start-url-template="{{ route('messages.calls.store', '__USER__') }}"
+                data-message-conversation-url-template="{{ route('messages.conversation', '__USER__') }}"
+                data-message-send-url-template="{{ route('messages.send', '__USER__') }}"
                 data-answer-url-template="{{ route('messages.calls.answer', '__CALL__') }}"
                 data-candidates-url-template="{{ route('messages.calls.candidates', '__CALL__') }}"
                 data-poll-url-template="{{ route('messages.calls.poll', '__CALL__') }}"
@@ -2413,6 +2806,11 @@
                             <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
                             {{ __('End call') }}
                         </button>
+                        <button type="button" class="btn btn-outline-success" data-call-sidebar-toggle
+                            aria-controls="message-chat-panel" aria-expanded="false">
+                            <i class="fa-regular fa-comments" aria-hidden="true"></i>
+                            {{ __('Chat and shared files') }}
+                        </button>
                     </div>
                 </div>
             </section>
@@ -2431,6 +2829,7 @@
                 const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
                 const canNotify = 'Notification' in window;
                 const pushPublicKey = @json(config('webpush.public_key'));
+                const pushPrivateKeyConfigured = @json((bool) config('webpush.private_key'));
                 const pushSubscribeUrl = @json(route('push.subscribe'));
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
                 const pushRetryKey = 'sana-push-csrf-retry';
@@ -2443,7 +2842,7 @@
 
                 // Stores this browser's push subscription so alerts arrive even when the page is closed.
                 const ensurePushSubscription = async () => {
-                    if (!pushPublicKey || !('PushManager' in window) || !canNotify || Notification.permission !== 'granted') {
+                    if (!pushPublicKey || !pushPrivateKeyConfigured || !('PushManager' in window) || !canNotify || Notification.permission !== 'granted') {
                         return;
                     }
 
@@ -2478,6 +2877,9 @@
 
                     if (response.ok) {
                         sessionStorage.removeItem(pushRetryKey);
+                        document.getElementById('message-call-overlay')?.setAttribute('data-push-subscribed', 'true');
+                    } else {
+                        throw new Error('Unable to save the push subscription.');
                     }
                 };
 
@@ -2485,7 +2887,9 @@
 
                 if (canNotify && Notification.permission === 'default') {
                     document.addEventListener('click', () => {
-                        Notification.requestPermission().then(() => ensurePushSubscription()).catch(() => {});
+                        Notification.requestPermission()
+                            .then(() => ensurePushSubscription())
+                            .catch((error) => console.error('Failed to enable push notifications:', error));
                     }, { once: true });
                 }
 
@@ -2547,7 +2951,18 @@
                     });
                 };
 
+                let pollTimer = null;
+                const schedulePoll = () => {
+                    window.clearTimeout(pollTimer);
+                    pollTimer = window.setTimeout(poll, 120000);
+                };
+
                 const poll = async () => {
+                    if (document.visibilityState === 'hidden') {
+                        schedulePoll();
+                        return;
+                    }
+
                     try {
                         const response = await fetch(alertsUrl, {
                             headers: { Accept: 'application/json' },
@@ -2575,10 +2990,17 @@
                         // Network errors are retried on the next poll.
                     }
 
-                    setTimeout(poll, 30000);
+                    schedulePoll();
                 };
 
-                ensurePushSubscription().catch(() => {});
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState !== 'hidden') {
+                        window.clearTimeout(pollTimer);
+                        poll();
+                    }
+                });
+
+                ensurePushSubscription().catch((error) => console.error('Failed to enable push notifications:', error));
                 poll();
             })();
         </script>

@@ -935,7 +935,7 @@
 
 @if ($canChat)
 <script>
-    // Community chat: fetch new messages every five seconds while the Chat tab is open
+    // Sync community chat less often and only while the page is visible.
     document.addEventListener('DOMContentLoaded', () => {
         const chat = document.querySelector('.community-chat');
         const pane = document.querySelector('#chat');
@@ -1577,22 +1577,49 @@
 
         input.addEventListener('input', resizeInput);
 
-        document.querySelector('#chat-tab').addEventListener('shown.bs.tab', () => {
-            // Keep the input visible below the cover image
-            chat.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-            setUnreadBadge(0);
-            loadMessages();
-        });
-        setInterval(() => {
+        let chatSyncTimer = null;
+        const syncChat = () => {
             if (document.visibilityState !== 'visible') {
                 return;
             }
             if (pane.classList.contains('active')) {
-                loadMessages();
+                void loadMessages();
             } else {
-                loadUnread();
+                void loadUnread();
             }
-        }, 5000);
+        };
+        const scheduleChatSync = () => {
+            window.clearTimeout(chatSyncTimer);
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            const interval = pane.classList.contains('active') ? 30000 : 120000;
+            chatSyncTimer = window.setTimeout(() => {
+                if (document.visibilityState === 'visible') {
+                    syncChat();
+                }
+                scheduleChatSync();
+            }, interval);
+        };
+
+        document.querySelector('#chat-tab').addEventListener('shown.bs.tab', () => {
+            // Keep the input visible below the cover image
+            chat.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            setUnreadBadge(0);
+            void loadMessages();
+            scheduleChatSync();
+        });
+        document.addEventListener('visibilitychange', () => {
+            window.clearTimeout(chatSyncTimer);
+            if (document.visibilityState === 'visible') {
+                syncChat();
+            }
+            scheduleChatSync();
+        });
+
+        syncChat();
+        scheduleChatSync();
 
     });
 </script>
