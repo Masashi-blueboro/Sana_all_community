@@ -55,6 +55,13 @@
             font-size: 87.5%;
         }
 
+        #global-search-modal .modal-dialog {
+            width: calc(100% - 1rem);
+            max-width: 500px;
+            margin-right: auto;
+            margin-left: auto;
+        }
+
         .site-watermark {
             position: fixed;
             inset: 64px 0 0;
