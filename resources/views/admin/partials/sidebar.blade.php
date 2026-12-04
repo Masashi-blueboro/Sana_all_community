@@ -1,5 +1,5 @@
 <style>
-    /* Mobile layout matches the Site Settings page: stacked sidebar with full-width links. */
+    /* Mobile layout: sidebar sits under the header in wrapped rows; sort bars fit the screen. */
     @media (max-width: 760px) {
         .admin-sidebar {
             position: static !important;
@@ -11,11 +11,26 @@
             border-block-end: 1px solid #d8e7e4 !important;
         }
         .admin-nav {
-            display: grid !important;
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
             overflow: visible !important;
         }
         .admin-nav-link {
-            width: 100%;
+            flex: 0 0 auto;
+            width: auto;
+            min-height: 34px;
+            padding: 0 10px;
+        }
+        .admin-sort {
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+        .admin-sort select {
+            flex: 1 1 150px;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
         }
     }
 </style>
