@@ -235,6 +235,9 @@
 
         $canCancelApplication =
             $myApplication && $myApplication->canBeCancelled() && (int) $myApplication->user_id === (int) auth()->id();
+
+        $canApply =
+            auth()->check() && !$isOwner && !$myApplication && $help->status === 'published' && !$isDeadlinePassed;
     @endphp
 
     <div class="container py-4" style="max-width: 1000px;">
