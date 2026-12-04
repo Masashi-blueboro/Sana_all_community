@@ -288,9 +288,11 @@
                             </span>
                         @endif
 
-                        <span class="help-detail-badge {{ $deadlineBadge['class'] }}">
-                            {{ __($deadlineBadge['label']) }}
-                        </span>
+                        @if ($help->application_deadline && $deadlineBadge)
+                            <span class="help-detail-badge {{ $deadlineBadge['class'] }}">
+                                {{ __($deadlineBadge['label']) }}
+                            </span>
+                        @endif
 
                         @if ($applicationBadge)
                             <span class="help-detail-badge {{ $applicationBadge['class'] }}">
