@@ -242,7 +242,8 @@
 
     <div class="container py-4" style="max-width: 1000px;">
         {{-- Back --}}
-        <a href="{{ route('helps.index') }}" class="text-decoration-none text-dark d-inline-block mb-3">
+        <a href="{{ route('helps.index') }}" class="text-decoration-none text-dark d-inline-block mb-3"
+            onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }">
             &larr; {{ __('Back to helps') }}
         </a>
 
