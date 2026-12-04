@@ -177,6 +177,8 @@
             margin: 0;
             color: var(--admin-ink);
             font-size: 13px;
+            border-collapse: separate;
+            border-spacing: 0;
         }
 
         .admin-table thead th {
@@ -204,11 +206,12 @@
             z-index: 2;
             min-width: 140px;
             box-shadow: 1px 0 0 #c9e8df, 4px 0 6px -4px rgba(0, 0, 0, .18);
+            background-clip: padding-box;
         }
 
         .admin-table thead th.admin-sticky-col {
-            z-index: 3;
-            background: var(--admin-teal);
+            z-index: 4;
+            background: var(--admin-teal) !important;
         }
 
         .admin-table tbody td.admin-sticky-col {

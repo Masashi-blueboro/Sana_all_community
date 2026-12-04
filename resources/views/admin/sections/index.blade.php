@@ -101,6 +101,8 @@
             width: max-content;
             max-width: none;
             margin: 0;
+            border-collapse: separate;
+            border-spacing: 0;
         }
 
         .admin-section-table thead th {
@@ -124,11 +126,12 @@
             z-index: 2;
             min-width: 140px;
             box-shadow: 1px 0 0 var(--admin-line), 4px 0 6px -4px rgba(0, 0, 0, .18);
+            background-clip: padding-box;
         }
 
         .admin-section-table thead th.admin-sticky-col {
-            z-index: 3;
-            background-color: var(--bs-primary, #0d6efd);
+            z-index: 4;
+            background-color: var(--bs-primary, #0d6efd) !important;
         }
 
         .admin-section-table tbody td.admin-sticky-col {
@@ -468,7 +471,7 @@
 
             <div class="admin-section-table-wrap">
                 @php
-                    $stickyKeys = ['name', 'title', 'recipient_name', 'sender.username', 'user.username'];
+                    $stickyKeys = ['name', 'localized_name', 'title', 'recipient_name', 'sender.username', 'user.username'];
                     $stickyIndex = collect(array_values($columns))->search(fn ($key) => in_array($key, $stickyKeys, true));
                 @endphp
                 <table class="table admin-section-table align-middle table-hover"

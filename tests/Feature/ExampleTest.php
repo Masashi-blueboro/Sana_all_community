@@ -82,7 +82,8 @@ class ExampleTest extends TestCase
             ->get(route('admin.users'))
             ->assertOk()
             ->assertViewIs('admin.admin')
-            ->assertSee('Make admin');
+            ->assertSee('Make admin')
+            ->assertSeeInOrder(['<th class="admin-sticky-col">', '<th>ID</th>'], false);
 
         foreach (User::ROLES as $role) {
             $this->get(route('admin.users'))
@@ -93,6 +94,7 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertViewIs('admin.sections.index')
             ->assertSee('Categories')
+            ->assertSee('data-sticky-col="1"', false)
             ->assertSee('aria-current="page"', false);
 
         foreach ([
