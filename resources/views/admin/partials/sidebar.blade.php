@@ -1,3 +1,24 @@
+<style>
+    /* Mobile layout matches the Site Settings page: stacked sidebar with full-width links. */
+    @media (max-width: 760px) {
+        .admin-sidebar {
+            position: static !important;
+            width: auto !important;
+            height: auto !important;
+            overflow: visible !important;
+            padding: 10px 12px !important;
+            border-inline-end: 0 !important;
+            border-block-end: 1px solid #d8e7e4 !important;
+        }
+        .admin-nav {
+            display: grid !important;
+            overflow: visible !important;
+        }
+        .admin-nav-link {
+            width: 100%;
+        }
+    }
+</style>
 <aside class="admin-sidebar">
     <p class="admin-sidebar-title">{{ __('Administration') }}</p>
     <nav class="admin-nav" aria-label="{{ __('Admin sections') }}">
