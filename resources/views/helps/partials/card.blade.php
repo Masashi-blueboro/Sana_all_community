@@ -298,7 +298,7 @@
 <article class="help-card">
     {{-- Image --}}
     <div class="help-card-image-wrapper">
-        <img src="{{ $helpImageUrl }}" alt="{{ __($help->title) }}" class="help-card-image"
+        <img src="{{ $helpImageUrl }}" alt="{{ $help->title }}" class="help-card-image"
             style="{{ $help->imageStyle() }}">
 
         {{-- Help作成者本人：編集・削除メニュー --}}
@@ -378,7 +378,7 @@
 
         {{-- タイトル --}}
         <h2 class="help-card-title">
-            {{ __($help->title) }}
+            {{ $help->title }}
         </h2>
 
         {{-- 会社名 --}}
@@ -389,9 +389,18 @@
         @endif
 
         {{-- 説明 --}}
-        <p class="help-card-description">
-            {{ __(\Illuminate\Support\Str::limit(strip_tags($help->description), 110)) }}
-        </p>
+        <div class="content-translation-block d-flex align-items-start gap-2">
+            <p class="help-card-description content-translation-source flex-grow-1" style="min-width: 0;">{{ \Illuminate\Support\Str::limit(strip_tags($help->description), 110) }}</p>
+            @auth
+                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                    data-translation-replace
+                    data-translation-url="{{ route('helps.translate', $help) }}"
+                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                </button>
+            @endauth
+        </div>
 
         {{-- Help情報 --}}
         <div class="small text-muted mb-3">

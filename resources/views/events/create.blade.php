@@ -217,10 +217,10 @@
                     <label for="description" class="event-form-label">{{ __('Description') }}</label>
                     <span class="event-form-required">{{ __('REQUIRED') }}</span>
                 </div>
-                <textarea name="description" id="description" rows="4" maxlength="500"
+                <textarea name="description" id="description" rows="6"
                           class="form-control @error('description') is-invalid @enderror"
                           placeholder="{{ __('What is this event? Who should join?') }}">{{ old('description') }}</textarea>
-                <small class="event-form-help">{{ __('Help people understand what to expect. Maximum 500 characters.') }}</small>
+                <small class="event-form-help">{{ __('Help people understand what to expect.') }}</small>
                 @error('description') <div class="text-danger small">{{ $message }}</div> @enderror
             </div>
         </div>

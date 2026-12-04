@@ -247,7 +247,7 @@
                     : asset('storage/' . $event->image))
                 : asset('images/onlylogo.jpg');
         @endphp
-        <img src="{{ $eventImageUrl }}" alt="{{ __($event->title) }}" class="event-card-image"
+        <img src="{{ $eventImageUrl }}" alt="{{ $event->title }}" class="event-card-image"
             style="{{ $event->imageStyle() }}">
 
         @if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
@@ -333,8 +333,19 @@
                 </span>
             @endif
         </div>
-        <h2 class="event-card-title">{{ __($event->title) }}</h2>
-        <p class="event-card-description">{{ __($event->description) }}</p>
+        <h2 class="event-card-title">{{ $event->title }}</h2>
+        <div class="content-translation-block d-flex align-items-start gap-2">
+            <p class="event-card-description content-translation-source flex-grow-1" style="min-width: 0;">{{ $event->description }}</p>
+            @auth
+                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                    data-translation-replace
+                    data-translation-url="{{ route('events.translate', $event) }}"
+                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                </button>
+            @endauth
+        </div>
         <div class="event-card-footer">
             <time datetime="{{ $event->start_at?->format('Y-m-d') ?? '' }}">
                 {{ __('Held on') }}

@@ -320,7 +320,23 @@
                 {{-- description --}}
                 <div class="event-card">
                     <h5>{{ __('Description') }}</h5>
-                    <p class="mb-0" style="white-space: pre-line;">{{ $event->description }}</p>
+                    <div class="content-translation-block">
+                        <div class="d-flex align-items-start gap-2">
+                            <p class="mb-0 flex-grow-1 content-translation-source" style="white-space: pre-line;">{{ $event->description }}</p>
+                            @auth
+                                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                                    data-translation-url="{{ route('events.translate', $event) }}"
+                                    data-translation-loading="{{ __('Searching...') }}"
+                                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                                </button>
+                            @endauth
+                        </div>
+                        @auth
+                            <div class="small text-secondary mt-2 content-translation-result" style="white-space: pre-line;" hidden></div>
+                        @endauth
+                    </div>
                 </div>
                 {{-- reviews (イベント終了後だけ) --}}
                 @if ($hasEnded)
