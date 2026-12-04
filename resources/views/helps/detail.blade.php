@@ -16,7 +16,8 @@
         .help-cover {
             position: relative;
             border-radius: 12px;
-            overflow: hidden; isolation: isolate;
+            overflow: hidden;
+            isolation: isolate;
             background: #e9ecef;
             aspect-ratio: 16 / 9;
             margin-bottom: 16px;
@@ -162,6 +163,11 @@
             background: #fee2e2;
             color: #991b1b;
         }
+
+        .help-detail-badge.status-canceled {
+            background: #e5e7eb;
+            color: #4b5563;
+        }
     </style>
 
     @php
@@ -184,25 +190,6 @@
             $myApplication = $help->applications->first();
         }
 
-        $applicationBadge = match ($myApplication?->status) {
-            'pending' => [
-                'label' => 'Pending approval',
-                'class' => 'status-info',
-            ],
-            'accepted' => [
-                'label' => 'Approved',
-                'class' => 'status-accepted',
-            ],
-            'rejected' => [
-                'label' => 'Rejected',
-                'class' => 'status-rejected',
-            ],
-            default => null,
-        };
-
-        $canApply =
-            auth()->check() && !$isOwner && !$myApplication && $help->status === 'published' && !$isDeadlinePassed;
-
         $eventDateLabel = null;
 
         if ($help->event_start_at) {
@@ -210,7 +197,8 @@
 
             if ($help->event_end_at) {
                 $eventDateLabel .= ' - ' . \App\Support\LocalizedValue::dateTime($help->event_end_at);
-        }}
+            }
+        }
 
         $rewardTypeLabel = match ($help->reward_type) {
             'hourly' => __('Hourly'),
@@ -224,6 +212,29 @@
         $rewardLabel = collect([$rewardTypeLabel, $help->reward_amount])
             ->filter(fn($value) => filled($value))
             ->implode(' / ');
+
+        $applicationBadge = match ($myApplication?->status) {
+            'pending' => [
+                'label' => 'Pending approval',
+                'class' => 'status-info',
+            ],
+            'accepted' => [
+                'label' => 'Approved',
+                'class' => 'status-accepted',
+            ],
+            'rejected' => [
+                'label' => 'Rejected',
+                'class' => 'status-rejected',
+            ],
+            'canceled' => [
+                'label' => 'Canceled',
+                'class' => 'status-canceled',
+            ],
+            default => null,
+        };
+
+        $canCancelApplication =
+            $myApplication && $myApplication->canBeCanceled() && (int) $myApplication->user_id === (int) auth()->id();
     @endphp
 
     <div class="container py-4" style="max-width: 1000px;">
@@ -277,9 +288,11 @@
                             </span>
                         @endif
 
-                        <span class="help-detail-badge {{ $deadlineBadge['class'] }}">
-                            {{ __($deadlineBadge['label']) }}
-                        </span>
+                        @if ($help->application_deadline && $deadlineBadge)
+                            <span class="help-detail-badge {{ $deadlineBadge['class'] }}">
+                                {{ __($deadlineBadge['label']) }}
+                            </span>
+                        @endif
 
                         @if ($applicationBadge)
                             <span class="help-detail-badge {{ $applicationBadge['class'] }}">
@@ -446,10 +459,6 @@
                                     {{ __('Cancel the help') }}
                                 </button>
                             </p>
-
-                            @include('helps.partials.cancel-help-modal', [
-                                'help' => $help,
-                            ])
                         @endif
 
                         @if ($errors->has('help'))
@@ -457,22 +466,30 @@
                                 {{ $errors->first('help') }}
                             </div>
                         @endif
-
                     @elseif ($isDeadlinePassed)
                         <div class="alert alert-secondary text-center small mb-0">
                             {{ __('Applications are closed.') }}
                         </div>
-                    @elseif ($myApplication?->status === 'pending')
-                        <div class="alert alert-info small mb-0">
-                            {{ __('Your application is pending approval.') }}
+                    @elseif ($myApplication && $myApplication->canBeCanceled() && (int) $myApplication->user_id === (int) auth()->id())
+                        <div class="alert alert-info small">
+                            @if ($myApplication->status === 'pending')
+                                {{ __('Your application is pending approval.') }}
+                            @else
+                                {{ __('Your application has been approved.') }}
+                            @endif
                         </div>
-                    @elseif ($myApplication?->status === 'accepted')
-                        <div class="alert alert-success small mb-0">
-                            {{ __('Your application has been approved.') }}
-                        </div>
+
+                        <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal"
+                            data-bs-target="#cancelApplicationModal-{{ $myApplication->id }}">
+                            {{ __('Cancel application') }}
+                        </button>
                     @elseif ($myApplication?->status === 'rejected')
                         <div class="alert alert-danger small mb-0">
                             {{ __('Your application was rejected.') }}
+                        </div>
+                    @elseif ($myApplication?->status === 'canceled')
+                        <div class="alert alert-secondary small mb-0">
+                            {{ __('Your application has been canceled.') }}
                         </div>
                     @elseif (!auth()->check())
                         <a href="{{ route('login') }}" class="btn btn-primary w-100">
@@ -554,7 +571,8 @@
                         <div>
                             <div class="fw-semibold">
                                 @if ($help->user)
-                                    <a href="{{ route('profile.show', $help->user->id) }}" class="text-decoration-none text-reset">
+                                    <a href="{{ route('profile.show', $help->user->id) }}"
+                                        class="text-decoration-none text-reset">
                                         {{ $help->user->username ?: __('Unknown user') }}
                                     </a>
                                 @else
@@ -571,7 +589,18 @@
             </div>
         </div>
     </div>
-    @include('helps.partials.cancel-help-modal', [
-        'help' => $help,
-    ])
+
+    @if ($isOwner && $help->status !== 'canceled')
+        @include('helps.partials.cancel-help-modal', [
+            'help' => $help,
+        ])
+    @endif
+
+    @if ($canCancelApplication)
+        @include('helps.applications.cancel-modal', [
+            'help' => $help,
+            'application' => $myApplication,
+        ])
+    @endif
+
 @endsection
