@@ -124,6 +124,7 @@ class UserNotification extends Model
             'participant_cancelled' => ['Participant cancelled', 'Participant cancelled'],
             'event_cancelled' => ['Event cancelled', 'Event cancelled'],
             'event_updated' => ['Event updated', 'Update'],
+            'event_created' => ['New community event', 'New community event'],
             'community_join_request' => ['Community join request', 'Community join request'],
             'community_join_approved' => ['Community join request approved', 'Community join approved'],
             'community_join_declined' => ['Community join request declined', 'Community join declined'],

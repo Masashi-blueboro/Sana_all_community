@@ -98,7 +98,46 @@
 
         .admin-section-table {
             min-width: 640px;
+            width: max-content;
+            max-width: none;
             margin: 0;
+        }
+
+        .admin-section-table thead th {
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .admin-section-table tbody td {
+            max-width: 320px;
+            padding: 11px 16px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .admin-section-table .admin-sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            min-width: 140px;
+            box-shadow: 1px 0 0 var(--admin-line), 4px 0 6px -4px rgba(0, 0, 0, .18);
+        }
+
+        .admin-section-table thead th.admin-sticky-col {
+            z-index: 3;
+            background-color: var(--bs-primary, #0d6efd);
+        }
+
+        .admin-section-table tbody td.admin-sticky-col {
+            background-color: #fff !important;
+            font-weight: 600;
+        }
+
+        .admin-section-table.table-hover tbody tr:hover td.admin-sticky-col {
+            background-color: #eaf4f4 !important;
         }
 
 
@@ -428,7 +467,12 @@
             @endif
 
             <div class="admin-section-table-wrap">
-                <table class="table admin-section-table align-middle table-hover">
+                @php
+                    $stickyKeys = ['name', 'title', 'recipient_name', 'sender.username'];
+                    $stickyIndex = collect(array_values($columns))->search(fn ($key) => in_array($key, $stickyKeys, true));
+                @endphp
+                <table class="table admin-section-table align-middle table-hover"
+                    @if ($stickyIndex !== false) data-sticky-col="{{ $stickyIndex + 1 }}" @endif>
                     <thead class="bg-primary text-white">
                         <tr>
                             @foreach ($columns as $label => $key)
@@ -681,4 +725,15 @@
             </div>
         </section>
     </div>
+
+    <script>
+        document.querySelectorAll('.admin-section-table[data-sticky-col]').forEach((table) => {
+            const index = table.dataset.stickyCol;
+            table.querySelectorAll(`tr > :nth-child(${index})`).forEach((cell) => {
+                if (cell.colSpan === 1) {
+                    cell.classList.add('admin-sticky-col');
+                }
+            });
+        });
+    </script>
 @endsection

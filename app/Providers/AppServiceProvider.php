@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\TrackUserPresence;
 use App\Models\Comment;
 use App\Models\Category;
 use App\Models\Community;
@@ -22,6 +23,7 @@ use App\Services\LocalizedPolicyService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -252,6 +254,19 @@ class AppServiceProvider extends ServiceProvider
                 ->pluck('user_id')
                 ->map(fn ($userId): int => (int) $userId)
                 ->all();
+            // セッションがDB以外(file等)でも判定できるよう、キャッシュ上のアクセス記録も併用する
+            $presenceCandidateIds = $messageRecipients->pluck('id')
+                ->merge(collect($chats)->map(fn ($chat) => $chat['participant']->id ?? null))
+                ->filter()
+                ->unique()
+                ->values();
+            $presenceKeys = $presenceCandidateIds->mapWithKeys(fn ($id): array => [TrackUserPresence::cacheKey((int) $id) => (int) $id]);
+            $cachedOnlineIds = collect(Cache::many($presenceKeys->keys()->all()))
+                ->filter()
+                ->keys()
+                ->map(fn ($key): int => $presenceKeys[$key])
+                ->all();
+            $onlineUserIds = array_values(array_unique(array_merge($onlineUserIds, $cachedOnlineIds)));
             $followedMessageRecipients = $messageRecipients->whereIn('id', $followedRecipientIds)->values();
             $otherMessageRecipients = $messageRecipients->whereNotIn('id', $followedRecipientIds)->values();
 
