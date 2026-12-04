@@ -17,7 +17,8 @@
         .event-cover {
             position: relative;
             border-radius: 12px;
-            overflow: hidden; isolation: isolate;
+            overflow: hidden;
+            isolation: isolate;
             background: #e9ecef;
             aspect-ratio: 16 / 9;
             margin-bottom: 16px;
@@ -222,8 +223,10 @@
                 class="text-decoration-none text-dark d-inline-block mb-3">&larr; {{ __('Back to') }}
                 {{ $event->community->name }}</a>
         @else
-            <a href="{{ route('events.index') }}" class="text-decoration-none text-dark d-inline-block mb-3">&larr;
-                {{ __('Back to events') }}</a>
+            <a href="{{ route('events.index') }}" class="text-decoration-none text-dark d-inline-block mb-3"
+                onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }">
+                &larr; {{ __('Back to events') }}
+            </a>
         @endif
         @if (session('error'))
             <div class="alert alert-danger">{{ __(session('error')) }}</div>
@@ -503,8 +506,9 @@
                                                     {{ __('Are you sure you want to delete this comment?') }}
                                                 </p>
                                                 <div class="mb-2">
-                                                    <div class="event-info-label">{{ __('User name')}}</div>
-                                                    <div class="event-info-value">{{ $comment->user?->username ?: __('Unknown') }}
+                                                    <div class="event-info-label">{{ __('User name') }}</div>
+                                                    <div class="event-info-value">
+                                                        {{ $comment->user?->username ?: __('Unknown') }}
                                                     </div>
                                                 </div>
                                                 <div>
@@ -714,7 +718,8 @@
                         </div>
                         <div class="modal-body">
                             <div class="d-flex align-items-center gap-2 mb-3">
-                                <div class="event-avatar">{{ strtoupper(substr($event->owner?->username ?: '?', 0, 1)) }}</div>
+                                <div class="event-avatar">{{ strtoupper(substr($event->owner?->username ?: '?', 0, 1)) }}
+                                </div>
                                 <div>
                                     <div>{{ $event->owner?->username ?: __('Unknown') }}</div>
                                     <div class="event-help">{{ __('host of :event', ['event' => $event->title]) }}</div>
