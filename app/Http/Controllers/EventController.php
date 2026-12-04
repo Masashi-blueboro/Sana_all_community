@@ -344,10 +344,34 @@ class EventController extends Controller
         $event->categories()->attach($categoryId);
 
         if ($community) {
+            $this->notifyCommunityMembersOfNewEvent($event, $community);
+
             return redirect()->route('community.show', $community->id);
         }
 
         return redirect()->route('events.show', $event);
+    }
+
+    private function notifyCommunityMembersOfNewEvent(Event $event, Community $community): void
+    {
+        $senderName = Auth::user()->username ?: 'Unknown user';
+
+        $community->memberships()
+            ->where('status', 'approved')
+            ->pluck('user_id')
+            ->push($community->owner_id)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->reject(fn (int $id) => $id === (int) $event->owner_id)
+            ->each(fn (int $userId) => UserNotification::create([
+                'user_id' => $userId,
+                'sender_name' => $senderName,
+                'type' => 'event_created',
+                'title' => 'New community event',
+                'message' => "A new event '{$event->title}' was created in {$community->name}.",
+                'related_type' => Event::class,
+                'related_id' => $event->id,
+            ]));
     }
 
     public function edit(Event $event)

@@ -146,6 +146,7 @@ class NotificationController extends Controller
         if (in_array($notification->type, [
             'event_comment',
             'event_updated',
+            'event_created',
             'event_join_approved',
             'event_join_rejected',
         ], true) && $notification->related_id !== null) {

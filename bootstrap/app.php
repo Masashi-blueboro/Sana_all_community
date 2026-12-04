@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackPageViews;
+use App\Http\Middleware\TrackUserPresence;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->trustProxies(at: '*');
         }
 
-        $middleware->web(append: [SetLocale::class, TrackPageViews::class]);
+        $middleware->web(append: [SetLocale::class, TrackPageViews::class, TrackUserPresence::class]);
         $middleware->alias([
             'admin' => AdminMiddleware::class,
         ]);

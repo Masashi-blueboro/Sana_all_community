@@ -28,6 +28,9 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Unfaked outbound HTTP (e.g. UI translation lookups) fails immediately instead of waiting on the network -->
+        <env name="HTTP_PROXY" value="http://127.0.0.1:9"/>
+        <env name="HTTPS_PROXY" value="http://127.0.0.1:9"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

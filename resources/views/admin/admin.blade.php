@@ -180,7 +180,7 @@
         }
 
         .admin-table thead th {
-            padding: 12px 13px;
+            padding: 12px 16px;
             /* border-bottom: 1px solid #24aaa9;
             color: #103f40; */
             background: var(--admin-teal);
@@ -191,11 +191,32 @@
         }
 
         .admin-table tbody td {
-            padding: 10px 13px;
+            padding: 10px 16px;
             border-color: #c9e8df;
             vertical-align: middle;
             white-space: nowrap;
             background-color: transparent !important;
+        }
+
+        .admin-table .admin-sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            min-width: 140px;
+            box-shadow: 1px 0 0 #c9e8df, 4px 0 6px -4px rgba(0, 0, 0, .18);
+        }
+
+        .admin-table thead th.admin-sticky-col {
+            z-index: 3;
+            background: var(--admin-teal);
+        }
+
+        .admin-table tbody td.admin-sticky-col {
+            background-color: #fff !important;
+        }
+
+        .admin-table.table-hover tbody tr:hover td.admin-sticky-col {
+            background-color: #eaf6f6 !important;
         }
 
         .admin-avatar {
@@ -423,7 +444,7 @@
                         <tr>
                             <th>ID</th>
                             <th aria-label="{{ __('Avatar') }}"></th>
-                            <th>{{ __('Name') }}</th>
+                            <th class="admin-sticky-col">{{ __('Name') }}</th>
                             <th>{{ __('Email Address') }}</th>
                             <th>{{ __('Registered') }}</th>
                             <th>{{ __('Language') }}</th>
@@ -453,7 +474,7 @@
                                             @endif
                                     </span>
                                 </td>
-                                <td class="fw-semibold">
+                                <td class="fw-semibold admin-sticky-col">
                                     @if (Route::has('profile.show'))
                                         <a href="{{ route('profile.show', $user->id) }}"
                                             class="text-decoration-none text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</a>
@@ -464,7 +485,6 @@
                                 <td>{{ $user->email }}</td>
                                 <td>{{ \App\Support\LocalizedValue::dateTime($user->created_at, 'date') }}</td>
                                 <td>{{ $user->preferred_language_label }}</td>
-                                </td>
                                 <td>
                                     <span class="admin-badge {{ $user->trashed() ? 'inactive' : 'active' }}">
                                         {{ $user->trashed() ? __('Inactive') : __('Active') }}

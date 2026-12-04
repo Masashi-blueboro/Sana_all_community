@@ -137,6 +137,7 @@ final class LocalizedValue
             'community_message' => 'Community message',
             'community_approval' => 'Community approval',
             'event_cancelled' => 'Event cancelled',
+            'event_created' => 'New community event',
             default => null,
         };
 

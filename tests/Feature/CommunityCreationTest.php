@@ -258,6 +258,37 @@ class CommunityCreationTest extends TestCase
             ->assertSee('class="event-card"', false);
     }
 
+    public function test_community_event_notifies_approved_members_in_community_notifications(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $pending = User::factory()->create();
+        $community = $owner->communitiesOwned()->create([
+            'name' => 'Notify Community',
+            'description' => 'Members get notified.',
+        ]);
+        foreach ([[$member, 'approved'], [$pending, 'pending']] as [$user, $status]) {
+            \App\Models\CommunityMember::create([
+                'community_id' => $community->id,
+                'user_id' => $user->id,
+                'role' => 'member',
+                'status' => $status,
+                'joined_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($owner)
+            ->post(route('community.events.store', $community->id), $this->eventFormData(['title' => 'Members Meetup']))
+            ->assertRedirect(route('community.show', $community->id));
+
+        $event = Event::where('title', 'Members Meetup')->firstOrFail();
+        $this->assertDatabaseHas('notifications', ['user_id' => $member->id, 'type' => 'event_created', 'related_id' => $event->id]);
+        $this->assertDatabaseMissing('notifications', ['user_id' => $pending->id, 'type' => 'event_created']);
+        $this->assertDatabaseMissing('notifications', ['user_id' => $owner->id, 'type' => 'event_created']);
+        $this->assertSame(1, \App\Models\UserNotification::where('user_id', $member->id)->communityHeaderFilter()->count());
+        $this->assertSame(0, \App\Models\UserNotification::where('user_id', $member->id)->notCommunityHeaderFilter()->count());
+    }
+
     public function test_creating_shows_no_success_message(): void
     {
         $owner = User::factory()->create();
