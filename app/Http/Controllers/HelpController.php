@@ -83,9 +83,9 @@ class HelpController extends Controller
 
                 // キャンセル済みHelpはオーナー本人だけに表示
                 if (Auth::check()) {
-                    $visibilityQuery->orWhere(function ($canceledQuery) {
-                        $canceledQuery
-                            ->where('status', 'canceled')
+                    $visibilityQuery->orWhere(function ($cancelledQuery) {
+                        $cancelledQuery
+                            ->where('status', 'cancelled')
                             ->where('user_id', Auth::id())
                             ->whereDate('event_start_at', '>=', today());
                     });
@@ -490,10 +490,10 @@ class HelpController extends Controller
         abort(403);
     }
 
-    if ($help->status === 'canceled') {
+    if ($help->status === 'cancelled') {
         return back()->with(
             'error',
-            __('This Help has already been canceled.')
+            __('This Help has already been cancelled.')
         );
     }
 
@@ -522,11 +522,11 @@ class HelpController extends Controller
                 ->pluck('user_id')
                 ->unique();
 
-            $help->status = 'canceled';
+            $help->status = 'cancelled';
             $help->cancel_reason = $validated['cancel_reason'];
             $help->saveOrFail();
 
-            Log::info('Help saved as canceled', [
+            Log::info('Help saved as cancelled', [
                 'help_id' => $help->id,
                 'status_after_save' => $help->fresh()->status,
                 'applicant_ids' => $applicantIds->values()->all(),
@@ -536,10 +536,10 @@ class HelpController extends Controller
                 UserNotification::create([
                     'user_id' => $userId,
                     'sender_name' => $owner->username ?: $owner->name,
-                    'type' => 'help_canceled',
-                    'title' => __('Help canceled'),
+                    'type' => 'help_cancelled',
+                    'title' => __('Help cancelled'),
                     'message' => __(
-                        "The Help ':title' has been canceled.\nReason: :reason",
+                        "The Help ':title' has been cancelled.\nReason: :reason",
                         [
                             'title' => $help->title,
                             'reason' => $help->cancel_reason,
@@ -570,7 +570,7 @@ class HelpController extends Controller
         ->route('helps.index')
         ->with(
             'success',
-            __('The Help has been canceled.')
+            __('The Help has been cancelled.')
         );
 }
 }

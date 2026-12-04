@@ -211,7 +211,7 @@
         text-decoration: none;
     }
 
-    .help-status.status-canceled {
+    .help-status.status-cancelled {
         background: #e5e7eb;
         color: #4b5563;
     }
@@ -239,10 +239,10 @@
     $categoryLabel = $category?->getAttribute('name');
 
     $deadlineBadge =
-        $help->status === 'canceled'
+        $help->status === 'cancelled'
             ? [
-                'label' => 'Canceled',
-                'class' => 'status-canceled',
+                'label' => 'Cancelled',
+                'class' => 'status-cancelled',
             ]
             : $help->application_deadline_badge;
 

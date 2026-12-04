@@ -1,12 +1,12 @@
 {{--
     イベントの掲載（カード）。コミュニティのページとプロフィールで同じものを出す
     - コミュニティのイベントなら、カードの上にどのコミュニティのイベントかを出す（showCommunity が true のとき）
-    - 中止したイベントは「canceled」、終わったイベントは「Ended」の印を画像の左上に重ねる
+    - 中止したイベントは「cancelled」、終わったイベントは「Ended」の印を画像の左上に重ねる
 --}}
 @php
     $showCommunity = $showCommunity ?? true;
     $postStatus = match (true) {
-        $event->status === 'canceled' => 'canceled',
+        $event->status === 'cancelled' => 'cancelled',
         $event->status === 'published' && $event->start_at?->isPast() => 'ended',
         default => null,
     };
@@ -58,7 +58,7 @@
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
         }
 
-        .event-post-status--canceled {
+        .event-post-status--cancelled {
             background: #f8d7da;
             color: #842029;
         }
@@ -76,8 +76,8 @@
         </div>
     @endif
     <div class="event-post-card">
-        @if ($postStatus === 'canceled')
-            <span class="badge rounded-pill event-post-status event-post-status--canceled">Canceled</span>
+        @if ($postStatus === 'cancelled')
+            <span class="badge rounded-pill event-post-status event-post-status--cancelled">Cancelled</span>
         @elseif ($postStatus === 'ended')
             <span class="badge rounded-pill event-post-status">Ended</span>
         @endif

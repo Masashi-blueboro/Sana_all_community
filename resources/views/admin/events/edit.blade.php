@@ -102,7 +102,7 @@
                         <div class="col-md-6 mb-3">
                             <label for="status" class="form-label">{{ __('Status') }}</label>
                             <select id="status" name="status" class="form-select @error('status') is-invalid @enderror" required>
-                                @foreach (['draft' => 'Draft', 'published' => 'Published', 'canceled' => 'Canceled'] as $value => $label)
+                                @foreach (['draft' => 'Draft', 'published' => 'Published', 'cancelled' => 'Cancelled'] as $value => $label)
                                     <option value="{{ $value }}" @selected(old('status', $event->status) === $value)>{{ __($label) }}</option>
                                 @endforeach
                             </select>

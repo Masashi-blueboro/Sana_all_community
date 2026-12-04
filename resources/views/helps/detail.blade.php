@@ -439,7 +439,7 @@
                             $isOwner = (int) auth()->id() === (int) $help->user_id;
                         @endphp
 
-                        @if ($isOwner && $help->status !== 'canceled')
+                        @if ($isOwner && $help->status !== 'cancelled')
                             <p>
                                 <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal"
                                     data-bs-target="#cancelHelpModal-{{ $help->id }}">

@@ -37,7 +37,7 @@ class EventController extends Controller
                         ->where(function ($statusQuery) {
                             $statusQuery
                                 ->whereNull('status')
-                                ->orWhere('status', '!=', 'canceled');
+                                ->orWhere('status', '!=', 'cancelled');
                         })
                         ->where('end_at', '>=', now());
                 });
@@ -45,7 +45,7 @@ class EventController extends Controller
                 if (Auth::check()) {
                     $visibilityQuery->orWhere(function ($ownerQuery) {
                         $ownerQuery
-                            ->where('status', 'canceled')
+                            ->where('status', 'cancelled')
                             ->where('owner_id', Auth::id())
                             ->where('end_at', '>=', now());
                     });
@@ -454,8 +454,8 @@ class EventController extends Controller
     public function requestJoin(Event $event)
     {
         $this->abortUnlessVisible($event);
-        if ($event->status === 'canceled') {
-            return back()->with('error', 'This event has been canceled.');
+        if ($event->status === 'cancelled') {
+            return back()->with('error', 'This event has been cancelled.');
         }
         $alreadyRequested = EventParticipant::where('event_id', $event->id)
             ->where('user_id', Auth::id())
@@ -533,9 +533,9 @@ class EventController extends Controller
 
             UserNotification::create([
                 'user_id' => $event->owner_id,
-                'type' => 'participant_canceled',
-                'title' => 'Participant canceled',
-                'message' => "{$userName} canceled their participation in '{$event->title}'.",
+                'type' => 'participant_cancelled',
+                'title' => 'Participant cancelled',
+                'message' => "{$userName} cancelled their participation in '{$event->title}'.",
                 'related_type' => Event::class,
                 'related_id' => $event->id,
             ]);
@@ -630,8 +630,8 @@ class EventController extends Controller
             abort(403);
         }
 
-        if ($event->status === 'canceled') {
-            return back()->with('error', 'This event has already been canceled.');
+        if ($event->status === 'cancelled') {
+            return back()->with('error', 'This event has already been cancelled.');
         }
 
         $request->validate([
@@ -639,7 +639,7 @@ class EventController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $event): void {
-            $event->status = 'canceled';
+            $event->status = 'cancelled';
             $event->cancel_reason = $request->cancel_reason;
             $event->save();
 
@@ -653,9 +653,9 @@ class EventController extends Controller
                 ->each(fn($userId) => UserNotification::create([
                     'user_id' => $userId,
                     'sender_name' => $owner->username ?: 'Unknown user',
-                    'type' => 'event_canceled',
-                    'title' => 'Event canceled',
-                    'message' => "The event '{$event->title}' has been canceled.\nReason: {$event->cancel_reason}",
+                    'type' => 'event_cancelled',
+                    'title' => 'Event cancelled',
+                    'message' => "The event '{$event->title}' has been cancelled.\nReason: {$event->cancel_reason}",
                     'related_type' => Event::class,
                     'related_id' => $event->id,
                 ]));
@@ -673,8 +673,8 @@ class EventController extends Controller
         }
 
         // 中止されたイベントは止める
-        if ($event->status === 'canceled') {
-            return back()->with('error', 'This event has been canceled.');
+        if ($event->status === 'cancelled') {
+            return back()->with('error', 'This event has been cancelled.');
         }
 
         // 参加確定した人だけ
@@ -716,8 +716,8 @@ class EventController extends Controller
             return back()->with('error', 'You can review the host after the event ends.');
         }
 
-        if ($event->status === 'canceled') {
-            return back()->with('error', 'This event has been canceled.');
+        if ($event->status === 'cancelled') {
+            return back()->with('error', 'This event has been cancelled.');
         }
 
         // 主催者は自分をレビューできない
@@ -856,7 +856,7 @@ class EventController extends Controller
             && (int) $event->owner_id === (int) Auth::id();
 
         // キャンセル済みイベントはオーナー以外には存在しない扱い
-        if ($event->status === 'canceled') {
+        if ($event->status === 'cancelled') {
             abort_unless($isOwner, 404);
 
             return;
@@ -874,10 +874,10 @@ class EventController extends Controller
     {
         $this->abortUnlessVisible($event);
 
-        if ($event->status === 'canceled') {
+        if ($event->status === 'cancelled') {
             return back()->with(
                 'error',
-                'This event has been canceled.'
+                'This event has been cancelled.'
             );
         }
 
@@ -919,13 +919,13 @@ class EventController extends Controller
                 $visibilityQuery->where(function ($statusQuery) {
                     $statusQuery
                         ->whereNull('status')
-                        ->orWhere('status', '!=', 'canceled');
+                        ->orWhere('status', '!=', 'cancelled');
                 });
 
                 // キャンセル済みはオーナー本人だけ
                 $visibilityQuery->orWhere(function ($ownerQuery) {
                     $ownerQuery
-                        ->where('status', 'canceled')
+                        ->where('status', 'cancelled')
                         ->where('owner_id', Auth::id());
                 });
             })

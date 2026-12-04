@@ -30,7 +30,7 @@ class EventListVisibilityTest extends TestCase
         $this->event($host, 'Open Picnic');
         $this->event($host, 'Draft Picnic', ['status' => 'draft']);
         $this->event($host, 'Private Picnic', ['visibility' => 'private']);
-        $this->event($host, 'Cancelled Picnic', ['status' => 'canceled']);
+        $this->event($host, 'Cancelled Picnic', ['status' => 'cancelled']);
     }
 
     public function test_others_only_see_published_public_events(): void
