@@ -357,23 +357,22 @@
             }
 
             .admin-table-wrap {
-                overflow-x: visible;
+                overflow-x: auto;
             }
 
             .admin-table {
-                min-width: 0;
+                min-width: 900px;
                 font-size: 12px;
             }
 
             .admin-table thead th {
-                padding: 8px 4px;
+                padding: 8px 12px;
                 font-size: 10px;
             }
 
             .admin-table tbody td {
-                padding: 8px 4px;
-                white-space: normal;
-                overflow-wrap: anywhere;
+                padding: 8px 12px;
+                white-space: nowrap;
             }
 
             .admin-table tbody td:nth-child(n + 4):nth-child(-n + 6) {

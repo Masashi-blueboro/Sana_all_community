@@ -468,7 +468,7 @@
 
             <div class="admin-section-table-wrap">
                 @php
-                    $stickyKeys = ['name', 'title', 'recipient_name', 'sender.username'];
+                    $stickyKeys = ['name', 'title', 'recipient_name', 'sender.username', 'user.username'];
                     $stickyIndex = collect(array_values($columns))->search(fn ($key) => in_array($key, $stickyKeys, true));
                 @endphp
                 <table class="table admin-section-table align-middle table-hover"
