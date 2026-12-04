@@ -183,18 +183,18 @@ class HelpApplicationController extends Controller
             403
         );
 
-        if (! $application->canBeCanceled()) {
+        if (! $application->canBeCancelled()) {
             return back()->withErrors([
-                'application' => 'This application cannot be canceled.',
+                'application' => 'This application cannot be cancelled.',
             ]);
         }
 
         $application->update([
-            'status' => HelpApplication::STATUS_CANCELED,
+            'status' => HelpApplication::STATUS_CANCELLED,
         ]);
 
         return redirect()
             ->route('helps.show', $help)
-            ->with('success', 'Your application has been canceled.');
+            ->with('success', 'Your application has been cancelled.');
     }
 }

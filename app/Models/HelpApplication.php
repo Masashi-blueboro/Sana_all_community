@@ -13,7 +13,7 @@ class HelpApplication extends Model
     public const STATUS_PENDING = 'pending';
     public const STATUS_ACCEPTED = 'accepted';
     public const STATUS_REJECTED = 'rejected';
-    public const STATUS_CANCELED = 'canceled';
+    public const STATUS_CANCELLED = 'cancelled';
 
     /**
      * ユーザーが取消可能なステータス
@@ -38,7 +38,7 @@ class HelpApplication extends Model
     /**
      * 申込を取消可能か判定
      */
-    public function canBeCanceled(): bool
+    public function canBeCancelled(): bool
     {
         return in_array(
             $this->status,

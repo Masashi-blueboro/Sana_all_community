@@ -164,7 +164,7 @@
             color: #991b1b;
         }
 
-        .help-detail-badge.status-canceled {
+        .help-detail-badge.status-cancelled {
             background: #e5e7eb;
             color: #4b5563;
         }
@@ -226,15 +226,15 @@
                 'label' => 'Rejected',
                 'class' => 'status-rejected',
             ],
-            'canceled' => [
-                'label' => 'Canceled',
-                'class' => 'status-canceled',
+            'cancelled' => [
+                'label' => 'Cancelled',
+                'class' => 'status-cancelled',
             ],
             default => null,
         };
 
         $canCancelApplication =
-            $myApplication && $myApplication->canBeCanceled() && (int) $myApplication->user_id === (int) auth()->id();
+            $myApplication && $myApplication->canBeCancelled() && (int) $myApplication->user_id === (int) auth()->id();
     @endphp
 
     <div class="container py-4" style="max-width: 1000px;">
@@ -452,7 +452,7 @@
                             $isOwner = (int) auth()->id() === (int) $help->user_id;
                         @endphp
 
-                        @if ($isOwner && $help->status !== 'canceled')
+                        @if ($isOwner && $help->status !== 'cancelled')
                             <p>
                                 <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal"
                                     data-bs-target="#cancelHelpModal-{{ $help->id }}">
@@ -470,7 +470,7 @@
                         <div class="alert alert-secondary text-center small mb-0">
                             {{ __('Applications are closed.') }}
                         </div>
-                    @elseif ($myApplication && $myApplication->canBeCanceled() && (int) $myApplication->user_id === (int) auth()->id())
+                    @elseif ($myApplication && $myApplication->canBeCancelled() && (int) $myApplication->user_id === (int) auth()->id())
                         <div class="alert alert-info small">
                             @if ($myApplication->status === 'pending')
                                 {{ __('Your application is pending approval.') }}
@@ -487,9 +487,9 @@
                         <div class="alert alert-danger small mb-0">
                             {{ __('Your application was rejected.') }}
                         </div>
-                    @elseif ($myApplication?->status === 'canceled')
+                    @elseif ($myApplication?->status === 'cancelled')
                         <div class="alert alert-secondary small mb-0">
-                            {{ __('Your application has been canceled.') }}
+                            {{ __('Your application has been cancelled.') }}
                         </div>
                     @elseif (!auth()->check())
                         <a href="{{ route('login') }}" class="btn btn-primary w-100">
@@ -590,7 +590,7 @@
         </div>
     </div>
 
-    @if ($isOwner && $help->status !== 'canceled')
+    @if ($isOwner && $help->status !== 'cancelled')
         @include('helps.partials.cancel-help-modal', [
             'help' => $help,
         ])

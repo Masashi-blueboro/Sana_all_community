@@ -64,7 +64,7 @@
 
                     <textarea name="cancel_reason" id="{{ $reasonId }}" rows="3" maxlength="500" required
                         class="form-control @error('cancel_reason') is-invalid @enderror"
-                        placeholder="{{ __('Please tell the participants why the event is canceled.') }}">{{ old('cancel_reason') }}</textarea>
+                        placeholder="{{ __('Please tell the participants why the event is cancelled.') }}">{{ old('cancel_reason') }}</textarea>
 
                     @error('cancel_reason')
                         <div class="text-danger small">

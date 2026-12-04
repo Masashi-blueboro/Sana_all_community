@@ -219,7 +219,7 @@
         color: #991b1b;
     }
 
-    .event-status.status-canceled {
+    .event-status.status-cancelled {
         background: #e5e7eb;
         color: #4b5563;
     }
@@ -315,10 +315,10 @@
                 };
 
                 $joinTillBadge =
-                    $event->status === 'canceled'
+                    $event->status === 'cancelled'
                         ? [
-                            'label' => 'Canceled',
-                            'class' => 'status-canceled',
+                            'label' => 'Cancelled',
+                            'class' => 'status-cancelled',
                         ]
                         : $event->join_till_badge;
             @endphp
