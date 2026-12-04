@@ -441,9 +441,9 @@
                 <table class="table admin-table table-hover">
                     <thead>
                         <tr>
+                            <th class="admin-sticky-col">{{ __('Name') }}</th>
                             <th>ID</th>
                             <th aria-label="{{ __('Avatar') }}"></th>
-                            <th class="admin-sticky-col">{{ __('Name') }}</th>
                             <th>{{ __('Email Address') }}</th>
                             <th>{{ __('Registered') }}</th>
                             <th>{{ __('Language') }}</th>
@@ -458,6 +458,14 @@
                                 $profileUrl = Route::has('profile.show') ? route('profile.show', $user->id) : null;
                             @endphp
                             <tr @if ($profileUrl) style="cursor: pointer;" onclick="if (event.target.closest('a, button, form, input, select')) return; window.location.href = '{{ $profileUrl }}';" @endif>
+                                <td class="fw-semibold admin-sticky-col">
+                                    @if (Route::has('profile.show'))
+                                        <a href="{{ route('profile.show', $user->id) }}"
+                                            class="text-decoration-none text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</a>
+                                    @else
+                                        <span class="text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</span>
+                                    @endif
+                                </td>
                                 <td>{{ $user->id }}</td>
                                 <td>
                                     <span class="admin-avatar">
@@ -472,14 +480,6 @@
                                                 {{ strtoupper(substr($user->username ?: '?', 0, 1)) }}
                                             @endif
                                     </span>
-                                </td>
-                                <td class="fw-semibold admin-sticky-col">
-                                    @if (Route::has('profile.show'))
-                                        <a href="{{ route('profile.show', $user->id) }}"
-                                            class="text-decoration-none text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</a>
-                                    @else
-                                        <span class="text-dark fw-bold">{{ $user->username ?: __('Unknown user') }}</span>
-                                    @endif
                                 </td>
                                 <td>{{ $user->email }}</td>
                                 <td>{{ \App\Support\LocalizedValue::dateTime($user->created_at, 'date') }}</td>
