@@ -65,7 +65,7 @@
             </p>
 
             <h1 class="fw-normal mb-1">
-                {{ __($help->title) }}
+                {{ $help->title }}
             </h1>
 
             <p class="text-muted mb-0">

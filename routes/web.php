@@ -146,6 +146,8 @@ Route::group(['middleware' => 'auth'], function () {
     Route::delete('/community/{id}/chat/{message}', [CommunityChatController::class, 'destroy'])->name('community.chat.destroy');
     Route::post('/community/{id}/chat/{message}/translate', [MessageTranslationController::class, 'community'])->name('community.chat.translate');
     Route::post('/comments/{comment}/translate', [ContentTranslationController::class, 'comment'])->name('comments.translate');
+    Route::post('/events/{event}/translate', [ContentTranslationController::class, 'event'])->whereNumber('event')->name('events.translate');
+    Route::post('/helps/{help}/translate', [ContentTranslationController::class, 'help'])->whereNumber('help')->name('helps.translate');
     Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])->name('reviews.translate');
     Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])->name('host-reviews.translate');
 
