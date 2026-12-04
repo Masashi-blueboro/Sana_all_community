@@ -208,7 +208,7 @@
         </form>
 
         <div class="admin-table-wrap">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-themed-table">
                 <thead class="table-success">
                     <tr>
                         <th>{{ __('Word key') }}</th>

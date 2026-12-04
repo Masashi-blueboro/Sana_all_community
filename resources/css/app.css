@@ -56,3 +56,8 @@ body {
 .btn-custom-outline:active {
     color: #ffffff !important;
 }
+
+ .admin-themed-table thead th {
+     background-color: #35c6c5 !important;
+     color: #173d3d !important;
+ }

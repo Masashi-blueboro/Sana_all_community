@@ -291,7 +291,7 @@
             <div class="alert alert-success py-2" role="status">{{ session('status') }}</div>
         @endif
 
-        <table class="table table-hover align-middle bg-white border">
+        <table class="table table-hover align-middle bg-white border admin-themed-table">
             <thead class="table-success">
                 <tr>
                     <th>ID</th>

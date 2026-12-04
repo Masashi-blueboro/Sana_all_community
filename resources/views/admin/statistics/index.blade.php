@@ -211,7 +211,7 @@
                 <section class="stats-panel" id="top-categories">
                     <div class="stats-panel-header">{{ __('All-time most viewed categories') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('Category') }}</th><th>{{ __('Views') }}</th><th>{{ __('Users') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($topCategories as $category)
@@ -241,7 +241,7 @@
                 <section class="stats-panel" id="top-pages">
                     <div class="stats-panel-header">{{ __('Most viewed pages') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('URL') }}</th><th>{{ __('Views') }}</th><th>{{ __('Last viewed') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($topPages as $page)
@@ -273,7 +273,7 @@
                 <section class="stats-panel" id="active-users">
                     <div class="stats-panel-header">{{ __('Most active users') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('User') }}</th><th>{{ __('Page views') }}</th><th>{{ __('Category views') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($activeUsers as $activeUser)
@@ -303,7 +303,7 @@
                 <section class="stats-panel" id="recent-page-views">
                     <div class="stats-panel-header">{{ __('Recent page views') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('URL') }}</th><th>{{ __('Visitor') }}</th><th>{{ __('IP address') }}</th><th>{{ __('Date') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($recentPageViews as $pageView)

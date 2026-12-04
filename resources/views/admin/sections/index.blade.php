@@ -131,7 +131,7 @@
 
         .admin-section-table thead th.admin-sticky-col {
             z-index: 4;
-            background-color: var(--bs-primary, #0d6efd) !important;
+            background-color: #35c6c5 !important;
         }
 
         .admin-section-table tbody td.admin-sticky-col {
@@ -474,7 +474,7 @@
                     $stickyKeys = ['name', 'localized_name', 'title', 'recipient_name', 'sender.username', 'user.username'];
                     $stickyIndex = collect(array_values($columns))->search(fn ($key) => in_array($key, $stickyKeys, true));
                 @endphp
-                <table class="table admin-section-table align-middle table-hover"
+                <table class="table admin-section-table align-middle table-hover admin-themed-table"
                     @if ($stickyIndex !== false) data-sticky-col="{{ $stickyIndex + 1 }}" @endif>
                     <thead class="bg-primary text-white">
                         <tr>

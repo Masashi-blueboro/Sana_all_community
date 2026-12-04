@@ -445,7 +445,7 @@
             </form>
 
             <div class="admin-table-wrap">
-                <table class="table admin-table table-hover">
+                <table class="table admin-table table-hover admin-themed-table">
                     <thead>
                         <tr>
                             <th class="admin-sticky-col">{{ __('Name') }}</th>
