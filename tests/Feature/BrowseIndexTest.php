@@ -53,14 +53,15 @@ class BrowseIndexTest extends TestCase
         ], $attributes));
     }
 
-    public function test_home_page_links_to_view_all_content(): void
+    public function test_home_page_keeps_view_all_in_header_but_not_hero_actions(): void
     {
         $eventsAndHelpUrl = route('browse.index', ['section' => 'events']);
         $allContentUrl = route('browse.index');
         $response = $this->get(route('index'))
             ->assertOk()
             ->assertSee(__('View All'))
-            ->assertSee($allContentUrl);
+            ->assertSee($allContentUrl)
+            ->assertDontSee('btn-view-all');
 
         $content = $response->getContent();
         $this->assertStringContainsString(
