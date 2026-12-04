@@ -5,6 +5,10 @@
 @section('content')
     <style>
         .admin-dashboard {
+            --admin-ink: #173d3d;
+            --admin-muted: #647b79;
+            --admin-line: #d8e7e4;
+            --admin-teal: #35c6c5;
             display: grid;
             grid-template-columns: 210px minmax(0, 1fr);
             min-height: calc(100vh - 70px);
