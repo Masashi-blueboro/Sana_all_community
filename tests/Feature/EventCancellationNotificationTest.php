@@ -47,7 +47,7 @@ class EventCancellationNotificationTest extends TestCase
 
         foreach ([$approved, $pending] as $user) {
             $notification = UserNotification::where('user_id', $user->id)->sole();
-            $this->assertSame('event_cancelled', $notification->type);
+            $this->assertSame('event_canceled', $notification->type);
             $this->assertSame('host_user', $notification->sender_name);
             $this->assertStringContainsString('Beach Cleanup', $notification->message);
             $this->assertStringContainsString('Storm warning', $notification->message);
@@ -66,7 +66,7 @@ class EventCancellationNotificationTest extends TestCase
         $this->actingAs($approved)
             ->get(route('profile.show', $approved->id))
             ->assertOk()
-            ->assertSeeInOrder(['Beach Club', 'Event cancelled', 'Beach Cleanup', 'Storm warning']);
+            ->assertSeeInOrder(['Beach Club', 'Event canceled', 'Beach Cleanup', 'Storm warning']);
     }
 
     public function test_cancelling_an_event_outside_communities_notifies_approved_and_pending_participants(): void
@@ -77,10 +77,10 @@ class EventCancellationNotificationTest extends TestCase
             ->patch(route('events.cancel', $event), ['cancel_reason' => 'Storm warning'])
             ->assertRedirect(route('events.show', $event));
 
-        $this->assertSame('cancelled', $event->fresh()->status);
+        $this->assertSame('canceled', $event->fresh()->status);
         foreach ([$approved, $pending] as $user) {
             $notification = UserNotification::where('user_id', $user->id)->sole();
-            $this->assertSame('event_cancelled', $notification->type);
+            $this->assertSame('event_canceled', $notification->type);
             $this->assertStringContainsString('Storm warning', $notification->message);
             $this->assertTrue($notification->related->is($event));
         }
@@ -88,7 +88,7 @@ class EventCancellationNotificationTest extends TestCase
 
         $this->actingAs($approved)
             ->get(route('notifications.index', ['type' => 'community']))
-            ->assertViewHas('records', fn ($records) => ! $records->pluck('type')->contains('event_cancelled'));
+            ->assertViewHas('records', fn ($records) => ! $records->pluck('type')->contains('event_canceled'));
     }
 
     public function test_standalone_event_cancellation_appears_in_the_notification_dropdown(): void
@@ -101,7 +101,7 @@ class EventCancellationNotificationTest extends TestCase
         $this->actingAs($approved)
             ->get(route('profile.show', $approved->id))
             ->assertOk()
-            ->assertSeeInOrder(['Event cancelled', 'Beach Cleanup', 'Storm warning']);
+            ->assertSeeInOrder(['Event canceled', 'Beach Cleanup', 'Storm warning']);
     }
 
     public function test_no_notifications_when_the_cancel_is_refused(): void
@@ -119,7 +119,7 @@ class EventCancellationNotificationTest extends TestCase
             ->assertSessionHasErrors('cancel_reason');
 
         $this->assertSame(0, UserNotification::count());
-        $this->assertNotSame('cancelled', $event->fresh()->status);
+        $this->assertNotSame('canceled', $event->fresh()->status);
     }
 
     public function test_cancelling_twice_does_not_send_duplicate_notifications(): void
@@ -147,7 +147,7 @@ class EventCancellationNotificationTest extends TestCase
         $this->actingAs($approved)
             ->get(route('events.show', $event->id))
             ->assertOk()
-            ->assertSee('This event has been cancelled.')
+            ->assertSee('This event has been canceled.')
             ->assertSee('Storm warning');
     }
 }

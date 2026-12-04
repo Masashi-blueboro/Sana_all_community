@@ -855,9 +855,16 @@ class EventController extends Controller
         $isOwner = Auth::check()
             && (int) $event->owner_id === (int) Auth::id();
 
-        // キャンセル済みイベントはオーナー以外には存在しない扱い
+        // キャンセル済みイベントはオーナーと参加者（承認済み・申請中）だけが見られる
+        // （参加者が通知からキャンセル理由を確認できるように）
         if ($event->status === 'canceled') {
-            abort_unless($isOwner, 404);
+            $wasParticipant = Auth::check()
+                && EventParticipant::where('event_id', $event->id)
+                    ->where('user_id', Auth::id())
+                    ->whereIn('status', ['approved', 'pending'])
+                    ->exists();
+
+            abort_unless($isOwner || $wasParticipant, 404);
 
             return;
         }
