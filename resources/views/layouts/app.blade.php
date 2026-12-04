@@ -3,8 +3,8 @@
 
 <head>
     @php
-        // ページ側で @section('sidebar', 'community'・'events'・'profile') を指定するとサイドバーを出す
-        // 指定のない events.* のページはイベント用のサイドバーを出す
+        // Show a sidebar when the page sets @section('sidebar', 'community', 'events', or 'profile')
+        // Use the event sidebar on events.* pages without an explicit setting
         $sidebar = trim($__env->yieldContent('sidebar'));
         if ($sidebar === '') {
             if (request()->routeIs('events.*')) {
@@ -49,13 +49,66 @@
     <link rel="icon" type="image/jpeg" href="{{ asset('images/onlylogo.jpg') }}">
     <link rel="icon" type="image/jpeg" href="{{ asset('images/mainimage.jpg') }}">
 
-    {{-- ヘッダー用のスタイル --}}
+    {{-- Header styles --}}
 <style>
         html[lang="ceb"] {
             font-size: 87.5%;
         }
 
-        /* コミュニティのページにいる間、上の COMMUNITY をオレンジにする */
+        .site-watermark {
+            position: fixed;
+            inset: 64px 0 0;
+            z-index: 101;
+            background-image: url("{{ asset('images/onlylogo.jpg') }}");
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: min(46vw, 420px) auto;
+            opacity: 0.045;
+            pointer-events: none;
+        }
+
+        .site-watermark--sidebar {
+            background-position: calc(50% + 9.375vw) center;
+        }
+
+        .site-watermark--events {
+            background-position: calc(50% + 9.375vw) calc(50% + 404px - 50vh);
+        }
+
+        .site-watermark--browse {
+            background-position: calc(50% + 124px) center;
+        }
+
+        @media (max-width: 1199.98px) {
+            .site-watermark {
+                top: 72px;
+            }
+
+            .site-watermark--events {
+                background-position-y: center;
+            }
+        }
+
+        @media (max-width: 899.98px) {
+            .site-watermark {
+                top: 112px;
+            }
+        }
+
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .site-watermark--sidebar {
+                background-position: calc(50% + 12.5vw) center;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .site-watermark--sidebar,
+            .site-watermark--browse {
+                background-position: center;
+            }
+        }
+
+        /* Highlight COMMUNITY in orange while on a community page */
         .nav-link.community-nav-active {
             color: #F58634;
             font-weight: 700;
@@ -797,7 +850,7 @@
             }
         }
 
-        /* 1200〜1399px は横一列だとぎりぎり入らないので、文字と間隔を少し詰める */
+        /* A single row is too tight at 1200–1399px, so reduce text size and spacing slightly */
         @media (min-width: 1200px) and (max-width: 1399.98px) {
             .all-navbar .header-list,
             .all-navbar .header-list-ja {
@@ -817,13 +870,13 @@
             }
         }
 
-        /* Cebuano はカテゴリー名が長いので、全部が一画面に収まるように小さくする */
+        /* Cebuano category names are long, so shrink them to fit on one screen */
         .all-navbar .header-list.header-list-compact {
             font-size: 0.75rem !important;
             margin-right: 0.5rem !important;
         }
 
-        /* 1200px 未満では、ヘッダーのナビゲーションを折りたたんで縦に並べる */
+        /* Below 1200px, collapse the header navigation into a vertical layout */
         @media (max-width: 1199.98px) {
             .navbar > .container-fluid > .my-auto {
                 width: 100%;
@@ -1205,7 +1258,7 @@
                 min-width: 0;
             }
 
-            /* スマホ幅ではサイドバーを本文の上に積む（横に並べると本文の幅が 0 になるため） */
+            /* At phone widths, stack the sidebar above the content (side-by-side leaves the content with zero width) */
             @media (max-width: 767.98px) {
                 .events-layout {
                     flex-wrap: wrap;
@@ -1231,14 +1284,14 @@
                     min-height: 0;
                 }
 
-                /* イベントのサイドバーはカレンダーで背が高いので、本文の下に回す */
+                /* The event sidebar is tall because of the calendar, so place it below the content */
                 .events-layout > .event-sidebar-col--events {
                     order: 2;
                     border-top: 1px solid #e9ecef;
                     border-bottom: 0;
                 }
 
-                /* コミュニティのサイドバーはリンクを横に並べて場所を取らないようにする */
+                /* Arrange community sidebar links horizontally to save space */
                 .event-sidebar-col .community-sidebar .sidebar-menu {
                     flex-direction: row;
                     flex-wrap: wrap;
@@ -1664,8 +1717,8 @@
                                             </li>
                                         @endforeach
                                         <li class="category-menu-view-all d-xl-none">
-                                            <a class="dropdown-item nav-link text-dark {{ request()->routeIs('events.index') && !request()->filled('category') ? 'header-list-active' : '' }}"
-                                                href="{{ route('events.index') }}">
+                                            <a class="dropdown-item nav-link text-dark {{ request()->routeIs('browse.index') && request('section') === 'events' ? 'header-list-active' : '' }}"
+                                                href="{{ route('browse.index', ['section' => 'events']) }}">
                                                 {{ __('View All') }}
                                             </a>
                                         </li>
@@ -1673,11 +1726,11 @@
                                 </ul>
                             </li>
                             <li class="nav-item category-nav">
-                                {{-- コミュニティのページにいる間は、黒文字（text-dark）を外してオレンジにする --}}
+                                {{-- Remove text-dark and use orange while on a community page --}}
                                 <a class="nav-link dropdown-item {{ $inCommunity ? 'community-nav-active' : 'text-dark' }}" href="{{ route('community.index', ['type' => 'community']) }}"><span class="h6 fw-bold {{ $inCommunity ? '' : 'text-dark' }}">{{ __('Community') }}</span></a>
                             </li>
                             <li class="nav-item category-nav view-all-nav-item">
-                                <a class="nav-link text-dark dropdown-item {{ request()->routeIs('events.index') && !request()->filled('category') ? 'header-list-active' : '' }}" href="{{ route('events.index') }}"><span class="h6 fw-bold text-dark">{{ __('View All') }}</span></a>
+                                <a class="nav-link text-dark dropdown-item {{ request()->routeIs('browse.index') && request('section', 'all') === 'all' ? 'header-list-active' : '' }}" href="{{ route('browse.index') }}"><span class="h6 fw-bold text-dark">{{ __('View All') }}</span></a>
                             </li>
                                  <li class="nav-item dropdown my-auto ms-1 category-nav">
                                     <button id="languageDropdown" class="nav-link dropdown-toggle text-dark fs-6 language-dropdown-toggle" type="button"
@@ -1827,7 +1880,7 @@
                                                         </a>
                                                     </li>
                                                 @empty
-                                                    {{-- 色付きの背景の上だと灰色の文字が読めないので、ほかの通知と同じ白い背景にする --}}
+                                                    {{-- Use the same white background as other notifications so gray text remains readable --}}
                                                     <li class="bg-white"><span class="dropdown-item-text d-block text-center text-secondary py-3">{{ __('No notifications') }}</span></li>
                                                 @endforelse
                                                 <li class="bg-white"><a href="{{ route('notifications.index') }}" class="dropdown-item text-primary">{{ __('Show All') }}</a></li>
@@ -1855,7 +1908,7 @@
                                                     style="max-height: 24rem; min-width: 18rem; overflow-y: auto; background-color: #F58634;">
                                                     <li class="text-center mb-1" style="background-color: #F58634;"><span class="h5 text-white">{{ __('Community') }}</span></li>
                                                     @forelse ($communityNotifications as $communityNotification)
-                                                        {{-- チャットの通知は、Chat タブで読んだときに画面上からも消せるようにコミュニティの ID を持たせる --}}
+                                                        {{-- Include the community ID so a chat notification can be cleared from the page when read in the Chat tab --}}
                                                         @php
                                                             $relatedEvent = $communityNotification->related instanceof \App\Models\Event
                                                                 ? $communityNotification->related
@@ -1869,7 +1922,7 @@
                                                             <a href="{{ $communityNotificationUrl }}"
                                                                 class="dropdown-item text-wrap border-bottom text-start {{ $communityNotification->read_at ? '' : 'dropdown-item--unread fw-semibold' }}">
                                                                 @if (in_array($communityNotification->type, ['event_canceled', 'event_cancelled'], true))
-                                                                    {{-- イベント中止通知: コミュニティ名またはイベント名、イベント名、理由 --}}
+                                                                    {{-- Event cancellation notification: community or event name, event name, and reason --}}
                                                                     <span class="d-block">{{ $communityNotification->related?->community?->name ?? __('Event') }}</span>
                                                                     <span class="d-block small text-danger">{{ __('Event cancelled') }}: {{ $communityNotification->related?->title }}</span>
                                                                     @if ($communityNotification->related?->cancel_reason)
@@ -1881,7 +1934,7 @@
                                                                     <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($communityNotification->localized_message ?: $communityNotification->message ?: $communityNotification->localized_title ?: $communityNotification->title, 80) }}</span>
                                                                 @else
                                                                     <span class="d-block">{{ $communityNotification->related?->name ?? __('Community') }}</span>
-                                                                    {{-- チャットと参加申請を見分けられるように、種類と送った人を 1 行で出す --}}
+                                                                    {{-- Show the type and sender on one line to distinguish chat messages from join requests --}}
                                                                     @if ($communityNotification->type === 'community_message')
                                                                         <span class="d-block small text-primary">
                                                                             <i class="fa-regular fa-comment me-1" aria-hidden="true"></i>{{ $communityNotification->sender_name ? __('New message from :name', ['name' => $communityNotification->sender_name]) : __('New message') }}
@@ -1911,7 +1964,7 @@
                                                                             <i class="fa-solid fa-crown me-1" aria-hidden="true"></i>{{ __('You are now the owner') }}
                                                                         </span>
                                                                     @else
-                                                                        {{-- それ以外の種類は、本文（なければタイトル）をそのまま出す --}}
+                                                                        {{-- For other types, show the message body or, if absent, the title --}}
                                                                         <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($communityNotification->message ?: $communityNotification->title, 100) }}</span>
                                                                     @endif
                                                                 @endif
@@ -1923,7 +1976,7 @@
                                                             </a>
                                                         </li>
                                                     @empty
-                                                        {{-- 色付きの背景の上だと灰色の文字が読めないので、ほかの通知と同じ白い背景にする --}}
+                                                        {{-- Use the same white background as other notifications so gray text remains readable --}}
                                                     <li class="bg-white"><span class="dropdown-item-text d-block text-center text-secondary py-3">{{ __('No new community notifications') }}</span></li>
                                                     @endforelse
                                                     <li class="bg-white"><a href="{{ route('notifications.index', ['type' => 'community']) }}" class="dropdown-item text-primary">{{ __('Show All') }}</a></li>
@@ -2025,6 +2078,11 @@
                 </div>
             </div>
         </nav>
+
+        @if (!request()->routeIs('index'))
+            <div class="site-watermark{{ $sidebar !== '' ? ' site-watermark--sidebar' : '' }}{{ request()->routeIs('events.index') ? ' site-watermark--events' : '' }}{{ request()->routeIs('browse.index') ? ' site-watermark--browse' : '' }}"
+                aria-hidden="true"></div>
+        @endif
 
         <main
             class="{{ (request()->routeIs('login', 'register') || request()->is('login', 'register')) ? 'auth-main' : '' }} {{ request()->routeIs('admin.categories.create', 'admin.categories.edit', 'admin.events.edit', 'admin.communities.edit', 'admin.communities.show', 'admin.messages.show') ? 'category-form-main' : '' }}">

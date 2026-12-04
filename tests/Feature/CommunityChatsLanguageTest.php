@@ -24,7 +24,7 @@ class CommunityChatsLanguageTest extends TestCase
     public function test_chats_page_shows_category_and_access_in_the_chosen_language(): void
     {
         $user = User::factory()->create(['preferred_language' => 'ja']);
-        // 管理画面のカテゴリー（Sports）と以前の固定カテゴリー（Learning）のどちらも訳す
+        // Localize both an admin-managed category (Sports) and a former fixed category (Learning)
         $this->ownedCommunity($user, ['name' => 'Ball club', 'category' => 'Sports', 'visibility' => 'approval']);
         $this->ownedCommunity($user, ['name' => 'Study club', 'category' => 'Learning', 'visibility' => 'private']);
 

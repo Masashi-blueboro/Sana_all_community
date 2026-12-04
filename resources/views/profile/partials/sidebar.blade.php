@@ -1,4 +1,4 @@
-{{-- プロフィールのページの左サイドバー（コミュニティのサイドバーと同じ枠・大きさ。色はプロフィールの青） --}}
+{{-- Profile page left sidebar (same dimensions as the community sidebar, with profile blue) --}}
 <style>
     .profile-layout-sidebar {
         min-height: 700px;
@@ -52,7 +52,7 @@
         color: inherit;
     }
 
-    /* 共通レイアウトの中では、プロフィールの中身を 1 列にして container の幅に合わせる */
+    /* In the shared layout, use one column for profile content and match the container width */
     .event-content-col .profile-page {
         display: block;
         width: 100%;
@@ -61,7 +61,7 @@
         padding: 0;
     }
 
-    /* スマホ幅ではメニューを横に並べて、本文の上に積む */
+    /* At phone widths, arrange the menu horizontally above the content */
     @media (max-width: 767.98px) {
         .profile-layout-sidebar {
             min-height: 0;

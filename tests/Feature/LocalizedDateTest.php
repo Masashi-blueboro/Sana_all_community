@@ -23,7 +23,7 @@ class LocalizedDateTest extends TestCase
             'title' => 'Localized date test',
             'message' => 'Notification detail',
         ]);
-        // created_at はまとめて入れられない項目なので、あとから直接入れる
+        // created_at is not mass assignable, so set it directly after creation
         $notification->forceFill(['created_at' => $date, 'updated_at' => $date])->save();
 
         $this->actingAs($user)

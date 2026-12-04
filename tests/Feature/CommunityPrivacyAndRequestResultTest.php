@@ -19,7 +19,7 @@ class CommunityPrivacyAndRequestResultTest extends TestCase
         ]);
     }
 
-    // ---- 招待のみのコミュニティの見え方 ----
+    // ---- Visibility of invite-only communities ----
 
     public function test_private_community_is_hidden_from_people_without_a_connection(): void
     {
@@ -85,7 +85,7 @@ class CommunityPrivacyAndRequestResultTest extends TestCase
             ->assertRedirect(route('notifications.index', ['type' => 'community']));
     }
 
-    // ---- 参加申請の結果の通知 ----
+    // ---- Join-request result notifications ----
 
     private function approvalCommunityWithRequest(): array
     {
@@ -107,7 +107,7 @@ class CommunityPrivacyAndRequestResultTest extends TestCase
         $this->assertSame('community_join_approved', $notification->type);
         $this->assertSame('club_owner', $notification->sender_name);
 
-        // オーナー側の参加申請の通知は片付く
+        // The owner's join-request notification is cleared
         $this->assertSame(0, UserNotification::where('user_id', $owner->id)->whereNull('read_at')->count());
 
         $this->actingAs($requester)

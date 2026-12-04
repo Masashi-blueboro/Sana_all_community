@@ -63,11 +63,11 @@ Choose either / 必要な方を選択:
 
 ```bash
 # Reviews for an existing non-admin account; requires at least two non-admin accounts.
-# 既存の一般ユーザー向けレビュー例（一般アカウントが2件以上必要）
+# Sample reviews for existing non-admin users (requires at least two regular accounts)
 php artisan db:seed --class=ExistingAccountReviewSeeder
 
 # Profile examples for every active account; requires at least two active accounts.
-# 全アクティブユーザー向けのプロフィール確認データ（2件以上必要）
+# Profile verification data for all active users (requires at least two active accounts)
 php artisan db:seed --class=ProfileFeatureDemoSeeder
 ```
 

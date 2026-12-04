@@ -1,4 +1,4 @@
-/* 検索バーの下に出す候補（すべての検索バーで共通） */
+/* Suggestions below the search bar (shared by all search bars) */
 .search-suggest-anchor {
     position: relative;
 }
@@ -52,7 +52,7 @@
     font-size: 0.85rem;
 }
 
-/* 種類ごとの色（コミュニティはオレンジ、イベントは緑、Help は黄緑、ユーザーは青） */
+/* Type colors: orange for communities, green for events, yellow-green for Help, and blue for users */
 .search-suggest-icon--community {
     background: #fdebdc;
     color: #d96a1c;

@@ -67,7 +67,7 @@ class User extends Authenticatable
     }
 
     /**
-     * 検索（サイト共通のルール App\Support\Search）: 名前・ユーザー名（@ を付けて探してもよい）
+     * Search using the site-wide rules in App\Support\Search: name and username (with or without @)
      */
     public function scopeSearch($query, ?string $keyword)
     {

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// コミュニティチャットで画像を送れるようにする（画像だけのメッセージは message を空文字にする）
+// Allow images in community chat (image-only messages have an empty message field)
 return new class extends Migration
 {
     public function up(): void

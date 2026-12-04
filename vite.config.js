@@ -3,7 +3,7 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import os from 'node:os';
 
-// この PC の Wi-Fi などのアドレス（例: 10.20.60.189）を探す
+// Find this computer's Wi-Fi address (for example, 10.20.60.189)
 const findLanAddress = () => Object.values(os.networkInterfaces())
     .flat()
     .find((network) => network
@@ -12,14 +12,14 @@ const findLanAddress = () => Object.values(os.networkInterfaces())
         && ! network.address.startsWith('169.254.'))
     ?.address;
 
-// 同じ Wi-Fi にいる端末（localhost と LAN 内のアドレス）から開いたページだけ、開発サーバーの読み込みを許可する
+// Allow the dev server to load only for pages opened from this computer or devices on the same Wi-Fi network
 const lanOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
 
-    // .env に VITE_DEV_SERVER_LAN=true を書いたときだけ、スマホなど同じ Wi-Fi の端末からも
-    // npm run dev の開発サーバーを使えるようにする（アドレスは自動で探す。VITE_DEV_SERVER_HOST で指定も可）
+    // Set VITE_DEV_SERVER_LAN=true in .env to allow devices on the same Wi-Fi, such as phones, to use
+    // the npm run dev server (the address is detected automatically; VITE_DEV_SERVER_HOST can override it)
     const lanHost = env.VITE_DEV_SERVER_LAN === 'true'
         ? (env.VITE_DEV_SERVER_HOST || findLanAddress())
         : null;

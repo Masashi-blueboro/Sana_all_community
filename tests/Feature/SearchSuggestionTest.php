@@ -62,12 +62,12 @@ class SearchSuggestionTest extends TestCase
         $this->event($owner, 'Garden Draft', ['status' => 'draft']);
         $this->event($owner, 'Garden Private', ['visibility' => 'private']);
 
-        // 関係ない人には、招待のみのコミュニティ・下書き・非公開のイベントは出ない
+        // Unrelated users do not see invite-only communities, drafts, or private events
         $this->actingAs($stranger);
         $titles = collect($this->suggest('all', 'garden')->json('items'))->pluck('title')->all();
         $this->assertSame(['Garden Party'], $titles);
 
-        // 本人には自分のものが全部出る
+        // The current user sees all of their own content
         $this->actingAs($owner);
         $titles = collect($this->suggest('all', 'garden')->json('items'))->pluck('title')->all();
         $this->assertContains('Secret Garden', $titles);
@@ -140,7 +140,7 @@ class SearchSuggestionTest extends TestCase
     {
         $user = User::factory()->create();
 
-        // どの検索バーにも、候補を出すための印が付いている
+        // Every search bar has the marker that enables suggestions
         $this->actingAs($user)->get(route('community.index'))
             ->assertSee('data-search-suggest="communities"', false)
             ->assertSee('data-search-suggest="all"', false);

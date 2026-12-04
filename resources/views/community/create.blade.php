@@ -9,7 +9,7 @@
     $editing = $editing ?? false;
 @endphp
 <style>
-    /* イベント作成ページ (events/create.blade.php) と同じ見た目に揃える。ボタン以外の青はコミュニティのオレンジにする */
+    /* Match the event creation page (events/create.blade.php); use the community orange instead of blue except for buttons */
     .community-accent {
         color: #F58634;
     }
@@ -55,7 +55,7 @@
         background: #fdebdc;
         border-color: #F58634;
     }
-    /* ラジオ・チェックボックスの選択色と入力欄のフォーカス色もオレンジ */
+    /* Use orange for selected radio/checkbox states and input focus as well */
     .event-form-section .form-check-input:checked,
     .form-check-input#terms:checked {
         background-color: #F58634;
@@ -75,7 +75,7 @@
     <nav class="mb-4 small">
         <a href="{{ route('community.index') }}" class="text-decoration-none fw-semibold text-dark">{{ __('Communities') }}</a>
         <span class="mx-2">&gt;</span>
-        {{-- 今開いているページはオレンジ --}}
+        {{-- Highlight the current page in orange --}}
         <span class="community-accent fw-semibold" aria-current="page">{{ $editing ? __('Edit community') : __('Create Community') }}</span>
     </nav>
 
@@ -121,7 +121,7 @@
                         <label for="category" class="event-form-label">{{ __('Categories') }}</label>
                         <span class="event-form-required">{{ __('REQUIRED') }}</span>
                     </div>
-                    {{-- 管理画面で作ったカテゴリーだけを選べる --}}
+                    {{-- Only categories created in the admin panel can be selected --}}
                     <select name="category" id="category" class="form-select @error('category') is-invalid @enderror" required
                         @disabled($categoryOptions->isEmpty())>
                         <option value="" hidden>{{ $categoryOptions->isEmpty() ? 'No categories yet' : __('Select category') }}</option>
@@ -172,7 +172,7 @@
 
             <div class="row g-4">
                 {{-- Icon --}}
-                {{-- （カバー画像と同じ調整画面で、見せる位置とズームを決める。プレビューは正方形） --}}
+                {{-- Set the display position and zoom with the same crop editor as the cover image; use a square preview --}}
                 <div class="col-12">
                     <label for="community-icon" class="event-form-label">{{ __('Community icon') }}</label>
                     <input id="community-icon" name="icon" type="file" accept="image/png,image/jpeg" class="form-control @error('icon') is-invalid @enderror">
@@ -191,7 +191,7 @@
                     ])
                 </div>
 
-                {{-- Cover image（イベントと同じ調整画面で、見せる位置とズームを決める。プレビューはコミュニティのページの上と同じ形） --}}
+                {{-- Cover image (use the same crop editor as events; the preview matches the top of the community page) --}}
                 <div class="col-12">
                     <label for="community-cover-image" class="event-form-label">{{ __('Cover image') }}</label>
                     <input id="community-cover-image" name="cover_image" type="file" accept="image/png,image/jpeg" class="form-control @error('cover_image') is-invalid @enderror">
@@ -271,7 +271,7 @@
     </form>
 
     @if ($editing)
-        {{-- 削除（フォームの外に置く） --}}
+        {{-- Delete action (outside the form) --}}
         <div class="event-form-section mt-4 d-flex justify-content-between align-items-center gap-3">
             <div>
                 <h5 class="mb-0 text-danger">{{ __('Delete community') }}</h5>

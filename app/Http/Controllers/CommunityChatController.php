@@ -8,7 +8,7 @@ use App\Models\UserNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-// コミュニティ内チャット（オーナーと承認済みメンバーだけが読める・送れる）
+// Community chat (only the owner and approved members can read and send messages)
 class CommunityChatController extends Controller
 {
     public function communities(Request $request)
@@ -46,8 +46,8 @@ class CommunityChatController extends Controller
     }
 
     /**
-     * メッセージ一覧（after を付けると、その ID より新しいものだけ返す）
-     * since を付けると、その時刻以降に削除されたメッセージの ID と、編集されたメッセージも返す
+     * List messages (when after is provided, return only messages with newer IDs)
+     * When since is provided, also return IDs of messages deleted since that time and any edited messages
      */
     public function index(Request $request, $id)
     {
@@ -55,7 +55,7 @@ class CommunityChatController extends Controller
         abort_unless($community->hasMember($request->user()), 403);
 
         $syncedAt = now();
-        // 他の人の発言を削除できるか（オーナー・副管理者）。メッセージごとに調べ直さない
+        // Check once whether the current user can delete other people's messages (owner or moderator)
         $canManage = $community->canManage($request->user());
         $since = rescue(fn () => Carbon::parse($request->query('since')), null, false);
         $deletedIds = $request->filled('since') && $since
@@ -89,14 +89,14 @@ class CommunityChatController extends Controller
     }
 
     /**
-     * メッセージ送信
+     * Send a message
      */
     public function store(Request $request, $id)
     {
         $community = Community::findOrFail($id);
         abort_unless($community->hasMember($request->user()), 403);
 
-        // 文字だけ、画像だけ、文字と画像の両方のどれでも送れる
+        // Allow text only, an image only, or both
         $validated = $request->validate([
             'message' => 'nullable|string|max:2000|required_without:image',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
@@ -142,7 +142,7 @@ class CommunityChatController extends Controller
     }
 
     /**
-     * メッセージ編集（送った本人だけ。オーナーでも他の人の発言は書き換えられない）
+     * Edit a message (only its author; even the owner cannot edit someone else's message)
      */
     public function update(Request $request, $id, $messageId)
     {
@@ -151,7 +151,7 @@ class CommunityChatController extends Controller
         $message = $community->messages()->findOrFail($messageId);
         abort_unless((int) $message->user_id === $request->user()->id, 403);
 
-        // 画像付きのメッセージは、文字を消して画像だけにしてもよい
+        // Messages with images may have an empty text body
         $validated = $request->validate([
             'message' => [$message->image ? 'nullable' : 'required', 'string', 'max:2000'],
         ]);
@@ -169,7 +169,7 @@ class CommunityChatController extends Controller
     }
 
     /**
-     * 未読メッセージの数（Chat タブのバッジ用）
+     * Count unread messages (for the Chat tab badge)
      */
     public function unread(Request $request, $id)
     {
@@ -183,7 +183,7 @@ class CommunityChatController extends Controller
     }
 
     /**
-     * 指定したメッセージまで既読にする（既読の位置が戻ることはない）
+     * Mark messages as read up to the specified message (the read position never moves backward)
      */
     public function markRead(Request $request, $id)
     {
@@ -194,7 +194,7 @@ class CommunityChatController extends Controller
             'last_read_id' => 'required|integer|min:0',
         ]);
 
-        // 存在しない大きな ID で今後の未読が隠れないように、最新のメッセージまでに抑える
+        // Cap the ID at the latest message so a nonexistent future ID cannot hide unread messages
         $lastReadId = min($validated['last_read_id'], (int) $community->messages()->max('id'));
         $userId = $request->user()->id;
 
@@ -204,8 +204,8 @@ class CommunityChatController extends Controller
             ->where('last_read_message_id', '<', $lastReadId)
             ->update(['last_read_message_id' => $lastReadId]);
 
-        // チャット通知も既読にして、ナビバーのコミュニティ通知欄から消す
-        // 未読が残っていなければ全部（削除されたメッセージの通知も含む）、残っていれば読んだメッセージまでの分だけ
+        // Mark chat notifications as read too, so they disappear from the community notifications in the navbar
+        // If none remain unread, mark all as read (including notifications for deleted messages); otherwise, mark only those through the last read message
         $unread = $community->unreadMessagesCountFor($request->user());
         $readUpTo = $community->messages()->withTrashed()->whereKey($lastReadId)->value('created_at');
         if ($unread === 0 || $readUpTo) {
@@ -220,7 +220,7 @@ class CommunityChatController extends Controller
 
         return response()->json([
             'unread' => $unread,
-            // ナビバーのコミュニティ通知の数字を、ページを再読み込みせずに更新するため
+            // Update the community notification count in the navbar without reloading the page
             'community_notification_count' => UserNotification::query()
                 ->where('user_id', $userId)
                 ->whereNull('read_at')
@@ -230,7 +230,7 @@ class CommunityChatController extends Controller
     }
 
     /**
-     * メッセージ削除（送った本人か、コミュニティのオーナー・副管理者だけ）
+     * Delete a message (only its author, the community owner, or a moderator can do this)
      */
     public function destroy(Request $request, $id, $messageId)
     {

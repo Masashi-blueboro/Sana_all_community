@@ -143,7 +143,7 @@ class AdminLanguageWordsTest extends TestCase
 
     public function test_admin_can_create_read_update_and_delete_language_words(): void
     {
-        // 本物の libretranslate.com は API キーがないと使わないので、テスト用の翻訳サーバー（setUp の Http::fake）を使う
+        // The real libretranslate.com requires an API key, so use the test translation server configured by Http::fake in setUp
         config(['services.libretranslate.url' => 'https://libretranslate.test']);
 
         $admin = User::factory()->create([

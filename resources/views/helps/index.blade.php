@@ -6,7 +6,7 @@
 
 @section('content')
     <style>
-        /* 全体の幅を持たせつつ、右側のスカスカ感をなくすコンパクト設計 */
+        /* Compact layout that fills the page without leaving an empty area on the right */
         .helps-main-wrapper {
             width: 100%;
             max-width: 1240px;
@@ -14,7 +14,7 @@
             min-width: 0;
         }
 
-        /* イベントカードの3列グリッド（適度な余白） */
+        /* Three-column event card grid with balanced spacing */
         .Help-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -24,7 +24,7 @@
             margin-top: 24px;
         }
 
-        /* カード全体のスタイル（完成イメージの上質な比率） */
+        /* Card styling with refined proportions from the intended design */
         .Help-card {
             background: #ffffff;
             border: 1px solid #e5e7eb;
@@ -44,7 +44,7 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
 
-        /* 画像エリア（完成イメージに近い黄金比の高さ） */
+        /* Image area height with a golden ratio close to the intended design */
         .Help-card-image-wrapper {
             position: relative;
             width: 100%;
@@ -58,7 +58,7 @@
             object-fit: cover;
         }
 
-        /* お気に入り（ハート）ボタン */
+        /* Favorite (heart) button */
         .favorite-button {
             position: absolute;
             top: 12px;
@@ -83,7 +83,7 @@
             background: #ffffff;
         }
 
-        /* カード本文 */
+        /* Card body */
         .Help-card-body {
             padding: 16px 20px;
             display: flex;
@@ -91,7 +91,7 @@
             flex-grow: 1;
         }
 
-        /* バッジ */
+        /* Badges */
         .Help-card-badges {
             display: flex;
             gap: 8px;
@@ -116,7 +116,7 @@
             color: #9f1239;
         }
 
-        /* タイトル & 説明文 */
+        /* Title and description */
         .Help-card-title {
             font-size: 16px;
             font-weight: 700;
@@ -137,7 +137,7 @@
             min-height: 38px;
         }
 
-        /* フッター（日付・リンク） */
+        /* Footer (date and link) */
         .Help-card-footer {
             margin-top: auto;
             padding-top: 12px;
@@ -176,7 +176,7 @@
             width: 100%;
         }
 
-        /* レスポンシブ対応 */
+        /* Responsive layout */
         @media (max-width: 1100px) {
             .Help-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -192,10 +192,10 @@
 
 
     <div class="helps-main-wrapper px-3 py-3 mx-0">
-        {{-- 検索・フィルター部分 --}}
+        {{-- Search and filter section --}}
         @include('helps.partials.filter')
 
-        {{-- イベント一覧グリッド --}}
+        {{-- Event list grid --}}
         <div class="Help-grid">
             @forelse ($helps as $help)
                 @include('helps.partials.card', ['help' => $help])

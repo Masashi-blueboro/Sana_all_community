@@ -61,6 +61,11 @@
   background-color: #F58634 !important;
 }
 
+.btn-view-all{
+  background-color: #35c6c5 !important;
+  color: #173d3d !important;
+}
+
 @media (max-width: 1199.98px) {
   .home-controls {
     top: 54%;
@@ -127,6 +132,7 @@
             <div class="home-actions">
               <a href="{{ route('events.index')}}" class="btn btn-act text-white home-action border border-radius rounded-white">アクティビティ</a>
               <a href="{{ route('community.index')}}" class="btn btn-com text-white home-action border border-radius rounded-white">コミュニティ</a>
+              <a href="{{ route('browse.index') }}" class="btn btn-view-all home-action border border-radius rounded-white">{{ __('View All') }}</a>
             </div>
           </div>
         </section>
@@ -149,6 +155,7 @@
                 <div class="home-actions">
                   <a href="{{ route('events.index')}}" class="btn btn-act text-white home-action border border-radius rounded-white">{{ __('Activity') }}</a>
                   <a href="{{ route('community.index')}}" class="btn btn-com text-white home-action border border-radius rounded-white">{{ __('Community') }}</a>
+                  <a href="{{ route('browse.index') }}" class="btn btn-view-all home-action border border-radius rounded-white">{{ __('View All') }}</a>
                 </div>
               </div>
             </section>

@@ -25,9 +25,9 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        // コミュニティ内のイベントはイベントページに出さない
-        // 他の人の下書き・非公開のイベントは出さない（自分のイベントは出す。検索の候補や全体検索と同じルール）
-        // 中止したイベントは、主催者本人にだけ出す（終わっていないもの）
+        // Do not show community events on the events page
+        // Hide other users' drafts and private events (show the current user's events; same rule as search suggestions and global search)
+        // Show cancelled events only to their host (and only if they have not ended)
         $query = Event::query()
             ->listedFor(Auth::user())
             ->whereNull('community_id')
@@ -70,7 +70,7 @@ class EventController extends Controller
 
         $keyword = trim($validated['keyword'] ?? '');
 
-        // サイト共通の検索ルール（タイトル・説明・場所・主催者・カテゴリー。言葉を分けると全部を含むもの）
+        // Site-wide search rules (title, description, location, host, and category; all split terms must match)
         $query->when($keyword !== '', fn($query) => $query->search($keyword));
 
         // search categories
@@ -148,14 +148,14 @@ class EventController extends Controller
         ];
 
         if ($request->filled('sort')) {
-            // URLにsortがある場合は、その値を使用してセッションに保存
+            // If sort is present in the URL, use that value and save it in the session
             $sort = in_array($request->input('sort'), $allowedSorts, true)
                 ? $request->input('sort')
                 : 'date_asc';
 
             $request->session()->put('events.sort', $sort);
         } else {
-            // URLにsortがない場合は、最後に保存した値を使用
+            // If sort is absent from the URL, use the last saved value
             $sort = $request->session()->get('events.sort', 'date_asc');
         }
 
@@ -176,12 +176,12 @@ class EventController extends Controller
 
         $selectedEventDate = $validated['event_date'] ?? null;
 
-        // カレンダーで選択した開催日で絞り込み
+        // Filter by the event dates selected on the calendar
         if ($selectedEventDate) {
             $query->whereDate('start_at', $selectedEventDate);
         }
 
-        // カレンダーの全マス目（1日ずつ）に対して判定を行う
+        // Check each calendar day individually
         $period = CarbonPeriod::create($startDate, $endDate);
         $calendarDays = [];
 
@@ -215,7 +215,7 @@ class EventController extends Controller
 
         $hasMyEvents = Auth::check() && Event::where('owner_id', Auth::id())->whereNull('community_id')->exists();
 
-        // 現在表示しているイベントの中で、ログインユーザーがブックマーク済みのIDを取得
+        // Get IDs of events currently displayed that the logged-in user has bookmarked
         $bookmarkedEventIds = collect();
 
         if (Auth::check()) {
@@ -229,7 +229,7 @@ class EventController extends Controller
                 ->flip();
         }
 
-        // 表示用の値を付与
+        // Add display values
         $events->getCollection()->transform(function ($event) use ($bookmarkedEventIds) {
             $event->category_name = ucfirst($event->category);
 
@@ -239,7 +239,7 @@ class EventController extends Controller
 
             $event->status_color = 'blue';
 
-            // ここで実際の登録状態を設定
+            // Set the actual registration status here
             $event->is_bookmarked = $bookmarkedEventIds->has($event->id);
 
             $event->is_owner = Auth::check() && (int) $event->owner_id === (int) Auth::id();
@@ -287,7 +287,7 @@ class EventController extends Controller
         ));
     }
 
-    // $community があるときは、そのコミュニティのイベントとして作る（オーナーだけ）
+    // When $community is set, create this as a community event (owner only)
     public function create(?Community $community = null)
     {
         abort_if($community && $community->owner_id !== Auth::id(), 403);
@@ -319,7 +319,7 @@ class EventController extends Controller
             'image_crop.y'      => 'nullable|numeric|min:0|max:100',
         ];
 
-        // コミュニティ内のイベントはこの3つを選ばず、テーブルの既定値で作る
+        // Community events use the table defaults instead of these three options
         if (! $community) {
             $rules += [
                 'language'          => ['required', Rule::in(array_keys(config('app.supported_locales')))],
@@ -388,7 +388,7 @@ class EventController extends Controller
 
     public function update(Request $request, Event $event)
     {
-        // 主催者以外は保存できない
+        // Only the host can save changes
         if ($event->owner_id !== Auth::id()) {
             abort(403);
         }
@@ -512,7 +512,7 @@ class EventController extends Controller
         $user = Auth::user();
 
         if ($event->approval_required) {
-            // 承認が必要なイベント → ホストに「参加申請が来た」と知らせる
+            // Events requiring approval: notify the host that a join request was received
             UserNotification::create([
                 'user_id' => $event->owner_id,
                 'sender_name' => $user->username ?: 'Unknown user',
@@ -523,7 +523,7 @@ class EventController extends Controller
                 'related_id' => $event->id,
             ]);
         } else {
-            // 承認不要のイベント → ホストに「参加者が増えた」と知らせる
+            // Events that do not require approval: notify the host that an attendee joined
             UserNotification::create([
                 'user_id' => $event->owner_id,
                 'sender_name' => $user->username ?: 'Unknown user',
@@ -551,7 +551,7 @@ class EventController extends Controller
         $wasApproved = $participant->status === 'approved';
         $participant->delete();
 
-        // 承認済みの参加者がキャンセルしたときだけホストに通知
+        // Notify the host only when an approved attendee cancels
         if ($wasApproved && $event->owner_id !== Auth::id()) {
             $userName = Auth::user()->username ?: 'Unknown user';
 
@@ -691,17 +691,17 @@ class EventController extends Controller
     public function storeReview(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
-        // イベントが終わっていなければ止める
+        // Prevent this if the event has not ended
         if (! $event->end_at->isPast()) {
             return back()->with('error', 'You can write a review after the event ends.');
         }
 
-        // 中止されたイベントは止める
+        // Prevent this if the event was cancelled
         if ($event->status === 'cancelled') {
             return back()->with('error', 'This event has been cancelled.');
         }
 
-        // 参加確定した人だけ
+        // Only confirmed attendees
         $joined = EventParticipant::where('event_id', $event->id)
             ->where('user_id', Auth::id())
             ->where('status', 'approved')
@@ -710,7 +710,7 @@ class EventController extends Controller
             abort(403);
         }
 
-        // すでにレビューしていたら止める
+        // Prevent this if a review already exists
         $alreadyReviewed = EventReview::where('event_id', $event->id)
             ->where('user_id', Auth::id())
             ->exists();
@@ -744,12 +744,12 @@ class EventController extends Controller
             return back()->with('error', 'This event has been cancelled.');
         }
 
-        // 主催者は自分をレビューできない
+        // Hosts cannot review themselves
         if ($event->owner_id === Auth::id()) {
             abort(403);
         }
 
-        // 参加確定した人だけ
+        // Only confirmed attendees
         $joined = EventParticipant::where('event_id', $event->id)
             ->where('user_id', Auth::id())
             ->where('status', 'approved')
@@ -782,7 +782,7 @@ class EventController extends Controller
 
     private function calendarData(): array
     {
-        // 表示する年月
+        // Year and month to display
         $displayMonth = request()->input(
             'month',
             now()->format('Y-m')
@@ -791,7 +791,7 @@ class EventController extends Controller
         $startOfMonth = Carbon::parse($displayMonth)->startOfMonth();
         $endOfMonth = Carbon::parse($displayMonth)->endOfMonth();
 
-        // カレンダーの開始日・終了日
+        // Calendar start and end dates
         $startDate = $startOfMonth
             ->copy()
             ->startOfWeek(Carbon::SUNDAY);
@@ -800,10 +800,10 @@ class EventController extends Controller
             ->copy()
             ->endOfWeek(Carbon::SATURDAY);
 
-        // カレンダーで選択されている開催日
+        // Event dates selected on the calendar
         $selectedEventDate = request()->input('event_date');
 
-        // カレンダーの全日付を作成
+        // Build all calendar dates
         $period = CarbonPeriod::create($startDate, $endDate);
 
         $calendarDays = [];
@@ -865,7 +865,7 @@ class EventController extends Controller
 
         $event->delete();
 
-        // コミュニティ内のイベントはそのコミュニティへ戻る
+        // Return to the community for community events
         if ($event->community) {
             return redirect()->route('community.show', $event->community_id);
         }
@@ -873,14 +873,14 @@ class EventController extends Controller
         return redirect()->route('events.index');
     }
 
-    // 招待のみのコミュニティのイベントは、そのコミュニティが見えない人には存在しないものとして扱う
+    // Treat events in invite-only communities as nonexistent for users who cannot see the community
     private function abortUnlessVisible(Event $event): void
     {
         $isOwner = Auth::check()
             && (int) $event->owner_id === (int) Auth::id();
 
-        // キャンセル済みイベントはオーナーと参加者（承認済み・申請中）だけが見られる
-        // （参加者が通知からキャンセル理由を確認できるように）
+        // Cancelled events are visible only to the host and participants (approved or pending)
+        // This lets participants view the cancellation reason from the notification.
         if ($event->status === 'cancelled') {
             $wasParticipant = Auth::check()
                 && EventParticipant::where('event_id', $event->id)
@@ -893,7 +893,7 @@ class EventController extends Controller
             return;
         }
 
-        // 通常イベントは既存の公開条件を維持
+        // Keep the existing visibility rules for regular events
         abort_unless(
             $event->isVisibleTo(Auth::user()),
             404
@@ -946,14 +946,14 @@ class EventController extends Controller
                     ->select('event_id')
             )
             ->where(function ($visibilityQuery) {
-                // キャンセルされていないイベント
+                // Events that have not been cancelled
                 $visibilityQuery->where(function ($statusQuery) {
                     $statusQuery
                         ->whereNull('status')
                         ->orWhere('status', '!=', 'cancelled');
                 });
 
-                // キャンセル済みはオーナー本人だけ
+                // Cancelled events are visible only to the host
                 $visibilityQuery->orWhere(function ($ownerQuery) {
                     $ownerQuery
                         ->where('status', 'cancelled')

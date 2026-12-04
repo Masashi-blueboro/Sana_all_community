@@ -16,12 +16,12 @@
         </div>
     @endif
 
-    <!-- コミュニティ・メインカード HEADER -->
+    <!-- Community main card header -->
     <div class="card bg-white border shadow-sm rounded-3 overflow-hidden mb-4">
-        <!-- Cover Banner (背景カバー画像エリア：プロフィールと同じく高さ 260px で固定し、写真は切らずに全体を出す) -->
+        <!-- Cover banner (fixed at 260px like the profile background; show the full photo without cropping) -->
         <div class="position-relative d-flex align-items-center justify-content-center overflow-hidden community-cover {{ $community->image ? 'bg-white' : 'bg-light' }}" style="isolation: isolate;">
             @if ($community->image)
-                {{-- 作成・編集画面で決めた位置とズームで出す（イベントと同じ出し方。決めていなければ写真全体） --}}
+                {{-- Use the position and zoom set on the create/edit form (same as events; show the full photo if unset) --}}
                 @if ($imageStyle = $community->imageStyle())
                     <img src="{{ asset('storage/' . $community->image) }}" alt="{{ $community->name }} cover image" class="d-block w-100 h-100" style="{{ $imageStyle }}">
                 @else
@@ -34,12 +34,12 @@
             @endif
         </div>
 
-        <!-- Community Info Bar (アイコン、名前、ボタン) -->
+        <!-- Community info bar (icon, name, and buttons) -->
         <div class="card-body p-4 position-relative">
-            {{-- カバー画像に重ねるのはアイコンだけ。名前・説明・ボタンはカバーの下に出す（写真と文字が重ならないように） --}}
+            {{-- Only the icon overlays the cover; show the name, description, and buttons below it so text does not overlap the photo --}}
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
 
-                <!-- アイコン & コミュニティ名 -->
+                <!-- Icon and community name -->
                 <div class="d-flex align-items-start gap-3">
                     <div class="bg-white border rounded-3 p-1 shadow-sm d-flex align-items-center justify-content-center position-relative" style="width: 88px; height: 88px; min-width: 88px; margin-top: -60px;">
                         <x-icon :community="$community" class="w-100 h-100 rounded-2 fs-3" />
@@ -53,10 +53,10 @@
                     </div>
                 </div>
 
-                <!-- アクションボタン群 -->
+                <!-- Action buttons -->
                 <div class="d-flex align-items-center gap-2">
                     @if (auth()->id() === $community->owner_id)
-                        <!-- 編集ボタン (Edit community) -->
+                        <!-- Edit button (Edit community) -->
                         <a href="{{ route('community.edit', $community->id) }}" class="btn btn-outline-secondary btn-sm fw-bold px-3">
                             <i class="fa-solid fa-pen-to-square me-1"></i> {{ __('Edit community') }}
                         </a>
@@ -70,7 +70,7 @@
                             <button type="submit" class="btn btn-outline-secondary btn-sm fw-bold px-3">{{ __('Leave') }}</button>
                         </form>
                     @elseif ($membershipStatus === 'invited')
-                        {{-- オーナーから招待されている人: 承諾すると参加、断ると招待が消える --}}
+                        {{-- Invitee: accepting the owner's invitation joins the community; declining removes the invitation --}}
                         <span class="badge rounded-pill community-joined-badge px-3 py-2"><i class="fa-solid fa-envelope-open-text me-1"></i> {{ __("You're invited") }}</span>
                         <form action="{{ route('community.invitations.accept', $community->id) }}" method="POST">
                             @csrf
@@ -102,7 +102,7 @@
                 </div>
             </div>
 
-            <!-- タブナビゲーション (Home, Events, Chat, Members, About) -->
+            <!-- Tab navigation (Home, Events, Chat, Members, About) -->
             <ul class="nav nav-tabs border-bottom-0 mt-4" id="communityTab" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active text-muted border-0 px-3 pb-2" id="home-tab" data-bs-toggle="tab" data-bs-target="#home" type="button" role="tab">{{ __('Community') }}</button>
@@ -114,7 +114,7 @@
                     <button class="nav-link text-muted border-0 px-3 pb-2" id="chat-tab" data-bs-toggle="tab" data-bs-target="#chat" type="button" role="tab">{{ __('Chat') }}
                         @if ($canChat)
                             <span class="badge rounded-pill community-chat-unread" @if ($unreadCount === 0) hidden @endif><span class="community-chat-unread-count">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span><span class="visually-hidden"> unread messages</span></span>
-                            {{-- 誰からの未読か（最近送った人の名前と、他の人数） --}}
+                            {{-- Who has unread messages (recent senders' names and the count of others) --}}
                             <span class="community-chat-unread-from" title="{{ implode(', ', $unreadSenders) }}" @if (empty($unreadSenders)) hidden @endif><span class="community-chat-unread-name">{{ $unreadSenders[0] ?? '' }}</span><span class="community-chat-unread-more">{{ count($unreadSenders) > 1 ? ' +' . (count($unreadSenders) - 1) : '' }}</span></span>
                         @endif
                     </button>
@@ -130,12 +130,12 @@
     </div>
 
     <style>
-        /* 背景写真の枠の高さ（写真の有る無しに関係なく、プロフィールの背景写真と同じ 260px） */
+        /* Fixed cover frame height of 260px, matching the profile background whether or not a photo is present */
         .community-cover {
             height: 260px;
         }
 
-        /* イベントのカードの並び（プロフィールのカードの並びと同じ間隔） */
+        /* Event-card layout with the same spacing as profile cards */
         .community-event-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -180,15 +180,15 @@
     </style>
 
     <div class="tab-content" id="communityTabContent">
-    <!-- Home タブ: コンテンツレイアウト (左: イベント一覧 / 右: サイドバー) -->
+    <!-- Home tab content layout (left: event list / right: sidebar) -->
     <div class="tab-pane fade show active" id="home" role="tabpanel" aria-labelledby="home-tab">
     <div class="row g-4">
-        <!-- 左メインエリア -->
+        <!-- Main content area -->
         <div class="col-lg-8">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h4 class="fw-bold text-dark h5 mb-0">{{ __('Upcoming Events') }}</h4>
             </div>
-            {{-- プロフィールと同じ画像付きのカードで並べる（横幅が狭いので 2 列） --}}
+            {{-- Use image cards like the profile (two columns because this area is narrower) --}}
             <div class="community-event-grid community-event-grid--narrow mb-4">
                 @forelse ($community->events as $event)
                     @include('events.partials.post', ['event' => $event, 'showCommunity' => false])
@@ -198,7 +198,7 @@
             </div>
         </div>
 
-        <!-- 右サイドバー (About this community & Organizers) -->
+        <!-- Right sidebar (About this community & Organizers) -->
         <div class="col-lg-4">
             <!-- About Card -->
             <div class="card bg-white border shadow-sm rounded-3 p-4 mb-4">
@@ -241,7 +241,7 @@
                         </div>
                     </a>
                 @endif
-                {{-- 副管理者もオーガナイザーとして並べる --}}
+                {{-- Show moderators alongside the organizers --}}
                 @foreach ($community->members->filter(fn ($member) => $member->id !== $community->owner_id && $member->pivot->role === 'moderator') as $moderator)
                     <a href="{{ route('profile.show', $moderator->id) }}" class="d-flex align-items-center gap-3 community-profile-link mt-3">
                         <x-avatar :user="$moderator" />
@@ -256,9 +256,9 @@
     </div>
     </div>
 
-    <!-- Events タブ: 今後のイベント一覧 -->
+    <!-- Events tab: upcoming event list -->
     <div class="tab-pane fade" id="events" role="tabpanel" aria-labelledby="events-tab">
-        {{-- プロフィールと同じ画像付きのカードで並べる --}}
+        {{-- Use the same image cards as the profile --}}
         <div class="community-event-grid">
             @forelse ($allEvents as $event)
                 @include('events.partials.post', ['event' => $event, 'showCommunity' => false])
@@ -267,19 +267,19 @@
             @endforelse
         </div>
 
-        {{-- 終了・中止したイベント（タブの横の数字に含まれているイベントは、どこかに必ず出す） --}}
+        {{-- Ended and cancelled events (show every event included in the tab count somewhere) --}}
         @if ($pastEvents->isNotEmpty())
             <h6 class="fw-bold text-dark mt-4 mb-3">{{ __('Past & cancelled events') }}</h6>
             <div class="community-event-grid">
                 @foreach ($pastEvents as $event)
-                    {{-- プロフィールと同じイベントの掲載（画像の左上に Cancelled / Ended の印が付く） --}}
+                    {{-- Use the same event cards as the profile (Cancelled / Ended badge appears at the top-left of the image) --}}
                     @include('events.partials.post', ['event' => $event, 'showCommunity' => false])
                 @endforeach
             </div>
         @endif
     </div>
 
-    <!-- Chat タブ: オーナーと承認済みメンバーだけが使える -->
+    <!-- Chat tab: available only to the owner and approved members -->
     <div class="tab-pane fade" id="chat" role="tabpanel" aria-labelledby="chat-tab">
         @if ($canChat)
             <div class="card bg-white border shadow-sm rounded-3 overflow-hidden community-chat"
@@ -292,7 +292,7 @@
                     <div class="community-chat-empty">{{ __('Loading messages...')}}</div>
                 </div>
                 <div class="community-chat-status" role="status" aria-live="polite"></div>
-                {{-- 送る前に選んだ画像を確認できる（× で取り消し） --}}
+                {{-- Preview a selected image before sending; click × to remove it --}}
                 <div class="community-chat-attachment" hidden>
                     <img alt="{{ __('Selected photo') }}">
                     <span class="community-chat-attachment-name"></span>
@@ -322,9 +322,9 @@
         @endif
     </div>
 
-    <!-- Members タブ: オーナー + 承認済みメンバー -->
+    <!-- Members tab: owner + approved members -->
     <div class="tab-pane fade" id="members" role="tabpanel" aria-labelledby="members-tab">
-        {{-- 招待（オーナーだけに表示）: ユーザー名で招待し、承諾待ちの人を取り消せる --}}
+        {{-- Invitations (owner only): invite by username and revoke invitations pending acceptance --}}
         @if (auth()->id() === $community->owner_id)
             <div class="card bg-white border shadow-sm rounded-3 p-3 mb-3 community-invite">
                 <h6 class="fw-bold text-dark mb-1">{{ __('Invite members') }}</h6>
@@ -364,7 +364,7 @@
             </div>
         @endif
 
-        {{-- 参加申請（オーナーだけに表示） --}}
+        {{-- Join requests (owner only) --}}
         @if ($pendingMembers->isNotEmpty())
             <div class="card bg-white border shadow-sm rounded-3 p-3 mb-3 community-requests">
                 <h6 class="fw-bold text-dark mb-2">{{ __('Join requests') }} <span class="badge rounded-pill community-joined-badge">{{ $pendingMembers->count() }}</span></h6>
@@ -403,11 +403,11 @@
                             @endif
                         </div>
                     </a>
-                    {{-- オーナーだけ: 副管理者にする・外す、オーナーを渡す、メンバーから外す --}}
+                    {{-- Owner only: promote or demote moderators, transfer ownership, or remove members --}}
                     @if (auth()->id() === $community->owner_id && $member->id !== $community->owner_id)
                         @php($isModerator = ($member->pivot->role ?? 'member') === 'moderator')
                         <div class="dropdown">
-                            {{-- 気づきやすいように、文字付きの枠のボタンにする --}}
+                            {{-- Use a labeled, outlined button so it is easy to notice --}}
                             <button class="btn btn-sm community-member-menu dropdown-toggle" type="button"
                                 data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('Manage') }} {{ $member->username ?: __('Unknown user') }}">
                                 <i class="fa-solid fa-user-gear me-1" aria-hidden="true"></i>{{ __('Manage') }}
@@ -453,7 +453,7 @@
         </div>
     </div>
 
-    <!-- About タブ -->
+    <!-- About tab -->
     <div class="tab-pane fade" id="about" role="tabpanel" aria-labelledby="about-tab">
         <div class="card bg-white border shadow-sm rounded-3 p-4">
             <h5 class="fw-bold text-dark h6 mb-3">{{ __('About this community') }}</h5>
@@ -472,13 +472,13 @@
         scroll-margin: 90px 0 16px;
     }
 
-    /* Chat タブの未読バッジ */
+    /* Unread badge for the Chat tab */
     .community-chat-unread {
         background: #dc3545;
         color: #fff;
     }
 
-    /* プロフィールへのリンク */
+    /* Link to the profile */
     .community-profile-link {
         text-decoration: none;
     }
@@ -528,7 +528,7 @@
         list-style: none;
     }
 
-    /* メッセージがないとき・読み込み中の案内（リストの中央に出す） */
+    /* Center the empty-state or loading message in the list */
     .community-chat-empty {
         position: absolute;
         inset: 0;
@@ -543,7 +543,7 @@
         display: none;
     }
 
-    /* 日付の区切り */
+    /* Date separator */
     .community-chat-day {
         align-self: center;
         margin: 16px 0 6px;
@@ -567,7 +567,7 @@
         align-self: flex-start;
     }
 
-    /* 同じ人の続けての発言は詰めて表示する */
+    /* Compact consecutive messages from the same person */
     .community-chat-item--grouped {
         margin-top: 3px;
     }
@@ -658,7 +658,7 @@
         font-size: 0.9em;
     }
 
-    /* 発言の横の時刻と削除ボタン */
+    /* Timestamp and delete button beside each message */
     .community-chat-side {
         display: flex;
         flex: 0 0 auto;
@@ -674,7 +674,7 @@
         flex-direction: row-reverse;
     }
 
-    /* 編集・削除ボタン */
+    /* Edit and delete buttons */
     .community-chat-edit-button,
     .community-chat-delete {
         padding: 0 2px;
@@ -692,7 +692,7 @@
         color: #dc3545;
     }
 
-    /* 発言の編集中はその場に入力欄を出す */
+    /* Show the input in place while a message is being edited */
     .community-chat-item--editing {
         width: 100%;
     }
@@ -789,7 +789,7 @@
         color: #fff;
     }
 
-    /* 画像を添付するボタン */
+    /* Attach-image button */
     .community-chat-attach {
         display: grid;
         width: 40px;
@@ -809,7 +809,7 @@
         color: #F58634;
     }
 
-    /* 送る前の画像の確認 */
+    /* Image preview before sending */
     .community-chat-attachment {
         display: flex;
         align-items: center;
@@ -856,7 +856,7 @@
         border-top: 0;
     }
 
-    /* チャットの中の画像（押すと元の大きさで開く） */
+    /* Chat image (click to open at its original size) */
     .community-chat-image {
         display: block;
         max-width: min(280px, 100%);
@@ -897,13 +897,13 @@
         }
     }
 
-    /* 参加中バッジと参加申請の数 */
+    /* Membership badge and join-request count */
     .community-joined-badge {
         background: #fdebdc;
         color: #F58634;
     }
 
-    /* 副管理者（モデレーター）の印 */
+    /* Moderator badge */
     .community-moderator-badge {
         background: #e7f1ff;
         color: #0a58ca;
@@ -911,8 +911,8 @@
         font-weight: 600;
     }
 
-    /* メンバーの管理ボタン（オーナーだけに表示）: オレンジの枠で目立たせる */
-    /* Bootstrap のボタンの変数で色を決める（押したとき・メニューを開いたときも同じ色にそろう） */
+    /* Member management buttons (owner only): highlight them with an orange outline */
+    /* Use Bootstrap button variables to keep the color consistent on hover and when the menu is open */
     .community-member-menu {
         --bs-btn-padding-x: 12px;
         --bs-btn-padding-y: 4px;
@@ -935,7 +935,7 @@
 
 @if ($canChat)
 <script>
-    // コミュニティチャット：Chat タブを開いている間、5秒ごとに新着メッセージを取りに行く
+    // Community chat: fetch new messages every five seconds while the Chat tab is open
     document.addEventListener('DOMContentLoaded', () => {
         const chat = document.querySelector('.community-chat');
         const pane = document.querySelector('#chat');
@@ -945,12 +945,12 @@
         const form = chat.querySelector('.community-chat-form');
         const input = form.querySelector('textarea');
         const button = form.querySelector('button[type="submit"]');
-        const groupWindow = 5 * 60 * 1000; // 同じ人の発言を1つにまとめる間隔
+        const groupWindow = 5 * 60 * 1000;         // Interval for grouping consecutive messages
         const preferredLocale = Intl.DateTimeFormat.supportedLocalesOf(@json(app()->getLocale()))[0] || 'en';
         const todayLabel = @json(__('Today'));
         const yesterdayLabel = @json(__('Yesterday'));
         const messages = [];
-        let editing = null; // 編集中のメッセージ { id, draft }
+        let editing = null;         // Message being edited: { id, draft }
         let lastId = 0;
         let syncedAt = '';
         let loading = false;
@@ -971,7 +971,7 @@
             return date.toLocaleDateString(preferredLocale, { month: 'short', day: 'numeric', year: 'numeric' });
         };
 
-        // 発言の位置に出す編集フォーム
+        // Edit form displayed beside a message
         const renderEditor = () => {
             const editor = document.createElement('form');
             editor.className = 'community-chat-edit';
@@ -997,7 +997,7 @@
             return editor;
         };
 
-        // 1件分の要素を作る（日が変わるときは日付の区切りも一緒に返す）
+        // Build one message element (include a date separator when the day changes)
         const renderMessage = (message, previous) => {
             const sentAt = new Date(message.datetime);
             const previousAt = previous ? new Date(previous.datetime) : null;
@@ -1019,7 +1019,7 @@
             item.classList.toggle('community-chat-item--editing', editing?.id === message.id);
             item.dataset.messageId = message.id;
 
-            // アイコンと名前からプロフィールを開ける（キーボード操作では名前のリンクだけを使う）
+            // Open the profile from the icon or name (keyboard users use only the name link)
             const profileUrl = message.sender.profile_url;
             const avatar = document.createElement(profileUrl ? 'a' : 'span');
             avatar.className = 'community-chat-avatar text-decoration-none';
@@ -1058,7 +1058,7 @@
             row.className = 'community-chat-row';
             const bubble = document.createElement('div');
             bubble.className = 'community-chat-bubble';
-            // 画像は押すと別のタブで元の大きさのまま開く
+            // Clicking an image opens it at its original size in a new tab
             if (message.image_url) {
                 const imageLink = document.createElement('a');
                 imageLink.className = 'community-chat-image';
@@ -1069,7 +1069,7 @@
                 image.src = message.image_url;
                 image.alt = `Photo from ${message.sender.name}`;
                 image.loading = 'lazy';
-                // 画像が読み込まれて高さが変わっても、一番下を見ていたら一番下のままにする
+                // Keep the view pinned to the bottom if it was there, even when an image load changes its height
                 image.addEventListener('load', () => {
                     if (list.scrollHeight - list.scrollTop - list.clientHeight < image.height + 60) {
                         list.scrollTop = list.scrollHeight;
@@ -1155,7 +1155,7 @@
             messages.push(message);
         };
 
-        // 消すと前後のまとまりや日付の区切りが変わるので、一覧を作り直す
+        // Rebuild the list because deleting a message can change adjacent groups and date separators
         const removeMessage = (id) => {
             const index = messages.findIndex((message) => message.id === id);
             if (index === -1) {
@@ -1169,14 +1169,14 @@
             focusEditor();
         };
 
-        // 入力に合わせて入力欄を広げる（上限は CSS の max-height）
+        // Expand the input as text is entered (up to CSS max-height)
         const fitTextarea = (textarea) => {
             textarea.style.height = 'auto';
             textarea.style.height = `${textarea.scrollHeight + 2}px`;
         };
         const resizeInput = () => fitTextarea(input);
 
-        // 1件だけ描き直す（他の発言の表示やスクロール位置はそのまま）
+        // Redraw one message without changing other messages or the scroll position
         const refreshMessage = (id) => {
             const index = messages.findIndex((message) => message.id === id);
             if (index !== -1) {
@@ -1210,7 +1210,7 @@
             list.querySelector(`[data-message-id="${id}"] .community-chat-edit-button`)?.focus();
         };
 
-        // 他の端末や他の人の編集を画面に反映する
+        // Reflect edits made by other devices or users
         const applyUpdate = (updated) => {
             const index = messages.findIndex((message) => message.id === updated.id);
             if (index === -1 || (messages[index].body === updated.body && messages[index].is_edited === updated.is_edited)) {
@@ -1223,7 +1223,7 @@
         const saveEdit = async (editor) => {
             const message = messages.find((candidate) => candidate.id === editing.id);
             const body = editor.querySelector('textarea').value.trim();
-            // 画像付きのメッセージは文字を空にしてもよい
+            // Image messages may have an empty text body
             if (!body && !message.image_url) {
                 status.textContent = 'A message cannot be empty.';
                 return;
@@ -1268,7 +1268,7 @@
             unreadFrom.querySelector('.community-chat-unread-more').textContent = senders.length > 1 ? ` +${senders.length - 1}` : '';
         };
 
-        // 別のタブを見ている間も未読数を更新する
+        // Update unread counts even while another tab is active
         const loadUnread = async () => {
             try {
                 const response = await fetch(chat.dataset.unreadUrl, {
@@ -1280,11 +1280,11 @@
                     setUnreadBadge(data.unread, data.senders);
                 }
             } catch {
-                // 次の更新でまた取りに行く
+                // Fetch again on the next poll
             }
         };
 
-        // Chat タブで表示できたメッセージまでを既読にする（失敗したら次の更新でやり直す）
+        // Mark messages displayed in the Chat tab as read (retry on the next poll if this fails)
         const markRead = async () => {
             if (lastId <= readId || !pane.classList.contains('active')) {
                 return;
@@ -1310,7 +1310,7 @@
             }
         };
 
-        // 既読にしたら、ナビバーのコミュニティ通知の数字とこのコミュニティのチャット通知を再読み込みなしで消す
+        // Once read, clear the navbar's community notification count and this community's chat notifications without reloading
         const updateNavbarNotifications = (count) => {
             if (typeof count !== 'number') {
                 return;
@@ -1352,11 +1352,11 @@
                 const data = await response.json();
                 const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
                 data.messages.forEach(appendMessage);
-                // 前回の取得以降に（自分や他の人が）消したメッセージを画面からも消す
+                // Remove messages deleted by the current user or others since the previous fetch
                 data.deleted_ids.forEach(removeMessage);
                 data.updated_messages.forEach(applyUpdate);
                 syncedAt = data.synced_at;
-                // 過去の発言を読み返しているときは勝手にスクロールしない
+                // Do not auto-scroll while the user is reading earlier messages
                 if (data.messages.length && (atBottom || !loaded)) {
                     list.scrollTop = list.scrollHeight;
                 }
@@ -1372,7 +1372,7 @@
             }
         };
 
-        // 画像の添付（選んだら送る前に小さく表示し、× で取り消せる）
+        // Image attachment (show a preview after selection; click × to remove it)
         const fileInput = form.querySelector('input[type="file"]');
         const attachment = chat.querySelector('.community-chat-attachment');
         const maxImageSize = 5 * 1024 * 1024;
@@ -1423,7 +1423,7 @@
             if (!message && !image) {
                 return;
             }
-            // 画像があるときはファイルごと送れる FormData で送る
+            // Use FormData to send the file when an image is attached
             const payload = new FormData();
             payload.append('message', message);
             if (image) {
@@ -1442,11 +1442,11 @@
                 });
                 const data = await response.json();
                 if (!response.ok) {
-                    // 入力の確認で弾かれたときは、最初のエラーの文を出す
+                    // If validation fails, show the first error message
                     throw new Error(Object.values(data.errors ?? {}).flat()[0] ?? data.message);
                 }
                 clearAttachment();
-                // 送信の間に届いた他の人のメッセージを先に取り込んでから自分の分を足す
+                // Add our message after first including other messages received during submission
                 await loadMessages();
                 appendMessage(data.message);
                 markRead();
@@ -1463,7 +1463,7 @@
             }
         });
 
-        // 編集の開始と取り消し
+        // Start or cancel editing
         list.addEventListener('click', (event) => {
             if (event.target.closest('.community-chat-edit-cancel')) {
                 status.textContent = '';
@@ -1525,7 +1525,7 @@
             }
         });
 
-        // 編集欄では Enter で保存、Shift+Enter で改行、Esc で取り消し
+        // In the editor, Enter saves, Shift+Enter inserts a newline, and Esc cancels
         list.addEventListener('keydown', (event) => {
             if (!event.target.matches('.community-chat-edit textarea')) {
                 return;
@@ -1539,7 +1539,7 @@
             }
         });
 
-        // ゴミ箱ボタンでメッセージを削除（本人かオーナーだけに表示される）
+        // Delete a message with the trash button (shown only to its author or the owner)
         list.addEventListener('click', async (event) => {
             const remove = event.target.closest('.community-chat-delete');
             if (!remove || !confirm({!! json_encode(__('Delete this message?'), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) !!})) {
@@ -1567,7 +1567,7 @@
             }
         });
 
-        // Enter で送信、Shift+Enter で改行
+        // Enter sends; Shift+Enter inserts a newline
         input.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
@@ -1578,7 +1578,7 @@
         input.addEventListener('input', resizeInput);
 
         document.querySelector('#chat-tab').addEventListener('shown.bs.tab', () => {
-            // カバー画像の下でも入力欄まで画面に入るようにする
+            // Keep the input visible below the cover image
             chat.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             setUnreadBadge(0);
             loadMessages();
@@ -1598,7 +1598,7 @@
 </script>
 @endif
 <script>
-    // #chat や #members 付きで開いたら（承認・送信後のリダイレクトなど）そのタブを表示する
+    // Activate the tab when opened with #chat or #members (for example, after approval or submission)
     document.addEventListener('DOMContentLoaded', () => {
         const tab = /^#[a-z]+$/.test(location.hash) && document.querySelector(`#communityTab [data-bs-target="${location.hash}"]`);
         if (tab) {

@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\EventsController;
 use App\Http\Controllers\Admin\CommunitiesController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\SiteSettingsController;
+use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityChatController;
 use App\Http\Controllers\CommunityMembershipController;
@@ -47,10 +48,11 @@ Route::get('/categories', [CategoryController::class, 'index'])->name('categorie
 Route::get('/categories/create', [CategoryController::class, 'create'])->name('categories.create');
 Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
 Route::get('/search', [HomeController::class, 'search'])->name('search');
-// 検索バーの下に出す候補（すべての検索バーで共通）
+// Suggestions displayed below every search bar
 Route::get('/search/suggest', \App\Http\Controllers\SearchSuggestionController::class)
     ->middleware('throttle:120,1')
     ->name('search.suggest');
+Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 Route::post('/language', [LanguageController::class, 'update'])->name('language.update');
 Route::get('/translate', [\App\Http\Controllers\TranslationController::class, 'index'])->name('translate');
@@ -73,7 +75,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
-    // 参加中のコミュニティは、コミュニティ一覧の「Joined Communities」で見る（古いアドレスはそこへ送る）
+    // Show joined communities under "Joined Communities" on the community list (redirect legacy URLs there)
     Route::get('/communities/joined', fn() => redirect()->route('community.index', ['filter' => 'joined']))->name('communities.joined');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{user}/conversation', [MessageController::class, 'conversation'])
@@ -116,28 +118,28 @@ Route::group(['middleware' => 'auth'], function () {
     });
 
     // Community(Souuuuuu)
-    // コミュニティ一覧・発見
+    // Community directory and discovery
     Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
 
-    // コミュニティ新規作成画面・保存
+    // Create and store a community
     Route::get('/community/create', [CommunityController::class, 'create'])->name('community.create');
     Route::post('/community', [CommunityController::class, 'store'])->name('community.store');
 
-    // コミュニティ詳細ページ
+    // Community details
     Route::get('/community/{id}', [CommunityController::class, 'show'])->name('community.show');
 
-    // コミュニティ内のイベント作成（フォームはイベントの作成ページと同じ）
+    // Create a community event using the event creation form
     Route::get('/community/{community}/events/create', [EventController::class, 'create'])->name('community.events.create');
     Route::post('/community/{community}/events', [EventController::class, 'store'])->name('community.events.store');
 
     Route::get('/community-chats', [CommunityChatController::class, 'communities'])->name('community.chats');
 
-    // コミュニティ編集画面・更新
+    // Edit and update a community
     Route::get('/community/{id}/edit', [CommunityController::class, 'edit'])->name('community.edit');
     Route::put('/community/{id}', [CommunityController::class, 'update'])->name('community.update');
     Route::delete('/community/{id}', [CommunityController::class, 'destroy'])->name('community.destroy');
 
-    // コミュニティ内チャット
+    // Community chat
     Route::get('/community/{id}/chat', [CommunityChatController::class, 'index'])->name('community.chat.index');
     Route::post('/community/{id}/chat', [CommunityChatController::class, 'store'])->name('community.chat.store');
     Route::get('/community/{id}/chat/unread', [CommunityChatController::class, 'unread'])->name('community.chat.unread');
@@ -151,14 +153,14 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])->name('reviews.translate');
     Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])->name('host-reviews.translate');
 
-    // コミュニティへの参加・退会・参加申請の承認
+    // Join and leave communities, and approve membership requests
     Route::post('/community/{id}/join', [CommunityMembershipController::class, 'join'])->name('community.join');
     Route::delete('/community/{id}/leave', [CommunityMembershipController::class, 'leave'])->name('community.leave');
     Route::post('/community/{id}/invitations', [CommunityMembershipController::class, 'invite'])->name('community.invitations.store');
     Route::patch('/community/{id}/invitations/accept', [CommunityMembershipController::class, 'accept'])->name('community.invitations.accept');
     Route::patch('/community/{id}/members/{user}', [CommunityMembershipController::class, 'approve'])->name('community.members.approve');
     Route::delete('/community/{id}/members/{user}', [CommunityMembershipController::class, 'remove'])->name('community.members.remove');
-    // 副管理者にする・外す、オーナーの引き継ぎ（どちらもオーナーだけ）
+    // Promote or demote moderators and transfer ownership (owner only)
     Route::patch('/community/{id}/members/{user}/role', [CommunityMembershipController::class, 'updateRole'])->name('community.members.role');
     Route::patch('/community/{id}/owner', [CommunityMembershipController::class, 'transferOwnership'])->name('community.owner.transfer');
 
@@ -277,7 +279,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
     // Bookmark
-    // ブックマークした一覧は、イベント一覧の「Bookmark」で見る（古いアドレスはそこへ送る）
+    // Show bookmarks on the event list under "Bookmark" (redirect legacy URLs there)
     Route::get('/bookmarks', fn() => redirect()->route('events.index', ['bookmark' => 1]))->name('bookmark');
     Route::post('/events/{event}/bookmark', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::delete('/events/{event}/bookmark', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');

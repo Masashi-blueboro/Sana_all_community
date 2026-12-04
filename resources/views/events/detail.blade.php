@@ -217,7 +217,7 @@
 
     <div class="container py-4" style="max-width: 1000px;">
 
-        {{-- back（コミュニティ内のイベントはそのコミュニティへ戻る） --}}
+        {{-- Back (community events return to their community) --}}
         @if ($event->community)
             <a href="{{ route('community.show', $event->community) }}"
                 class="text-decoration-none text-dark d-inline-block mb-3">&larr; {{ __('Back to') }}
@@ -341,12 +341,12 @@
                         @endauth
                     </div>
                 </div>
-                {{-- reviews (イベント終了後だけ) --}}
+                {{-- Reviews (only after the event ends) --}}
                 @if ($hasEnded)
                     <div class="event-card">
                         <h5 class="mb-3">{{ __('Reviews') }}({{ $reviewCount }})</h5>
 
-                        {{-- 平均と評価ごとの棒グラフ --}}
+                        {{-- Average rating and per-rating bar chart --}}
                         <div class="d-flex align-items-center gap-4 mb-3">
                             <div class="text-center">
                                 <div class="fs-2">{{ $averageRating }}</div>
@@ -372,7 +372,7 @@
                             </div>
                         </div>
 
-                        {{-- 投稿フォーム(参加した人だけ) --}}
+                        {{-- Review form (attendees only) --}}
                         @if ($canReview)
                             <form action="{{ route('events.reviews.store', $event) }}" method="POST"
                                 class="border rounded p-3 mb-3">
@@ -401,7 +401,7 @@
                             <p class="event-help">{{ __('You have already reviewed this event.') }}</p>
                         @endif
 
-                        {{-- レビュー一覧 --}}
+                        {{-- Review list --}}
                         @forelse ($event->reviews as $review)
                             <div class="d-flex gap-2 mb-3">
                                 <a href="{{ route('profile.show', $review->user_id) }}"
@@ -621,7 +621,7 @@
                     @endif
                 </div>
 
-                {{-- コミュニティ内のイベントはオーナーだけここから削除できる（中止済み・終了後も可） --}}
+                {{-- Only the owner can delete a community event here (including cancelled or ended events) --}}
                 @if ($isOwner && $event->community_id)
                     <button type="button" class="btn btn-outline-danger w-100 mb-3" data-bs-toggle="modal"
                         data-bs-target="#deleteEventModal{{ $event->id }}">

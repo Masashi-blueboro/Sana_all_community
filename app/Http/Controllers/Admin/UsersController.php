@@ -89,10 +89,10 @@ class UsersController extends Controller
         return redirect()->route('admin.users')->with('status', __('User role updated.'));
     }
 
-     // ユーザー詳細画面：その人のアクティブ状況や好みのカテゴリを表示
+     // User details: show their activity status and preferred categories
     public function show(User $user)
     {
-        // このユーザーのカテゴリー閲覧統計（累計）
+        // This user's cumulative category view statistics
         $userCategoryStats = DB::table('category_views')
             ->join('categories', 'category_views.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('COUNT(*) as view_count'))
@@ -101,7 +101,7 @@ class UsersController extends Controller
             ->orderBy('view_count', 'desc')
             ->get();
 
-        // このユーザーの直近のアクティビティログ（ページビュー履歴など）
+        // This user's recent activity log (such as page-view history)
         $recentPageViews = DB::table('page_views')
             ->where('user_id', $user->id)
             ->orderBy('created_at', 'desc')

@@ -74,14 +74,14 @@ class HelpController extends Controller
 
         $query = Help::query()
             ->where(function ($visibilityQuery) {
-                // 公開中かつ開催日が過ぎていないHelpは全員に表示
+                // Show published Help listings to everyone if their event date has not passed
                 $visibilityQuery->where(function ($publishedQuery) {
                     $publishedQuery
                         ->where('status', 'published')
                         ->whereDate('event_start_at', '>=', today());
                 });
 
-                // キャンセル済みHelpはオーナー本人だけに表示
+                // Show cancelled Help listings only to their owner
                 if (Auth::check()) {
                     $visibilityQuery->orWhere(function ($cancelledQuery) {
                         $cancelledQuery
@@ -95,7 +95,7 @@ class HelpController extends Controller
                 'user',
                 'category:id,name',
             ])
-            // サイト共通の検索ルール（タイトル・会社名・説明・場所・カテゴリー名。言葉を分けると全部を含むもの）
+            // Site-wide search rules (title, company name, description, location, and category; all split terms must match)
             ->when($request->filled('keyword'), fn($query) => $query->search($request->input('keyword')))
             ->when($request->filled('category_id'), function ($query) use ($request) {
                 $query->where(
@@ -151,7 +151,7 @@ class HelpController extends Controller
 
         ///////////////////////// Application Filter /////////////////////////
         if ($confirmedOnly) {
-            // 承認済みの応募だけ
+            // Approved applications only
             if (Auth::check()) {
                 $query->whereHas('applications', function ($applicationQuery) {
                     $applicationQuery
@@ -162,7 +162,7 @@ class HelpController extends Controller
                 $query->whereRaw('1 = 0');
             }
         } elseif ($registeredOnly) {
-            // 承認待ち、または却下済みの応募だけ
+            // Pending or rejected applications only
             if (Auth::check()) {
                 $query->whereHas('applications', function ($applicationQuery) {
                     $applicationQuery
@@ -425,7 +425,7 @@ class HelpController extends Controller
 
         $data = $request->validated();
 
-        // フォームの image はDBカラムではないため除外
+        // Exclude image because it is not a database column
         unset($data['image']);
 
         $oldImagePath = $help->image_path;
@@ -439,12 +439,12 @@ class HelpController extends Controller
             $data['image_path'] = $newImagePath;
         }
 
-        // 変わった項目を調べてから保存する
+        // Check which fields changed before saving
         $help->fill($data);
         $changedFields = array_diff(array_keys($help->getDirty()), ['image_crop']);
         $help->save();
 
-        // 画像の位置調整以外が変わっていたら、応募中・採用済みの人に通知する
+        // Notify applicants with pending or approved applications if any field other than the image crop changes
         if ($changedFields !== []) {
             $owner = Auth::user();
 
@@ -467,7 +467,7 @@ class HelpController extends Controller
             }
         }
 
-        // DB更新後に古い画像を削除
+        // Delete the old image after updating the database
         if ($newImagePath && $oldImagePath) {
             Storage::disk('public')->delete($oldImagePath);
         }

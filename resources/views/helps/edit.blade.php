@@ -453,7 +453,7 @@
                         {{ $message }}
                     </div>
                 @enderror
-                {{-- 地図で場所を選ぶ --}}
+                {{-- Choose a location on the map --}}
                 <div class="d-flex align-items-center gap-2 mt-3 mb-2">
                     <button type="button" id="location-search-btn" class="btn btn-outline-secondary btn-sm">
                         <i class="fa-solid fa-magnifying-glass"></i> {{ __('Find on map') }}
@@ -587,7 +587,7 @@
             </div>
         </form>
     </div>
-    {{-- 地図（Leaflet + OpenStreetMap） --}}
+    {{-- Map (Leaflet + OpenStreetMap) --}}
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
@@ -597,7 +597,7 @@
             const searchBtn = document.getElementById('location-search-btn');
             if (!input || !mapEl || !searchBtn) return;
 
-            // 最初はセブ市を表示
+            // Initially show Cebu City
             const map = L.map(mapEl).setView([10.3157, 123.8854], 13);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
@@ -614,7 +614,7 @@
                 }
             }
 
-            // 長い住所を「場所, 市, 国」の形に短くする（最大100文字）
+            // Shorten long addresses to "place, city, country" (up to 100 characters)
             function shortAddress(data) {
                 const a = data.address || {};
                 const parts = [
@@ -626,7 +626,7 @@
                 return text.slice(0, 100);
             }
 
-            // 地図をクリック → ピンを立てて住所を入力欄に入れる
+            // Click the map to drop a pin and fill in the address field
             map.on('click', async function(e) {
                 placeMarker(e.latlng.lat, e.latlng.lng);
                 try {
@@ -640,7 +640,7 @@
                 }
             });
 
-            // 「Find on map」→ 入力した住所を地図で探す
+            // "Find on map" searches the map for the entered address
             searchBtn.addEventListener('click', async function() {
                 const q = input.value.trim();
                 if (!q) return;
@@ -662,7 +662,7 @@
                 }
             });
 
-            // バリデーションエラーで戻ってきたときは、入力済みの住所を地図に表示
+            // Show the entered address on the map when returning after a validation error
             if (input.value.trim()) {
                 searchBtn.click();
             }

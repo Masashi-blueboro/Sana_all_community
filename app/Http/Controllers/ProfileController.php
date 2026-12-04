@@ -50,7 +50,7 @@ class ProfileController extends Controller
         if (!in_array($eventFilter, $allowedEventFilters, true)) {
             $eventFilter = 'all';
         }
-        // 招待のみのコミュニティのイベントは、そのコミュニティが見えない人のプロフィール表示には出さない
+        // Hide events in invite-only communities from profiles of users who cannot see those communities
         $events = $user->eventsOwned()
             ->visibleTo(Auth::user())
             ->with('categories')
@@ -93,7 +93,7 @@ class ProfileController extends Controller
         $eventReviews = null;
         $hostReviews = null;
         $visibleHostedEvent = function ($query) use ($user, $isOwnProfile) {
-            // 招待のみのコミュニティのイベントの評価は、そのコミュニティが見えない人には集計・表示しない
+            // Do not aggregate or show ratings for events in invite-only communities to users who cannot see them
             $query->where('owner_id', $user->id)->visibleTo(Auth::user());
             if (!$isOwnProfile) {
                 $query->where('visibility', 'public')->where('status', 'published');

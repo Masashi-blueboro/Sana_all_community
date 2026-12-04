@@ -11,7 +11,7 @@ class Community extends Model
 {
     use SoftDeletes;
 
-    // 作成フォームと一覧の絞り込みで使うカテゴリー
+    // Categories used by the creation form and list filters
     public const CATEGORIES = ['Creative', 'Technology', 'Outdoors', 'Learning', 'Wellness', 'Other'];
 
     private const LOCALIZED_CATEGORIES = [
@@ -37,9 +37,9 @@ class Community extends Model
     ];
 
     /**
-     * カバー画像の見せ方（作成・編集画面で調整した位置とズーム）。<img> の style に入れる。
-     * イベントの Event::imageStyle と同じ出し方：写真全体を枠に入れて（contain）、位置を決めてズームする。
-     * 調整していないときは null（今までどおり写真全体を出す）。
+     * Cover image display style using the position and zoom set on the create/edit form; used in the <img> style.
+     * Matches Event::imageStyle: fit the entire photo inside the frame (contain), then position and zoom it.
+     * Returns null when no adjustment has been made (show the entire photo as before).
      */
     public function imageStyle(): ?string
     {
@@ -47,7 +47,7 @@ class Community extends Model
     }
 
     /**
-     * アイコンの見せ方（カバー画像と同じ出し方）。調整していないときは null。
+     * Icon display style (same as the cover image); returns null when no adjustment has been made.
      */
     public function iconStyle(): ?string
     {
@@ -79,14 +79,14 @@ class Community extends Model
     }
 
     /**
-     * 検索（サイト共通のルール App\Support\Search）: 名前・説明・場所・カテゴリー・主催者（オーナー）
-     * カテゴリーは英語で保存しているので、どの言語の表示名（スポーツ など）で探しても見つかる
+     * Search using the site-wide rules in App\Support\Search: name, description, location, category, and organizer (owner).
+     * Categories are stored in English, so they can be found by their display names in any language.
      */
     public function scopeSearch($query, ?string $keyword)
     {
         return Search::apply($query, $keyword, function ($query, string $like, string $word) {
             $categories = Search::communityCategories($word);
-            // 主催者はイベントと同じく、名前かユーザー名（@ を付けてもよい）で探せる
+            // As with events, organizers can be found by name or username (with or without @)
             $username = '%'.ltrim($word, '@').'%';
             $query->where($this->qualifyColumn('name'), 'like', $like)
                 ->orWhere($this->qualifyColumn('description'), 'like', $like)
@@ -98,7 +98,7 @@ class Community extends Model
     }
 
     /**
-     * プログラムに書いてある、各言語でのカテゴリーの表示名（Creative → クリエイティブ など）
+     * Category display names in each language, defined in the code (for example, Creative → its localized label)
      */
     public static function localizedCategoryNames(string $category): array
     {
@@ -155,13 +155,13 @@ class Community extends Model
         return $this->hasMany(CommunityChatRead::class);
     }
 
-    // まだ読んでいない他の人のメッセージの数
+    // Count unread messages from other people
     public function unreadMessagesCountFor(User $user): int
     {
         return $this->unreadMessages($user)->count();
     }
 
-    // 未読メッセージを送った人の名前（最近送った人から順に）
+    // Names of people who sent unread messages, ordered by most recent message
     public function unreadSenderNamesFor(User $user): array
     {
         return $this->unreadMessages($user)
@@ -184,7 +184,7 @@ class Community extends Model
             ->where('user_id', '!=', $user->id);
     }
 
-    // 招待のみ（private）のコミュニティは、オーナー・メンバー・招待中の人にしか見せない
+    // Show invite-only (private) communities only to their owners, members, and invitees
     public function scopeVisibleTo($query, ?User $user)
     {
         return $query->where(function ($query) use ($user) {
@@ -211,7 +211,7 @@ class Community extends Model
             || $this->memberships()->where('user_id', $user->id)->whereIn('status', ['approved', 'invited'])->exists();
     }
 
-    // 副管理者（モデレーター）: オーナーが承認済みメンバーの中から選ぶ
+    // Moderator: selected by the owner from approved members
     public function isModerator(?User $user): bool
     {
         if (! $user) {
@@ -225,13 +225,13 @@ class Community extends Model
             ->exists();
     }
 
-    // オーナーか副管理者なら、参加申請の承認とチャットの削除ができる
+    // The owner or a moderator can approve join requests and delete chat messages
     public function canManage(?User $user): bool
     {
         return $user !== null && ($this->owner_id === $user->id || $this->isModerator($user));
     }
 
-    // 参加申請の通知を受け取る人（オーナーと副管理者）
+    // People who receive join-request notifications (the owner and moderators)
     public function managerIds()
     {
         return $this->memberships()
@@ -244,7 +244,7 @@ class Community extends Model
             ->values();
     }
 
-    // オーナーか承認済みメンバーならチャットに参加できる
+    // The owner and approved members can use the chat
     public function hasMember(?User $user): bool
     {
         if (! $user) {

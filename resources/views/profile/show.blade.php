@@ -2,7 +2,7 @@
 
 @section('title', __('Profile').' · '.$user->name)
 
-{{-- コミュニティと同じ大きさにそろえるため、共通レイアウトの左サイドバーにプロフィールのメニューを出す --}}
+{{-- Put the profile menu in the shared layout's left sidebar to match the community page dimensions --}}
 @section('sidebar', 'profile')
 
 @section('content')
@@ -13,7 +13,7 @@
         $cover = $imageUrl($user->profile?->cover_image, 'data:image/svg+xml,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="450"></svg>'));
         $avatar = $imageUrl($user->profile?->avatar, asset('images/onlylogo.jpg'));
     @endphp
-    {{-- 中身の幅はコミュニティのページと同じ container にする --}}
+    {{-- Use the same container width as the community page --}}
     <div class="container py-4">
     <div class="profile-page profile-overview {{ (int) auth()->id() !== (int) $user->id ? 'profile-visitor' : '' }}">
 
@@ -336,7 +336,7 @@
                         @forelse ($joinedCommunities as $community)
                             <article class="card h-100 overflow-hidden profile-community-card">
                                 <a href="{{ route('community.show', $community->id) }}" class="d-block overflow-hidden" style="isolation: isolate;">
-                                    {{-- 作成・編集画面で決めた位置とズームで出す（イベントと同じ出し方。決めていなければ今までどおり枠いっぱい） --}}
+                                    {{-- Use the position and zoom set on the create/edit form (same as events; fill the frame if unset) --}}
                                     <img src="{{ $imageUrl($community->image, asset('images/onlylogo.jpg')) }}" alt="{{ $community->name }}" class="w-100 d-block" style="height: 160px; {{ ($community->image ? $community->imageStyle() : null) ?? 'object-fit: cover;' }}" loading="lazy">
                                 </a>
                                 <div class="card-body">

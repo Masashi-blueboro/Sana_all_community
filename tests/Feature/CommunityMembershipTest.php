@@ -58,7 +58,7 @@ class CommunityMembershipTest extends TestCase
         $this->actingAs($owner)
             ->get(route('community.show', $community->id))
             ->assertSee('Join requests')
-            // ナビバーのコミュニティ通知には「Join request from 〇〇」と送り主が出る
+            // The navbar's community notification shows "Join request from {username}" with the sender's name
             ->assertSee('Join request from')
             ->assertSee(route('community.members.approve', [$community->id, $user->id]), false);
 
@@ -74,7 +74,7 @@ class CommunityMembershipTest extends TestCase
             'related_id' => $community->id,
         ]);
 
-        // ナビバーのコミュニティ通知に承認の結果が出る
+        // The approval result appears in the navbar's community notifications
         $this->actingAs($user)
             ->get(route('community.show', $community->id))
             ->assertSee('Your join request was approved');
@@ -117,7 +117,7 @@ class CommunityMembershipTest extends TestCase
         [$community] = $this->community('private');
         $user = User::factory()->create();
 
-        // 招待されていない人には、招待のみのコミュニティのページ自体を見せない
+        // Users who were not invited cannot access the invite-only community page
         $this->actingAs($user)
             ->get(route('community.show', $community->id))
             ->assertNotFound();

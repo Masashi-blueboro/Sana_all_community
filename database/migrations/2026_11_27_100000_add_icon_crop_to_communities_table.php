@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('communities', function (Blueprint $table) {
-            // アイコンの表示位置とズーム（カバー画像の image_crop と同じ形）。空なら今までどおり写真全体を出す
+            // Icon position and zoom (same format as the cover image's image_crop). Empty means show the full photo as before.
             $table->json('icon_crop')->nullable()->after('icon');
         });
     }

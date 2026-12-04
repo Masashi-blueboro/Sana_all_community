@@ -127,7 +127,7 @@ class AdminEventsTest extends TestCase
 
     public function test_updating_an_event_with_the_database_queue_does_not_touch_the_job_postings_table(): void
     {
-        // 本番と同じくデータベースのキューを使う（テストの設定はふだん sync）
+        // Use the database queue as in production (tests normally use sync)
         config(['queue.default' => 'database']);
         $admin = User::factory()->create(['role' => 'admin']);
         $event = $this->makeEvent(User::factory()->create());
@@ -151,7 +151,7 @@ class AdminEventsTest extends TestCase
             ->assertRedirect(route('admin.events'))
             ->assertSessionHas('status');
 
-        // 参加者への通知の仕事はキュー用のテーブルに積まれ、help（元の求人の jobs）のテーブルには入らない
+        // Attendee notification jobs are queued in the queue table, not help (the jobs table repurposed for listings)
         $this->assertDatabaseCount('queue_jobs', 1);
         $this->assertDatabaseCount('helps', 0);
         $this->assertStringContainsString('NotifyEventParticipantsOnUpdateJob', \DB::table('queue_jobs')->value('payload'));

@@ -79,11 +79,11 @@ class HelpApplicationController extends Controller
     }
 
     /**
-     * 掲載者向け応募者一覧
+     * List applicants for the listing owner
      */
     public function index(Help $help)
     {
-        // 求人を作成した本人だけが閲覧可能
+        // Only the user who created the listing can view it
         abort_unless(
             Auth::id() === $help->user_id,
             403
@@ -103,7 +103,7 @@ class HelpApplicationController extends Controller
     }
 
     /**
-     * 応募の承認・拒否
+     * Approve or reject an application
      */
     public function updateStatus(
         Request $request,
@@ -115,7 +115,7 @@ class HelpApplicationController extends Controller
             403
         );
 
-        // 別の求人の応募を操作できないようにする
+        // Prevent actions on applications for a different listing
         abort_unless(
             (int) $application->help_id === (int) $help->id,
             404
@@ -165,19 +165,19 @@ class HelpApplicationController extends Controller
 
 
     /**
-     * ユーザー自身の応募を取り消す
+     * Withdraw the current user's application
      */
     public function cancel(
         Help $help,
         HelpApplication $application
     ) {
-        // 別のHelpに紐づく応募を操作できないようにする
+        // Prevent actions on an application linked to a different Help
         abort_unless(
             (int) $application->help_id === (int) $help->id,
             404
         );
 
-        // 自分の応募だけ取り消し可能
+        // Users can withdraw only their own applications
         abort_unless(
             (int) $application->user_id === (int) Auth::id(),
             403

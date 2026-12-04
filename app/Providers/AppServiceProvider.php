@@ -78,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function ($view): void {
             $currentUserId = Auth::id();
+            /** @var User|null $currentUser */
             $currentUser = Auth::user();
             $storedOrder = json_decode((string) SiteSetting::get('header_category_order', ''), true);
             $categoryOrder = array_values(array_filter(is_array($storedOrder) ? $storedOrder : ['Events', 'Meet up', 'Sports', 'Exchange', 'Jobs', 'Help']));
@@ -86,13 +87,13 @@ class AppServiceProvider extends ServiceProvider
                 ->whereIn('name', $categoryOrder)
                 ->with(['translations' => fn ($query) => $query->where('field', 'name')->where('target_language', app()->getLocale())])
                 ->get()
-                // データベースの名前が小文字（sports など）でも同じカテゴリーとして扱う
+                // Treat lowercase database names (such as sports) as the same category
                 ->keyBy(fn (Category $category) => mb_strtolower($category->name));
             $categories = collect($categoryOrder)->mapWithKeys(function (string $label) use ($storedCategories): array {
                 $category = $storedCategories->get(mb_strtolower($label));
 
-                // データベースに無いカテゴリーも、用意してある訳で今の言語にする
-                // （英語のときは、データベースの表記（sports など）ではなく並び順の設定の表記をそのまま出す）
+                // Localize categories not in the database using the available translations
+                // For English, use the label from the configured order instead of the database value (such as sports).
                 $name = app()->getLocale() === 'en'
                     ? $label
                     : ($category?->localized_name ?? Category::localizeName($label));
@@ -147,7 +148,7 @@ class AppServiceProvider extends ServiceProvider
                 ? UserNotification::query()
                     ->where('user_id', $currentUserId)
                     ->whereNull('read_at')
-                    // コミュニティ通知と、メッセージ欄に出すコメント・問い合わせはベルから外す
+                    // Exclude community notifications and comments/contact messages shown in their own sections from the bell
                     ->notCommunityHeaderFilter()
                     ->whereNotIn('type', ['event_comment', 'admin_contact'])
                     ->with('related')
@@ -159,7 +160,7 @@ class AppServiceProvider extends ServiceProvider
                 ? UserNotification::query()
                     ->where('user_id', $currentUserId)
                     ->whereNull('read_at')
-                    // コミュニティ通知と、メッセージ欄に出すコメント・問い合わせはベルから外す
+                    // Exclude community notifications and comments/contact messages shown in their own sections from the bell
                     ->notCommunityHeaderFilter()
                     ->whereNotIn('type', ['event_comment', 'admin_contact'])
                     ->count()
@@ -209,7 +210,7 @@ class AppServiceProvider extends ServiceProvider
                     ->communityHeaderFilter()
                     ->count()
                 : 0;
-            // 確認済み（既読）の通知はコミュニティ通知欄から消す（過去の分は Show All で見られる）
+            // Hide read notifications from the community notifications section (older items remain available under Show All)
             $communityNotifications = $currentUserId
                 ? UserNotification::query()
                     ->where('user_id', $currentUserId)
@@ -246,7 +247,7 @@ class AppServiceProvider extends ServiceProvider
                     ->get(['id', 'username'])
                     ->filter(fn (User $recipient): bool => $currentUser?->canDirectMessageWith($recipient))
                 : collect();
-            // ログイン中のセッションのうち、直近5分以内に操作があったユーザーをオンラインとみなす
+            // Consider users with activity in the last five minutes to be online
             $onlineUserIds = DB::table('sessions')
                 ->whereNotNull('user_id')
                 ->where('last_activity', '>=', now()->subMinutes(5)->getTimestamp())
@@ -254,7 +255,7 @@ class AppServiceProvider extends ServiceProvider
                 ->pluck('user_id')
                 ->map(fn ($userId): int => (int) $userId)
                 ->all();
-            // セッションがDB以外(file等)でも判定できるよう、キャッシュ上のアクセス記録も併用する
+            // Also use cached activity records so this works with non-database session drivers (such as file)
             $presenceCandidateIds = $messageRecipients->pluck('id')
                 ->merge(collect($chats)->map(fn ($chat) => $chat['participant']->id ?? null))
                 ->filter()
@@ -318,13 +319,13 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFour(); 
         // or Paginator::useBootstrapFour();
 
-        // headerを含む共通コンポーネント（例: layouts.app や partials.header）にデータを渡す
+        // Pass data to shared components that include the header (for example, layouts.app or partials.header)
         View::composer(['layouts.app', 'partials.header'], function ($view) {
         
         $userId = Auth::id();
         $sessionId = session()->getId();
 
-        // 1. ログインユーザーまたはゲストの「よく見るカテゴリーID」を取得（直近30日間）
+        // 1. Get the IDs of categories frequently viewed by the signed-in user or guest over the last 30 days
         $frequentCategoryIds = DB::table('category_views')
             ->select('category_id')
             ->where(function($query) use ($userId, $sessionId) {
@@ -337,12 +338,12 @@ class AppServiceProvider extends ServiceProvider
             ->where('created_at', '>=', now()->subDays(30))
             ->groupBy('category_id')
             ->orderByRaw('COUNT(*) DESC')
-            ->take(3) // ショートカット用の上位3件
+            ->take(3) // Top three for shortcuts
             ->pluck('category_id');
 
-        // 2. 該当カテゴリーのモデルを取得（データがない場合はデフォルトのカテゴリーを入れる）
+        // 2. Get the corresponding category models (use the default categories if there is no data)
         if ($frequentCategoryIds->isNotEmpty()) {
-            // よく見る順に並べる（MySQL 専用の FIELD() を使わず、テスト用の SQLite でも動くようにする）
+            // Keep the most-viewed order without MySQL-specific FIELD(), so this also works with SQLite tests
             $personalizedCategories = Category::whereIn('id', $frequentCategoryIds)
                 ->with(['translations' => fn ($query) => $query
                     ->where('field', 'name')
@@ -351,7 +352,7 @@ class AppServiceProvider extends ServiceProvider
                 ->sortBy(fn (Category $category) => $frequentCategoryIds->search($category->id))
                 ->values();
         } else {
-            // 閲覧履歴がない場合は、全体の「人気カテゴリー」をデフォルト表示
+            // Show the overall popular categories by default when there is no view history
             $popularIds = DB::table('category_views')
                 ->select('category_id')
                 ->groupBy('category_id')
@@ -366,7 +367,7 @@ class AppServiceProvider extends ServiceProvider
                 ->get();
         }
 
-        // ビューに配列として渡す
+        // Pass the categories to the view as an array
         $view->with('headerShortcuts', $personalizedCategories);
         });
     }

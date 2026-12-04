@@ -10,7 +10,7 @@ class UserNotification extends Model
 {
     protected $table = 'notifications';
 
-    // ヘッダーのコミュニティ通知欄に出す種類（ベルの一般通知からは外す）
+    // Types shown in the community notifications section of the header (excluded from general bell notifications)
     public const COMMUNITY_TYPES = [
         'community_join_request',
         'community_join_approved',

@@ -25,7 +25,7 @@ class PrivateCommunityEventTest extends TestCase
             'end_at' => now()->addWeek()->addHours(2),
             'join_till' => now()->addDays(6),
         ]);
-        // 詳細ページの閲覧記録にカテゴリーが必要（作成フォームでも必須）
+        // The details-page view record requires a category, as does the creation form
         $event->categories()->attach(Category::create(['name' => 'Sample ' . Str::random(6)])->id);
 
         return $event;
@@ -103,7 +103,7 @@ class PrivateCommunityEventTest extends TestCase
         ['member' => $member, 'secretEvent' => $event] = $this->setUpCommunities();
         $this->actingAs($member)->post(route('bookmarks.store', $event->id))->assertRedirect();
 
-        // コミュニティを抜けたら、ブックマーク一覧にも出ない
+        // After leaving the community, the event no longer appears in the bookmark list
         $event->community->memberships()->where('user_id', $member->id)->delete();
 
         $this->actingAs($member)
