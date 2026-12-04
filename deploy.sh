@@ -10,4 +10,6 @@ php artisan view:cache
 php artisan migrate --force
 php artisan db:seed --class=HelpCategorySeeder --force
 
+(while true; do php artisan schedule:run >> /dev/stdout 2>&1; sleep 60; done) &
+
 apache2-foreground

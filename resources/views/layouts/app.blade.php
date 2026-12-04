@@ -718,8 +718,14 @@
         .all-navbar .nav-link:focus-visible,
         .all-navbar .btn-create:hover,
         .all-navbar .btn-create:focus-visible {
+            border-radius: 0.5rem;
             background-color: rgba(192, 245, 245, 0.5) !important;
             box-shadow: 0 0.25rem 0.75rem rgba(18, 107, 107, 0.28);
+        }
+
+        .all-navbar .header-list:hover,
+        .all-navbar .header-list-ja:hover {
+            background-color: transparent !important;
         }
 
         .header-list,
@@ -765,6 +771,7 @@
             .all-navbar > .navbar-nav > .category-nav:first-child > .category-menu {
                 display: flex !important;
                 position: static !important;
+                transform: translateY(2px) !important;
                 flex-wrap: nowrap;
                 min-width: 0;
                 overflow: hidden;
@@ -1438,12 +1445,6 @@
 
         .navbar-brand .h5 {
             font-size: clamp(0.7rem, 1vw, 1.1rem);
-        }
-
-        /* Move the header category items up slightly. */
-        .all-navbar .category-position {
-            position: relative;
-            top: -6px;
         }
 
         /* Keep every header element in one horizontal row at all widths. */
