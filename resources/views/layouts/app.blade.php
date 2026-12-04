@@ -1871,7 +1871,7 @@
                                                                 @if (in_array($communityNotification->type, ['event_canceled', 'event_cancelled'], true))
                                                                     {{-- イベント中止通知: コミュニティ名またはイベント名、イベント名、理由 --}}
                                                                     <span class="d-block">{{ $communityNotification->related?->community?->name ?? __('Event') }}</span>
-                                                                    <span class="d-block small text-danger">{{ __('Event canceled') }}: {{ $communityNotification->related?->title }}</span>
+                                                                    <span class="d-block small text-danger">{{ __('Event cancelled') }}: {{ $communityNotification->related?->title }}</span>
                                                                     @if ($communityNotification->related?->cancel_reason)
                                                                         <span class="d-block small text-secondary">{{ __('Reason') }}: {{ \Illuminate\Support\Str::limit($communityNotification->related->cancel_reason, 80) }}</span>
                                                                     @endif
