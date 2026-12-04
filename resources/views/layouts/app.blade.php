@@ -718,8 +718,14 @@
         .all-navbar .nav-link:focus-visible,
         .all-navbar .btn-create:hover,
         .all-navbar .btn-create:focus-visible {
+            border-radius: 0.5rem;
             background-color: rgba(192, 245, 245, 0.5) !important;
             box-shadow: 0 0.25rem 0.75rem rgba(18, 107, 107, 0.28);
+        }
+
+        .all-navbar .header-list:hover,
+        .all-navbar .header-list-ja:hover {
+            background-color: transparent !important;
         }
 
         .header-list,
@@ -765,6 +771,7 @@
             .all-navbar > .navbar-nav > .category-nav:first-child > .category-menu {
                 display: flex !important;
                 position: static !important;
+                transform: translateY(2px) !important;
                 flex-wrap: nowrap;
                 min-width: 0;
                 overflow: hidden;
@@ -1440,12 +1447,6 @@
             font-size: clamp(0.7rem, 1vw, 1.1rem);
         }
 
-        /* Move the header category items up slightly. */
-        .all-navbar .category-position {
-            position: relative;
-            top: -6px;
-        }
-
         /* Keep every header element in one horizontal row at all widths. */
         .navbar,
         .navbar > .container-fluid {
@@ -1732,6 +1733,7 @@
                                                                 <strong class="flex-grow-1 text-truncate" style="min-width: 0;">
                                                                     {{ $chat['participant']->username ?: __('Unknown user') }}
                                                                 </strong>
+                                                                <x-presence-status :online="in_array((int) $chat['participant']->id, $onlineUserIds, true)" class="flex-shrink-0" />
                                                                 @if ($chat['last_message']->created_at)
                                                                     <time class="small text-muted text-nowrap flex-shrink-0" datetime="{{ $chat['last_message']->created_at->toIso8601String() }}">
                                                                         {{ \App\Support\LocalizedValue::dateTime($chat['last_message']->created_at) }}
@@ -1869,7 +1871,7 @@
                                                                 @if (in_array($communityNotification->type, ['event_canceled', 'event_cancelled'], true))
                                                                     {{-- イベント中止通知: コミュニティ名またはイベント名、イベント名、理由 --}}
                                                                     <span class="d-block">{{ $communityNotification->related?->community?->name ?? __('Event') }}</span>
-                                                                    <span class="d-block small text-danger">{{ __('Event cancelled') }}: {{ $communityNotification->related?->title }}</span>
+                                                                    <span class="d-block small text-danger">{{ __('Event canceled') }}: {{ $communityNotification->related?->title }}</span>
                                                                     @if ($communityNotification->related?->cancel_reason)
                                                                         <span class="d-block small text-secondary">{{ __('Reason') }}: {{ \Illuminate\Support\Str::limit($communityNotification->related->cancel_reason, 80) }}</span>
                                                                     @endif
@@ -2126,6 +2128,7 @@
                                                 </span>
                                                 <span class="text-start">
                                                     <strong class="d-block">{{ $recipient->username ?: __('Unknown user') }}</strong>
+                                                    <x-presence-status :online="in_array((int) $recipient->id, $onlineUserIds, true)" />
                                                 </span>
                                             </button>
                                         @empty

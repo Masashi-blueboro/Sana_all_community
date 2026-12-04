@@ -335,7 +335,50 @@
                 justify-content: space-between;
             }
 
+            .admin-table-wrap {
+                overflow-x: visible;
+            }
 
+            .admin-table {
+                min-width: 0;
+                font-size: 12px;
+            }
+
+            .admin-table thead th {
+                padding: 8px 4px;
+                font-size: 10px;
+            }
+
+            .admin-table tbody td {
+                padding: 8px 4px;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            .admin-table tbody td:nth-child(n + 4):nth-child(-n + 6) {
+                font-size: 11px;
+            }
+
+            .admin-avatar {
+                width: 26px;
+                height: 26px;
+            }
+
+            .admin-badge {
+                min-height: 20px;
+                padding: 0 6px;
+                font-size: 10px;
+            }
+
+            .admin-action-buttons {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+
+            .admin-action-button {
+                width: 28px;
+                height: 28px;
+            }
         }
     </style>
 

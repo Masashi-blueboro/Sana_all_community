@@ -1,3 +1,39 @@
+<style>
+    /* Mobile layout: sidebar sits under the header in wrapped rows; sort bars fit the screen. */
+    @media (max-width: 760px) {
+        .admin-sidebar {
+            position: static !important;
+            width: auto !important;
+            height: auto !important;
+            overflow: visible !important;
+            padding: 10px 12px !important;
+            border-inline-end: 0 !important;
+            border-block-end: 1px solid #d8e7e4 !important;
+        }
+        .admin-nav {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+            overflow: visible !important;
+        }
+        .admin-nav-link {
+            flex: 0 0 auto;
+            width: auto;
+            min-height: 34px;
+            padding: 0 10px;
+        }
+        .admin-sort {
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+        .admin-sort select {
+            flex: 1 1 150px;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+    }
+</style>
 <aside class="admin-sidebar">
     <p class="admin-sidebar-title">{{ __('Administration') }}</p>
     <nav class="admin-nav" aria-label="{{ __('Admin sections') }}">

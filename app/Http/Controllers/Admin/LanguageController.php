@@ -99,7 +99,7 @@ class LanguageController extends Controller
 
         $sourceText = array_key_exists($key, $englishWords)
             ? $englishWords[$key]
-            : ($validated['locale'] === 'en' ? $validated['value'] : $key);
+            : $validated['value'];
         if (! array_key_exists($key, $englishWords)) {
             $englishWords[$key] = $sourceText;
             $languageFiles->write('en', $englishWords);

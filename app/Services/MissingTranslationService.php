@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\TranslateMissingKeyJob;
 use App\Support\CategoryTranslator;
 use App\Support\LanguageFileWriter;
 use Illuminate\Support\Facades\Cache;
@@ -54,17 +55,27 @@ final class MissingTranslationService
         }
 
         // Network translation is slow, so pages render the source text right away
-        // and the translations are saved after the response has been sent.
+        // and the translations are saved by a queued job.
         if ($this->hasPendingLocales($key)) {
             if (! isset($this->scheduled[$key])) {
                 $this->scheduled[$key] = true;
-                app()->terminating(fn () => $this->persistTranslations($key, $locale));
+                TranslateMissingKeyJob::dispatch($key);
             }
 
             return $this->cachedTranslation($key, $locale);
         }
 
         return $this->persistTranslations($key, $locale);
+    }
+
+    /**
+     * Called from TranslateMissingKeyJob. Each job gets a fresh time budget,
+     * because this service instance lives for the whole worker process.
+     */
+    public function persistMissingKey(string $key): void
+    {
+        $this->startedAt = null;
+        $this->persistTranslations($key, 'en');
     }
 
     private function hasPendingLocales(string $key): bool

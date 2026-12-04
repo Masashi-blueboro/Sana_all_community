@@ -244,6 +244,14 @@ class AppServiceProvider extends ServiceProvider
                     ->get(['id', 'username'])
                     ->filter(fn (User $recipient): bool => $currentUser?->canDirectMessageWith($recipient))
                 : collect();
+            // ログイン中のセッションのうち、直近5分以内に操作があったユーザーをオンラインとみなす
+            $onlineUserIds = DB::table('sessions')
+                ->whereNotNull('user_id')
+                ->where('last_activity', '>=', now()->subMinutes(5)->getTimestamp())
+                ->distinct()
+                ->pluck('user_id')
+                ->map(fn ($userId): int => (int) $userId)
+                ->all();
             $followedMessageRecipients = $messageRecipients->whereIn('id', $followedRecipientIds)->values();
             $otherMessageRecipients = $messageRecipients->whereNotIn('id', $followedRecipientIds)->values();
 
@@ -260,6 +268,7 @@ class AppServiceProvider extends ServiceProvider
                 'categories' => $categories,
                 'chats' => $chats,
                 'followedMessageRecipients' => $followedMessageRecipients,
+                'onlineUserIds' => $onlineUserIds,
                 'otherMessageRecipients' => $otherMessageRecipients,
                 'notifications' => $notifications,
                 'unreadNotificationCount' => $unreadNotificationCount,
