@@ -116,6 +116,20 @@
         @media (max-width: 680px) {
             .stats-panels { grid-template-columns: 1fr; }
             .admin-heading { align-items: start; }
+            .stats-chart-toolbar { justify-content: stretch; }
+            .stats-period-control { width: 100%; }
+            .stats-period-control .btn-group { display: flex; flex-wrap: wrap; width: 100%; }
+            .stats-period-control .btn { flex: 1 1 0; width: auto !important; min-width: 0; padding-inline: 4px; }
+            .stats-panel .table-responsive { overflow-x: visible; }
+            .stats-panel .table { table-layout: fixed; width: 100%; font-size: 12px; }
+            .stats-panel .table th,
+            .stats-panel .table td { padding: 8px 4px; white-space: normal; overflow-wrap: anywhere; }
+            .stats-panel .table th { font-size: 11px; }
+            .stats-url { max-width: none; }
+            .stats-card-value { font-size: 22px; }
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .stats-card { padding: 12px; }
+            .stats-card-label { font-size: 12px; }
         }
     </style>
 
