@@ -143,6 +143,9 @@ class AdminLanguageWordsTest extends TestCase
 
     public function test_admin_can_create_read_update_and_delete_language_words(): void
     {
+        // 本物の libretranslate.com は API キーがないと使わないので、テスト用の翻訳サーバー（setUp の Http::fake）を使う
+        config(['services.libretranslate.url' => 'https://libretranslate.test']);
+
         $admin = User::factory()->create([
             'role' => 'admin',
             'preferred_language' => 'ja',
@@ -153,7 +156,7 @@ class AdminLanguageWordsTest extends TestCase
             ->assertOk()
             ->assertSee('Hello')
             ->assertSee('こんにちは')
-            ->assertSee('data-confirm-message="この単語を削除する?"', false)
+            ->assertSee('data-confirm-message="この単語を削除しますか?"', false)
             ->assertDontSee('onclick="return confirm', false);
 
         $this->actingAs($admin)

@@ -607,6 +607,7 @@
                         data-bs-target="#deleteEventModal{{ $event->id }}">
                         <i class="fa-regular fa-trash-can me-1"></i> {{ __('Delete event') }}
                     </button>
+                    @include('events.partials.delete-event-modal', ['event' => $event])
                 @endif
 
                 {{-- map --}}
