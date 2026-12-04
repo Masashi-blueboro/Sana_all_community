@@ -297,7 +297,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/helps/{help}/applications', [HelpApplicationController::class, 'store'])->name('helps.applications.store');
     Route::get('/helps/{help}/applications', [HelpApplicationController::class, 'index'])->name('helps.applications.index');
     Route::patch('/helps/{help}/applications/{application}', [HelpApplicationController::class, 'updateStatus'])->name('helps.applications.update-status');
-
+    Route::patch('/helps/{help}/applications/{application}/cancel', [HelpApplicationController::class, 'cancel'])->name('helps.applications.cancel');
+    
     // Bookmark
     Route::get('/help-bookmarks', [HelpBookmarkController::class, 'index'])->name('helps.bookmarks.index');
     Route::post('/helps/{help}/bookmarks', [HelpBookmarkController::class, 'store'])->name('helps.bookmarks.store');

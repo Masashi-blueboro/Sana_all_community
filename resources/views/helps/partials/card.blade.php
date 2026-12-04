@@ -266,6 +266,10 @@
             'label' => 'Rejected',
             'class' => 'status-rejected',
         ],
+        'canceled' => [
+            'label' => 'Canceled',
+            'class' => 'status-canceled',
+        ],
         default => null,
     };
 
