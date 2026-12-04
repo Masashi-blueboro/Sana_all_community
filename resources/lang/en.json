@@ -1074,5 +1074,7 @@
     "Failed to cancel the Help.": "Failed to cancel the Help.",
     "The Help has been canceled.": "The Help has been canceled.",
     "Policy text is unavailable right now.": "Policy text is unavailable right now.",
-    "New notification": "New notification"
+    "New notification": "New notification",
+    "Online": "Online",
+    "Offline": "Offline"
 }

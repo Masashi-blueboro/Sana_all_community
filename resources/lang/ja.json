@@ -1081,5 +1081,7 @@
     "Failed to cancel the Help.": "ヘルプのキャンセルに失敗しました。",
     "The Help has been canceled.": "このヘルプはキャンセルされました。",
     "Policy text is unavailable right now.": "ポリシーの本文は現在利用できません。",
-    "New notification": "新しい通知"
+    "New notification": "新しい通知",
+    "Online": "オンライン",
+    "Offline": "オフライン"
 }

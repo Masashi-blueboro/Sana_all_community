@@ -1072,5 +1072,7 @@
     "Failed to cancel the Help.": "Napakyas ang pagkanselar sa Help.",
     "The Help has been canceled.": "Kanselado na ang Help.",
     "Policy text is unavailable right now.": "Dili magamit karon ang teksto sa polisiya.",
-    "New notification": "Bag-ong notification"
+    "New notification": "Bag-ong notification",
+    "Online": "Online",
+    "Offline": "Offline"
 }

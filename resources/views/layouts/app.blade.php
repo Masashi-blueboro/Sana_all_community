@@ -1733,6 +1733,7 @@
                                                                 <strong class="flex-grow-1 text-truncate" style="min-width: 0;">
                                                                     {{ $chat['participant']->username ?: __('Unknown user') }}
                                                                 </strong>
+                                                                <x-presence-status :online="in_array((int) $chat['participant']->id, $onlineUserIds, true)" class="flex-shrink-0" />
                                                                 @if ($chat['last_message']->created_at)
                                                                     <time class="small text-muted text-nowrap flex-shrink-0" datetime="{{ $chat['last_message']->created_at->toIso8601String() }}">
                                                                         {{ \App\Support\LocalizedValue::dateTime($chat['last_message']->created_at) }}
@@ -2127,6 +2128,7 @@
                                                 </span>
                                                 <span class="text-start">
                                                     <strong class="d-block">{{ $recipient->username ?: __('Unknown user') }}</strong>
+                                                    <x-presence-status :online="in_array((int) $recipient->id, $onlineUserIds, true)" />
                                                 </span>
                                             </button>
                                         @empty

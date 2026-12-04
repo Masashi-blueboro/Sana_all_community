@@ -1074,5 +1074,7 @@
     "Failed to cancel the Help.": "도움말 취소에 실패했습니다.",
     "The Help has been canceled.": "이 도움말은 취소되었습니다.",
     "Policy text is unavailable right now.": "현재 정책 내용을 사용할 수 없습니다.",
-    "New notification": "새 알림"
+    "New notification": "새 알림",
+    "Online": "온라인",
+    "Offline": "오프라인"
 }

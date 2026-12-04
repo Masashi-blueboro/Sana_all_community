@@ -1073,5 +1073,7 @@
     "Failed to cancel the Help.": "Не удалось отменить помощь.",
     "The Help has been canceled.": "Эта помощь отменена.",
     "Policy text is unavailable right now.": "Текст политики сейчас недоступен.",
-    "New notification": "Новое уведомление"
+    "New notification": "Новое уведомление",
+    "Online": "В сети",
+    "Offline": "Не в сети"
 }

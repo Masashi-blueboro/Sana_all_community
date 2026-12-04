@@ -1072,5 +1072,7 @@
     "Failed to cancel the Help.": "ไม่สามารถยกเลิกความช่วยเหลือได้",
     "The Help has been canceled.": "ความช่วยเหลือนี้ถูกยกเลิกแล้ว",
     "Policy text is unavailable right now.": "ขณะนี้ไม่มีข้อความนโยบาย",
-    "New notification": "การแจ้งเตือนใหม่"
+    "New notification": "การแจ้งเตือนใหม่",
+    "Online": "ออนไลน์",
+    "Offline": "ออฟไลน์"
 }

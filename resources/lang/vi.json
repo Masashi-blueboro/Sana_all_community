@@ -1072,5 +1072,7 @@
     "Failed to cancel the Help.": "Không thể hủy trợ giúp.",
     "The Help has been canceled.": "Trợ giúp này đã bị hủy.",
     "Policy text is unavailable right now.": "Hiện chưa có nội dung chính sách.",
-    "New notification": "Thông báo mới"
+    "New notification": "Thông báo mới",
+    "Online": "Trực tuyến",
+    "Offline": "Ngoại tuyến"
 }

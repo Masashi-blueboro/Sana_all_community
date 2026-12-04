@@ -1074,5 +1074,7 @@
     "Failed to cancel the Help.": "فشل إلغاء المساعدة.",
     "The Help has been canceled.": "تم إلغاء هذه المساعدة.",
     "Policy text is unavailable right now.": "نص السياسة غير متاح حالياً.",
-    "New notification": "إشعار جديد"
+    "New notification": "إشعار جديد",
+    "Online": "متصل",
+    "Offline": "غير متصل"
 }

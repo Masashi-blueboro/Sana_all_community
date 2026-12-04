@@ -1073,5 +1073,7 @@
     "Failed to cancel the Help.": "No se pudo cancelar la ayuda.",
     "The Help has been canceled.": "Esta ayuda ha sido cancelada.",
     "Policy text is unavailable right now.": "El texto de la política no está disponible en este momento.",
-    "New notification": "Nueva notificación"
+    "New notification": "Nueva notificación",
+    "Online": "En línea",
+    "Offline": "Sin conexión"
 }
