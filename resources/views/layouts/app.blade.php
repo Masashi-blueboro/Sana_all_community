@@ -2394,7 +2394,7 @@
   </a>
   <div class="container text-center pt-1">
     <ul class="list-inline small mb-1">
-    <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" href="#">{{ __('Home') }}</a></li>
+    <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" href="{{ route('index') }}">{{ __('Home') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-term" href="#">{{ __('Terms and Privacy') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-guide" href="#">{{ __('Community Guidelines') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-report" href="#">{{ __('Report & Content Removal Policy') }}</a></li>

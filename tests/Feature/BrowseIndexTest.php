@@ -75,6 +75,16 @@ class BrowseIndexTest extends TestCase
         );
     }
 
+    public function test_footer_home_link_returns_to_homepage(): void
+    {
+        $this->get(route('browse.index'))
+            ->assertOk()
+            ->assertSee(
+                '<a class="link-secondary text-decoration-none" href="'.route('index').'">'.__('Home').'</a>',
+                false,
+            );
+    }
+
     public function test_fixed_watermark_is_only_added_outside_the_home_page(): void
     {
         $this->get(route('browse.index'))
