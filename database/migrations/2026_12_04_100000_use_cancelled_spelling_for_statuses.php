@@ -3,7 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-// 中止の状態のつづりを「cancelled」にそろえる（イベント・ヘルプの状態と、中止の通知の種類）
+// 中止の状態のつづりを「cancelled」にそろえる（イベント・ヘルプ・ヘルプへの応募の状態と、中止の通知の種類）
 return new class extends Migration
 {
     private array $notificationTypes = [
@@ -16,6 +16,7 @@ return new class extends Migration
     {
         DB::table('events')->where('status', 'canceled')->update(['status' => 'cancelled']);
         DB::table('helps')->where('status', 'canceled')->update(['status' => 'cancelled']);
+        DB::table('help_applications')->where('status', 'canceled')->update(['status' => 'cancelled']);
 
         foreach ($this->notificationTypes as $old => $new) {
             DB::table('notifications')->where('type', $old)->update(['type' => $new]);
@@ -26,6 +27,7 @@ return new class extends Migration
     {
         DB::table('events')->where('status', 'cancelled')->update(['status' => 'canceled']);
         DB::table('helps')->where('status', 'cancelled')->update(['status' => 'canceled']);
+        DB::table('help_applications')->where('status', 'cancelled')->update(['status' => 'canceled']);
 
         foreach ($this->notificationTypes as $old => $new) {
             DB::table('notifications')->where('type', $new)->update(['type' => $old]);

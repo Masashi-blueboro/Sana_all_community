@@ -115,6 +115,10 @@
                         <span class="badge text-bg-success align-self-start">
                             {{ __('Accepted') }}
                         </span>
+                    @elseif ($application->status === 'cancelled')
+                        <span class="badge text-bg-secondary align-self-start">
+                            {{ __('Cancelled') }}
+                        </span>
                     @else
                         <span class="badge text-bg-secondary align-self-start">
                             {{ __('Rejected') }}

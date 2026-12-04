@@ -68,7 +68,7 @@ class HelpApplicationController extends Controller
             'sender_name' => Auth::user()->username ?: 'Unknown user',
             'type' => 'help_application',
             'title' => 'New help application',
-            'message' => (Auth::user()->username ?: 'Unknown user').' applied to your help "'.$help->title.'".',
+            'message' => (Auth::user()->username ?: 'Unknown user') . ' applied to your help "' . $help->title . '".',
             'related_type' => Help::class,
             'related_id' => $help->id,
         ]);
@@ -161,5 +161,40 @@ class HelpApplicationController extends Controller
                 ? 'Applicant accepted.'
                 : 'Applicant rejected.'
         );
+    }
+
+
+    /**
+     * ユーザー自身の応募を取り消す
+     */
+    public function cancel(
+        Help $help,
+        HelpApplication $application
+    ) {
+        // 別のHelpに紐づく応募を操作できないようにする
+        abort_unless(
+            (int) $application->help_id === (int) $help->id,
+            404
+        );
+
+        // 自分の応募だけ取り消し可能
+        abort_unless(
+            (int) $application->user_id === (int) Auth::id(),
+            403
+        );
+
+        if (! $application->canBeCancelled()) {
+            return back()->withErrors([
+                'application' => 'This application cannot be cancelled.',
+            ]);
+        }
+
+        $application->update([
+            'status' => HelpApplication::STATUS_CANCELLED,
+        ]);
+
+        return redirect()
+            ->route('helps.show', $help)
+            ->with('success', 'Your application has been cancelled.');
     }
 }

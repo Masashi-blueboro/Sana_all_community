@@ -266,6 +266,10 @@
             'label' => 'Rejected',
             'class' => 'status-rejected',
         ],
+        'cancelled' => [
+            'label' => 'Cancelled',
+            'class' => 'status-cancelled',
+        ],
         default => null,
     };
 
@@ -359,9 +363,11 @@
                 </span>
             @endif
 
-            <span class="badge help-status {{ $deadlineBadge['class'] }}">
-                {{ __($deadlineBadge['label']) }}
-            </span>
+            @if ($help->application_deadline && $deadlineBadge)
+                <span class="badge help-status {{ $deadlineBadge['class'] }}">
+                    {{ __($deadlineBadge['label']) }}
+                </span>
+            @endif
 
             @if ($applicationBadge)
                 <span class="badge help-status {{ $applicationBadge['class'] }}">

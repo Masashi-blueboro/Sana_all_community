@@ -1866,7 +1866,7 @@
                                                             @if ($communityNotification->type === 'community_message') data-community-chat-notification="{{ $communityNotification->related_id }}" @endif>
                                                             <a href="{{ $communityNotificationUrl }}"
                                                                 class="dropdown-item text-wrap border-bottom text-start {{ $communityNotification->read_at ? '' : 'dropdown-item--unread fw-semibold' }}">
-                                                                @if ($communityNotification->type === 'event_cancelled')
+                                                                @if (in_array($communityNotification->type, ['event_canceled', 'event_cancelled'], true))
                                                                     {{-- イベント中止通知: コミュニティ名またはイベント名、イベント名、理由 --}}
                                                                     <span class="d-block">{{ $communityNotification->related?->community?->name ?? __('Event') }}</span>
                                                                     <span class="d-block small text-danger">{{ __('Event cancelled') }}: {{ $communityNotification->related?->title }}</span>
