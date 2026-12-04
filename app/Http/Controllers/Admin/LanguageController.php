@@ -97,9 +97,11 @@ class LanguageController extends Controller
             ]);
         }
 
+        // 翻訳のもとにする英語：英語の単語がもうあればそれ、英語で追加したら入力した訳、
+        // ほかの言語で追加したら単語キー（入力した訳はその言語の文字なので、英語のもとにはしない）
         $sourceText = array_key_exists($key, $englishWords)
             ? $englishWords[$key]
-            : $validated['value'];
+            : ($validated['locale'] === 'en' ? $validated['value'] : $key);
         if (! array_key_exists($key, $englishWords)) {
             $englishWords[$key] = $sourceText;
             $languageFiles->write('en', $englishWords);
@@ -112,6 +114,14 @@ class LanguageController extends Controller
             }
 
             $targetWords = $languageFiles->read($targetLocale);
+
+            // 選んだ言語には、管理者が入力した訳をそのまま保存する（機械翻訳で上書きしない）
+            if ($targetLocale === $validated['locale']) {
+                $targetWords[$key] = $validated['value'];
+                $languageFiles->write($targetLocale, $targetWords);
+                continue;
+            }
+
             if (
                 array_key_exists($key, $targetWords)
                 && $targetWords[$key] !== $sourceText
