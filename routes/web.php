@@ -9,6 +9,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessageCallController;
 use App\Http\Controllers\MessageTranslationController;
 use App\Http\Controllers\ContentTranslationController;
 use App\Http\Controllers\NotificationController;
@@ -80,6 +81,24 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{user}/conversation', [MessageController::class, 'conversation'])
         ->name('messages.conversation');
+    Route::get('/messages/calls/incoming', [MessageCallController::class, 'incoming'])
+        ->middleware('throttle:30,1')
+        ->name('messages.calls.incoming');
+    Route::post('/messages/{user}/calls', [MessageCallController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('messages.calls.store');
+    Route::post('/messages/calls/{call}/answer', [MessageCallController::class, 'answer'])
+        ->middleware('throttle:30,1')
+        ->name('messages.calls.answer');
+    Route::post('/messages/calls/{call}/candidates', [MessageCallController::class, 'candidate'])
+        ->middleware('throttle:120,1')
+        ->name('messages.calls.candidates');
+    Route::post('/messages/calls/{call}/poll', [MessageCallController::class, 'poll'])
+        ->middleware('throttle:120,1')
+        ->name('messages.calls.poll');
+    Route::patch('/messages/calls/{call}', [MessageCallController::class, 'update'])
+        ->middleware('throttle:30,1')
+        ->name('messages.calls.update');
     Route::post('/messages/{user}', [MessageController::class, 'send'])
         ->name('messages.send');
     Route::post('/messages/{message}/translate', [MessageTranslationController::class, 'direct'])

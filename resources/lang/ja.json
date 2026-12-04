@@ -1085,5 +1085,21 @@
     "Policy text is unavailable right now.": "ポリシーの本文は現在利用できません。",
     "New notification": "新しい通知",
     "Online": "オンライン",
-    "Offline": "オフライン"
+    "Offline": "オフライン",
+    "Start voice call": "音声通話を開始",
+    "Start video call": "ビデオ通話を開始",
+    "Voice call": "音声通話",
+    "Video call": "ビデオ通話",
+    "Incoming call": "着信中",
+    "Calling...": "発信中...",
+    "Connecting...": "接続中...",
+    "Connected": "接続しました",
+    "Call ended": "通話が終了しました",
+    "Unable to connect the call.": "通話を接続できませんでした。",
+    "Allow microphone or camera access to make a call.": "通話するにはマイクまたはカメラへのアクセスを許可してください。",
+    "Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.": "ネットワークによってはP2P通話が接続できない場合があります。また、相手にIPアドレスが見える可能性があります。",
+    "Answer": "応答",
+    "Decline": "拒否",
+    "Cancel call": "発信をキャンセル",
+    "End call": "通話を終了"
 }

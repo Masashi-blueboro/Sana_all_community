@@ -7,6 +7,7 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackPageViews;
 use App\Http\Middleware\TrackUserPresence;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        TrimStrings::except(['offer_sdp', 'answer_sdp']);
+
         if (env('APP_ENV') === 'production') {
             $middleware->trustProxies(at: '*');
         }

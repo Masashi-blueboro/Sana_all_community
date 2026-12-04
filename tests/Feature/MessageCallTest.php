@@ -1,0 +1,194 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\MessageCall;
+use App\Models\User;
+use App\Models\UserBlock;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class MessageCallTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
+    public function test_messages_page_renders_call_controls_and_endpoints(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('messages.index'))
+            ->assertOk()
+            ->assertSee('data-message-call-start="audio"', false)
+            ->assertSee('data-message-call-start="video"', false)
+            ->assertSee('id="message-call-overlay"', false)
+            ->assertSee(route('messages.calls.incoming'), false)
+            ->assertSee(route('messages.calls.store', '__USER__'), false)
+            ->assertSee(route('messages.calls.answer', '__CALL__'), false)
+            ->assertSee(route('messages.calls.candidates', '__CALL__'), false)
+            ->assertSee(route('messages.calls.poll', '__CALL__'), false)
+            ->assertSee(route('messages.calls.update', '__CALL__'), false);
+    }
+
+    public function test_participants_can_exchange_webrtc_signals_and_end_a_call(): void
+    {
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $stranger = User::factory()->create();
+        $offerSdp = "v=0\r\no=caller 1 1 IN IP4 127.0.0.1\r\n";
+        $answerSdp = "v=0\r\no=callee 1 1 IN IP4 127.0.0.1\r\n";
+        $candidate = [
+            'candidate' => 'candidate:1 1 UDP 1 192.0.2.1 12345 typ host',
+            'sdpMid' => '0',
+            'sdpMLineIndex' => 0,
+        ];
+
+        $created = $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'video',
+                'offer_sdp' => $offerSdp,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('call.status', 'ringing');
+
+        $callId = $created->json('call.id');
+        $this->assertDatabaseHas('message_calls', [
+            'id' => $callId,
+            'caller_id' => $caller->id,
+            'callee_id' => $callee->id,
+            'media_type' => 'video',
+        ]);
+
+        $this->actingAs($callee)
+            ->getJson(route('messages.calls.incoming'))
+            ->assertOk()
+            ->assertJsonPath('call.id', $callId)
+            ->assertJsonPath('call.caller_name', $caller->username);
+
+        $this->postJson(route('messages.calls.answer', $callId), [
+            'answer_sdp' => $answerSdp,
+        ])->assertOk()
+            ->assertJsonPath('status', 'accepted');
+
+        $this->postJson(route('messages.calls.answer', $callId), [
+            'answer_sdp' => $answerSdp,
+        ])->assertConflict();
+
+        $this->assertDatabaseHas('message_calls', [
+            'id' => $callId,
+            'status' => 'accepted',
+        ]);
+
+        $this->postJson(route('messages.calls.candidates', $callId), [
+            'candidate' => $candidate,
+        ])->assertCreated();
+
+        $this->actingAs($caller)
+            ->postJson(route('messages.calls.poll', $callId), ['after_signal_id' => 0])
+            ->assertOk()
+            ->assertJsonPath('call.status', 'accepted')
+            ->assertJsonPath('call.answer_sdp', $answerSdp)
+            ->assertJsonPath('signals.0.candidate.candidate', $candidate['candidate']);
+
+        $this->actingAs($stranger)
+            ->postJson(route('messages.calls.poll', $callId), ['after_signal_id' => 0])
+            ->assertNotFound();
+
+        $this->actingAs($callee)
+            ->patchJson(route('messages.calls.update', $callId), ['status' => 'ended'])
+            ->assertOk()
+            ->assertJsonPath('status', 'ended');
+
+        $this->actingAs($caller)
+            ->postJson(route('messages.calls.poll', $callId), ['after_signal_id' => 0])
+            ->assertNotFound();
+    }
+
+    public function test_users_cannot_call_when_blocked_or_not_allowed_to_direct_message(): void
+    {
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $student = User::factory()->create(['role' => 'student']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $offerSdp = "v=0\r\no=caller 1 1 IN IP4 127.0.0.1\r\n";
+
+        UserBlock::block((int) $callee->id, (int) $caller->id);
+
+        $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'audio',
+                'offer_sdp' => $offerSdp,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($student)
+            ->postJson(route('messages.calls.store', $teacher), [
+                'media_type' => 'audio',
+                'offer_sdp' => $offerSdp,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('message_calls', 0);
+    }
+
+    public function test_only_the_callee_can_answer_and_active_users_cannot_start_another_call(): void
+    {
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $anotherUser = User::factory()->create();
+
+        $created = $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'audio',
+                'offer_sdp' => 'v=0',
+            ])
+            ->assertCreated();
+
+        $callId = $created->json('call.id');
+
+        $this->postJson(route('messages.calls.answer', $callId), [
+            'answer_sdp' => 'v=0',
+        ])->assertForbidden();
+
+        $this->postJson(route('messages.calls.store', $anotherUser), [
+            'media_type' => 'audio',
+            'offer_sdp' => 'v=0',
+        ])->assertConflict();
+
+        $this->assertSame(1, MessageCall::query()->count());
+    }
+
+    public function test_incoming_call_expires_after_the_ringing_window(): void
+    {
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $created = $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'audio',
+                'offer_sdp' => 'v=0',
+            ])
+            ->assertCreated();
+        $callId = $created->json('call.id');
+
+        $this->travel(46)->seconds();
+
+        $this->actingAs($caller)
+            ->postJson(route('messages.calls.poll', $callId), ['after_signal_id' => 0])
+            ->assertOk()
+            ->assertJsonPath('call.status', 'missed');
+
+        $this->assertDatabaseMissing('message_calls', ['id' => $callId]);
+
+        $this->actingAs($callee)
+            ->getJson(route('messages.calls.incoming'))
+            ->assertOk()
+            ->assertJsonPath('call', null);
+    }
+}

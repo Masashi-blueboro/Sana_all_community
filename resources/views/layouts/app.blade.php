@@ -178,13 +178,20 @@
         }
 
         .message-chat-header h2 {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
             margin: 0;
             font-size: 1rem;
             font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 8px;
         }
 
         .message-chat-close {
             display: grid;
+            flex: 0 0 auto;
             width: 34px;
             height: 34px;
             place-items: center;
@@ -300,6 +307,126 @@
             margin-top: 4px;
             color: #68736f;
             font-size: 0.72rem;
+        }
+
+        .message-call-buttons {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .message-call-start {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .message-call-start:hover,
+        .message-call-start:focus-visible {
+            background: #ffffff24;
+        }
+
+        .message-call-start:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .message-call-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: #102c2578;
+        }
+
+        .message-call-overlay[hidden],
+        .message-call-stage[hidden],
+        .message-call-audio-state[hidden],
+        .message-call-actions button[hidden] {
+            display: none !important;
+        }
+
+        .message-call-dialog {
+            width: min(560px, 100%);
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 16px 48px #102c2540;
+        }
+
+        .message-call-dialog h2 {
+            margin-bottom: 8px;
+            color: #174e45;
+            font-size: 1.15rem;
+        }
+
+        .message-call-stage {
+            position: relative;
+            min-height: 180px;
+            margin: 16px 0;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #14211e;
+        }
+
+        .message-call-stage video {
+            display: block;
+            width: 100%;
+            height: min(48vh, 360px);
+            object-fit: cover;
+        }
+
+        .message-call-stage .message-call-local-video {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            width: min(28%, 140px);
+            height: auto;
+            aspect-ratio: 16 / 9;
+            border: 2px solid #fff;
+            border-radius: 6px;
+        }
+
+        .message-call-audio {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .message-call-audio-state {
+            display: grid;
+            min-height: 120px;
+            place-items: center;
+            color: #174e45;
+            font-size: 2.5rem;
+        }
+
+        .message-call-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .message-call-privacy-note {
+            margin: 12px 0 0;
+            color: #68736f;
+            font-size: 0.8rem;
         }
 
         .no-arrow::after {
@@ -483,6 +610,7 @@
 
         .message-chat-header h2 {
             margin: 0;
+            margin-right: 8px;
             font-size: 1rem;
             font-weight: 700;
         }
@@ -2213,6 +2341,16 @@
                 data-profile-label="{{ __('View profile') }}" hidden>
                 <header class="message-chat-header">
                     <h2 id="message-chat-title">{{ __('Conversation') }}</h2>
+                    <div class="message-call-buttons">
+                        <button type="button" class="message-call-start" data-message-call-start="audio"
+                            aria-label="{{ __('Start voice call') }}" title="{{ __('Start voice call') }}" disabled>
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="message-call-start" data-message-call-start="video"
+                            aria-label="{{ __('Start video call') }}" title="{{ __('Start video call') }}" disabled>
+                            <i class="fa-solid fa-video" aria-hidden="true"></i>
+                        </button>
+                    </div>
                     <button type="button" class="message-chat-close" data-close-message-chat aria-label="{{ __('Close conversation') }}">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
@@ -2227,6 +2365,57 @@
                     </button>
                 </form>
             </aside>
+            <section id="message-call-overlay" class="message-call-overlay" role="dialog" aria-modal="true"
+                aria-labelledby="message-call-title"
+                data-incoming-url="{{ route('messages.calls.incoming') }}"
+                data-start-url-template="{{ route('messages.calls.store', '__USER__') }}"
+                data-answer-url-template="{{ route('messages.calls.answer', '__CALL__') }}"
+                data-candidates-url-template="{{ route('messages.calls.candidates', '__CALL__') }}"
+                data-poll-url-template="{{ route('messages.calls.poll', '__CALL__') }}"
+                data-status-url-template="{{ route('messages.calls.update', '__CALL__') }}"
+                data-label-voice-call="{{ __('Voice call') }}"
+                data-label-video-call="{{ __('Video call') }}"
+                data-label-incoming-call="{{ __('Incoming call') }}"
+                data-label-calling="{{ __('Calling...') }}"
+                data-label-connecting="{{ __('Connecting...') }}"
+                data-label-connected="{{ __('Connected') }}"
+                data-label-call-ended="{{ __('Call ended') }}"
+                data-label-call-failed="{{ __('Unable to connect the call.') }}"
+                data-label-permission-error="{{ __('Allow microphone or camera access to make a call.') }}"
+                data-label-network-note="{{ __('Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.') }}"
+                hidden>
+                <div class="message-call-dialog">
+                    <h2 id="message-call-title"></h2>
+                    <p id="message-call-status" role="status" aria-live="polite"></p>
+                    <div id="message-call-audio-state" class="message-call-audio-state" aria-hidden="true">
+                        <i class="fa-solid fa-phone-volume"></i>
+                    </div>
+                    <div id="message-call-stage" class="message-call-stage" hidden>
+                        <video id="message-call-remote-video" autoplay playsinline></video>
+                        <video id="message-call-local-video" class="message-call-local-video" autoplay playsinline muted></video>
+                    </div>
+                    <audio id="message-call-remote-audio" class="message-call-audio" autoplay></audio>
+                    <p class="message-call-privacy-note">{{ __('Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.') }}</p>
+                    <div class="message-call-actions">
+                        <button type="button" class="btn btn-success" data-call-action="answer">
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                            {{ __('Answer') }}
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" data-call-action="decline">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                            {{ __('Decline') }}
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" data-call-action="cancel">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                            {{ __('Cancel call') }}
+                        </button>
+                        <button type="button" class="btn btn-danger" data-call-action="hangup">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                            {{ __('End call') }}
+                        </button>
+                    </div>
+                </div>
+            </section>
         @endauth
     </div>
     @auth

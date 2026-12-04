@@ -83,10 +83,12 @@ class MessageController extends Controller
             'unread_count' => $unreadCount,
             'read_count' => $readCount,
             'participant' => [
+                'id' => $user->id,
                 'name' => $user->username ?: 'Unknown user',
                 'avatar' => $this->avatarUrl($user->profile?->avatar),
             ],
             'can_send' => $canSend,
+            'can_call' => $canSend,
             'messages' => $messages
                 ->map(fn (Message $message): array => $this->serializeMessage($message, $currentUserId))
                 ->values(),

@@ -1,5 +1,6 @@
 import './bootstrap';
 import './search-suggest';
+import './message-calls';
 import { Dropdown, Modal } from 'bootstrap';
 
 document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
@@ -161,6 +162,12 @@ const chatInput = document.querySelector('#message-chat-input');
 if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 	let activeRequest = 0;
 	let dragState = null;
+	const callButtons = chatPanel.querySelectorAll('[data-message-call-start]');
+	const setCallButtonsEnabled = (enabled) => {
+		callButtons.forEach((button) => {
+			button.disabled = !enabled;
+		});
+	};
 
 	const chatHeader = chatPanel.querySelector('.message-chat-header');
 	const keepPanelInViewport = (left, top) => {
@@ -392,6 +399,9 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		if (openButton) {
 			const requestId = ++activeRequest;
 			chatPanel.hidden = false;
+			chatPanel.dataset.participantId = '';
+			chatPanel.dataset.participantName = '';
+			setCallButtonsEnabled(false);
 			chatTitle.textContent = openButton.dataset.messageChatName || 'Conversation';
 			chatStatus.textContent = 'Loading messages...';
 			chatList.replaceChildren();
@@ -427,9 +437,12 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 				}
 
 				chatTitle.textContent = conversation.participant.name || chatTitle.textContent;
+				chatPanel.dataset.participantId = conversation.participant.id || '';
+				chatPanel.dataset.participantName = conversation.participant.name || chatTitle.textContent;
 				chatStatus.textContent = conversation.messages.length ? '' : 'No messages in this conversation.';
 				chatInput.disabled = !conversation.can_send;
 				chatForm.querySelector('button[type="submit"]').disabled = !conversation.can_send;
+				setCallButtonsEnabled(conversation.can_call === true);
 				if (!conversation.can_send) {
 					chatStatus.textContent = 'Messaging is unavailable because one of you blocked the other.';
 				}
@@ -439,6 +452,9 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 				}
 			} catch {
 				if (requestId === activeRequest) {
+					chatPanel.dataset.participantId = '';
+					chatPanel.dataset.participantName = '';
+					setCallButtonsEnabled(false);
 					chatStatus.textContent = 'Could not load messages.';
 				}
 			}
@@ -586,6 +602,9 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		if (event.target.closest('[data-close-message-chat]')) {
 			activeRequest += 1;
 			chatPanel.hidden = true;
+			chatPanel.dataset.participantId = '';
+			chatPanel.dataset.participantName = '';
+			setCallButtonsEnabled(false);
 		}
 	});
 
@@ -639,6 +658,9 @@ if (chatPanel && chatTitle && chatStatus && chatList && chatForm && chatInput) {
 		if (event.key === 'Escape') {
 			activeRequest += 1;
 			chatPanel.hidden = true;
+			chatPanel.dataset.participantId = '';
+			chatPanel.dataset.participantName = '';
+			setCallButtonsEnabled(false);
 		}
 	});
 }

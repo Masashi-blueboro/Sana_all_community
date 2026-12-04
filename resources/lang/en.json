@@ -1078,5 +1078,21 @@
     "Policy text is unavailable right now.": "Policy text is unavailable right now.",
     "New notification": "New notification",
     "Online": "Online",
-    "Offline": "Offline"
+    "Offline": "Offline",
+    "Start voice call": "Start voice call",
+    "Start video call": "Start video call",
+    "Voice call": "Voice call",
+    "Video call": "Video call",
+    "Incoming call": "Incoming call",
+    "Calling...": "Calling...",
+    "Connecting...": "Connecting...",
+    "Connected": "Connected",
+    "Call ended": "Call ended",
+    "Unable to connect the call.": "Unable to connect the call.",
+    "Allow microphone or camera access to make a call.": "Allow microphone or camera access to make a call.",
+    "Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.": "Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.",
+    "Answer": "Answer",
+    "Decline": "Decline",
+    "Cancel call": "Cancel call",
+    "End call": "End call"
 }
