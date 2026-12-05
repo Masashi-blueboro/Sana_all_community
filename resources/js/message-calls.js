@@ -32,7 +32,6 @@ if (chatPanel && callOverlay) {
 		callEnded: callOverlay.dataset.labelCallEnded,
 		callFailed: callOverlay.dataset.labelCallFailed,
 		permissionError: callOverlay.dataset.labelPermissionError,
-		networkNote: callOverlay.dataset.labelNetworkNote,
 		muteMicrophone: callOverlay.dataset.labelMuteMicrophone,
 		unmuteMicrophone: callOverlay.dataset.labelUnmuteMicrophone,
 	};
@@ -40,6 +39,7 @@ if (chatPanel && callOverlay) {
 		{ urls: 'stun:stun.l.google.com:19302' },
 		{ urls: 'stun:stun.cloudflare.com:3478' },
 	];
+	const incomingCallPollInterval = 20000;
 	const sleep = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 	const waitForPageVisible = () => new Promise((resolve) => {
 		if (document.visibilityState !== 'hidden') {
@@ -59,7 +59,6 @@ if (chatPanel && callOverlay) {
 	let activeCall = null;
 	let callStartPending = false;
 	let incomingPollFailures = 0;
-	let pushSubscriptionCheckFailed = false;
 	let pendingNotificationCallId = null;
 	let callSidebarOpen = false;
 	let chatPanelWasHiddenBeforeCall = chatPanel.hidden;
@@ -108,7 +107,7 @@ if (chatPanel && callOverlay) {
 		chatPanelWasHiddenBeforeCall = true;
 	};
 	const openCallConversation = (state) => {
-		if (!state.participantId || String(chatPanel.dataset.participantId) === String(state.participantId)) {
+		if (!state.participantId) {
 			return;
 		}
 
@@ -119,33 +118,6 @@ if (chatPanel && callOverlay) {
 				name: state.participantName,
 			},
 		}));
-	};
-
-	const hasCallPushSubscription = async () => {
-		if (
-			callOverlay.dataset.pushSubscribed !== 'true'
-			|| !('PushManager' in window)
-			|| !('Notification' in window)
-			|| Notification.permission !== 'granted'
-		) {
-			return false;
-		}
-
-		try {
-			const registration = await navigator.serviceWorker.ready;
-			const subscription = await registration.pushManager.getSubscription();
-			if (!subscription) {
-				callOverlay.dataset.pushSubscribed = 'false';
-			}
-			pushSubscriptionCheckFailed = false;
-			return Boolean(subscription);
-		} catch (error) {
-			if (!pushSubscriptionCheckFailed) {
-				console.error('Failed to check the push subscription:', error);
-				pushSubscriptionCheckFailed = true;
-			}
-			return false;
-		}
 	};
 
 	const requestJson = async (url, method = 'GET', payload = null, { keepalive = false } = {}) => {
@@ -179,6 +151,29 @@ if (chatPanel && callOverlay) {
 		}
 
 		return body;
+	};
+
+	const notifyCallLogUpdated = (state) => {
+		if (!state.participantId) {
+			return;
+		}
+
+		window.dispatchEvent(new CustomEvent('sana:message-call-log-updated', {
+			detail: { participantId: state.participantId },
+		}));
+	};
+
+	const recordFailedCallAttempt = async (state) => {
+		try {
+			await requestJson(
+				callUrl(callOverlay.dataset.failureUrlTemplate, '__USER__', state.participantId),
+				'POST',
+				{ media_type: state.mediaType },
+			);
+			notifyCallLogUpdated(state);
+		} catch (error) {
+			console.error('Unable to record a failed call attempt:', error);
+		}
 	};
 
 	const setVisibleActions = (names) => {
@@ -446,12 +441,12 @@ if (chatPanel && callOverlay) {
 				setCallStatus(state, labels.connected);
 				setVisibleActions(['hangup']);
 			} else if (connection.connectionState === 'failed') {
-				setCallStatus(state, labels.networkNote || labels.callFailed);
+				void endCall(state, 'failed');
 			}
 		};
 		connection.oniceconnectionstatechange = () => {
 			if (activeCall === state && !state.finished && !state.ending && connection.iceConnectionState === 'failed') {
-				setCallStatus(state, labels.networkNote || labels.callFailed);
+				void endCall(state, 'failed');
 			}
 		};
 
@@ -465,7 +460,11 @@ if (chatPanel && callOverlay) {
 
 		const call = data.call;
 		if (['missed', 'declined', 'cancelled', 'ended'].includes(call.status)) {
-			finishLocally(state);
+			const message = ['missed', 'declined', 'cancelled'].includes(call.status)
+				? labels.callFailed
+				: labels.callEnded;
+			finishLocally(state, message);
+			notifyCallLogUpdated(state);
 			return false;
 		}
 
@@ -529,6 +528,7 @@ if (chatPanel && callOverlay) {
 
 				if ([403, 404, 410].includes(error.status)) {
 					finishLocally(state);
+					notifyCallLogUpdated(state);
 					return;
 				}
 
@@ -578,6 +578,7 @@ if (chatPanel && callOverlay) {
 		} catch (error) {
 			console.warn('Call not started because local media access failed:', error);
 			setCallPermissionStatus(error.message || labels.permissionError);
+			void recordFailedCallAttempt(state);
 			return;
 		} finally {
 			callStartPending = false;
@@ -611,6 +612,7 @@ if (chatPanel && callOverlay) {
 				{ media_type: mediaType, offer_sdp: connection.localDescription.sdp },
 			);
 			state.callId = response.call.id;
+			notifyCallLogUpdated(state);
 
 			if (activeCall !== state || state.finished || state.ending) {
 				await requestJson(
@@ -618,6 +620,7 @@ if (chatPanel && callOverlay) {
 					'PATCH',
 					{ status: 'cancelled' },
 				);
+				notifyCallLogUpdated(state);
 				return;
 			}
 
@@ -638,6 +641,18 @@ if (chatPanel && callOverlay) {
 			state.phase = 'failed';
 			setCallStatus(state, error.message || labels.callFailed);
 			setVisibleActions(['cancel']);
+			if (state.callId) {
+				void requestJson(
+					callUrl(callOverlay.dataset.statusUrlTemplate, '__CALL__', state.callId),
+					'PATCH',
+					{ status: 'failed' },
+					{ keepalive: true },
+				).then(() => notifyCallLogUpdated(state)).catch((statusError) => {
+					console.error('Failed to record an unsuccessful call:', statusError);
+				});
+			} else {
+				void recordFailedCallAttempt(state);
+			}
 		}
 	};
 
@@ -700,6 +715,7 @@ if (chatPanel && callOverlay) {
 
 			if (error.status === 404 || error.status === 410) {
 				finishLocally(state);
+				notifyCallLogUpdated(state);
 				return;
 			}
 
@@ -721,7 +737,10 @@ if (chatPanel && callOverlay) {
 		state.ending = true;
 		const callId = state.callId;
 		closeCallNotification(state);
-		finishLocally(state);
+		finishLocally(
+			state,
+			['declined', 'cancelled', 'failed'].includes(status) ? labels.callFailed : labels.callEnded,
+		);
 
 		if (!callId) {
 			return;
@@ -732,7 +751,7 @@ if (chatPanel && callOverlay) {
 			'PATCH',
 			{ status },
 			{ keepalive: true },
-		).catch((error) => {
+		).then(() => notifyCallLogUpdated(state)).catch((error) => {
 			if (![403, 404, 409, 410].includes(error.status)) {
 				console.error('Failed to notify the other participant that the call ended:', error);
 			}
@@ -746,12 +765,14 @@ if (chatPanel && callOverlay) {
 
 		const state = createCallState('callee', call.media_type, call.caller_id || '', call.caller_name || '');
 		state.callId = call.id;
+		notifyCallLogUpdated(state);
 		displayCall(
 			state,
 			call.media_type === 'video' ? labels.videoCall : labels.voiceCall,
 			`${labels.incomingCall} ${state.participantName}`,
 		);
 		setVisibleActions(['answer', 'decline']);
+		actions.answer.focus({ preventScroll: true });
 		if (startPolling) {
 			void pollCall(state);
 		}
@@ -766,7 +787,7 @@ if (chatPanel && callOverlay) {
 				continue;
 			}
 
-			if (!activeCall && !pendingNotificationCallId && !(await hasCallPushSubscription())) {
+			if (!activeCall && !pendingNotificationCallId) {
 				try {
 					const response = await requestJson(callOverlay.dataset.incomingUrl);
 					incomingPollFailures = 0;
@@ -781,23 +802,16 @@ if (chatPanel && callOverlay) {
 				}
 			}
 
-			await sleep(20000);
+			await sleep(incomingCallPollInterval);
 		}
 	};
 
-	const checkIncomingCallPush = async (call) => {
-		if (!call?.id || activeCall || document.visibilityState === 'hidden') {
+	const showIncomingCallFromPush = (call) => {
+		if (!call?.id || !['audio', 'video'].includes(call.media_type) || activeCall) {
 			return;
 		}
 
-		try {
-			const response = await requestJson(callOverlay.dataset.incomingUrl);
-			if (!activeCall && response.call && String(response.call.id) === String(call.id)) {
-				showIncomingCall(response.call);
-			}
-		} catch (error) {
-			console.error('Failed to validate an incoming call notification:', error);
-		}
+		showIncomingCall(call);
 	};
 
 	const openIncomingCallFromNotification = async (callId, action) => {
@@ -918,7 +932,7 @@ if (chatPanel && callOverlay) {
 	if (navigator.serviceWorker) {
 		navigator.serviceWorker.addEventListener('message', (event) => {
 			if (event.data?.type === 'incoming-message-call') {
-				void checkIncomingCallPush(event.data.call);
+				showIncomingCallFromPush(event.data.call);
 			}
 		});
 	}

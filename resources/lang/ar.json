@@ -932,6 +932,7 @@
     "Calling...": "جارٍ إجراء المكالمة...",
     "Connecting...": "جارٍ إنشاء الاتصال...",
     "Connected": "تم الاتصال",
+    "Call started": "بدأت المكالمة",
     "Call ended": "انتهت المكالمة",
     "Unable to connect the call.": "تعذر الاتصال بالمكالمة.",
     "Allow microphone or camera access to make a call.": "يرجى السماح بالوصول إلى الميكروفون أو الكاميرا لإجراء مكالمة.",

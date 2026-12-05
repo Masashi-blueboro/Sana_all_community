@@ -930,6 +930,7 @@
     "Calling...": "Вызов...",
     "Connecting...": "Подключение...",
     "Connected": "Подключено",
+    "Call started": "Вызов начат",
     "Call ended": "Вызов завершён",
     "Unable to connect the call.": "Не удалось подключиться к вызову.",
     "Allow microphone or camera access to make a call.": "Разрешите доступ к микрофону или камере, чтобы совершить вызов.",

@@ -20,6 +20,7 @@ class FeatureTranslationsTest extends TestCase
             'Calling...',
             'Connecting...',
             'Connected',
+            'Call started',
             'Call ended',
             'Unable to connect the call.',
             'Allow microphone or camera access to make a call.',

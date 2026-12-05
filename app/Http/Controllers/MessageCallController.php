@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendWebPushJob;
+use App\Models\Message;
 use App\Models\MessageCall;
 use App\Models\MessageCallCandidate;
 use App\Models\User;
@@ -46,7 +47,7 @@ class MessageCallController extends Controller
                 return null;
             }
 
-            return MessageCall::query()->create([
+            $call = MessageCall::query()->create([
                 'caller_id' => $caller->id,
                 'callee_id' => $user->id,
                 'media_type' => $validated['media_type'],
@@ -55,6 +56,15 @@ class MessageCallController extends Controller
                 'expires_at' => now()->addSeconds(self::RING_TIMEOUT_SECONDS),
                 'caller_last_seen_at' => now(),
             ]);
+
+            $this->recordCallEvent(
+                (int) $caller->id,
+                (int) $user->id,
+                $call->media_type,
+                'started',
+            );
+
+            return $call;
         });
 
         if (! $call) {
@@ -70,6 +80,25 @@ class MessageCallController extends Controller
                 'expires_at' => $call->expires_at?->toIso8601String(),
             ],
         ], 201);
+    }
+
+    public function failure(Request $request, User $user): JsonResponse
+    {
+        $validated = $request->validate([
+            'media_type' => ['required', 'in:audio,video'],
+        ]);
+        /** @var User $caller */
+        $caller = $request->user();
+        $this->ensureCanCall($caller, $user);
+
+        $this->recordCallEvent(
+            (int) $caller->id,
+            (int) $user->id,
+            $validated['media_type'],
+            'failed',
+        );
+
+        return response()->json(['logged' => true], 201);
     }
 
     public function incoming(Request $request): JsonResponse
@@ -136,6 +165,12 @@ class MessageCallController extends Controller
             }
 
             if ($lockedCall->expires_at->isPast()) {
+                $this->recordCallEvent(
+                    (int) $lockedCall->caller_id,
+                    (int) $lockedCall->callee_id,
+                    $lockedCall->media_type,
+                    'failed',
+                );
                 $lockedCall->delete();
 
                 return response()->json(['message' => 'This call has expired.'], 410);
@@ -180,6 +215,12 @@ class MessageCallController extends Controller
             }
 
             if ($lockedCall->status === 'ringing' && $lockedCall->expires_at->isPast()) {
+                $this->recordCallEvent(
+                    (int) $lockedCall->caller_id,
+                    (int) $lockedCall->callee_id,
+                    $lockedCall->media_type,
+                    'failed',
+                );
                 $lockedCall->delete();
 
                 return response()->json(['message' => 'This call has expired.'], 410);
@@ -210,13 +251,16 @@ class MessageCallController extends Controller
         $user = $request->user();
         $partner = $this->authorizeCall($call, $user);
 
-        if ($call->status === 'ringing' && $call->expires_at->isPast()) {
-            $call->delete();
+        if ($this->staleCallEvent($call) !== null) {
+            $terminalStatus = $this->expireStaleCall((string) $call->getKey());
+            if ($terminalStatus !== null) {
+                return response()->json([
+                    'call' => ['status' => $terminalStatus],
+                    'signals' => [],
+                ]);
+            }
 
-            return response()->json([
-                'call' => ['status' => 'missed'],
-                'signals' => [],
-            ]);
+            $call->refresh();
         }
 
         if ($call->status === 'accepted') {
@@ -228,12 +272,15 @@ class MessageCallController extends Controller
                 : $call->caller_last_seen_at;
 
             if (! $partnerLastSeen || $partnerLastSeen->lt(now()->subSeconds(self::ACTIVE_TIMEOUT_SECONDS))) {
-                $call->delete();
+                $terminalStatus = $this->expireStaleCall((string) $call->getKey());
+                if ($terminalStatus !== null) {
+                    return response()->json([
+                        'call' => ['status' => $terminalStatus],
+                        'signals' => [],
+                    ]);
+                }
 
-                return response()->json([
-                    'call' => ['status' => 'ended'],
-                    'signals' => [],
-                ]);
+                $call->refresh();
             }
 
             $call->forceFill([$ownLastSeen => now()])->save();
@@ -264,7 +311,7 @@ class MessageCallController extends Controller
     public function update(Request $request, MessageCall $call): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:declined,cancelled,ended'],
+            'status' => ['required', 'in:declined,cancelled,ended,failed'],
         ]);
         /** @var User $user */
         $user = $request->user();
@@ -279,7 +326,7 @@ class MessageCallController extends Controller
                 return response()->json(['message' => 'This call has ended.'], 404);
             }
 
-            $this->participantFor($lockedCall, (int) $user->id);
+            $partner = $this->participantFor($lockedCall, (int) $user->id);
 
             if ($status === 'declined') {
                 abort_unless(
@@ -291,10 +338,18 @@ class MessageCallController extends Controller
                     (int) $lockedCall->caller_id === (int) $user->id && $lockedCall->status === 'ringing',
                     403
                 );
+            } elseif ($status === 'failed') {
+                abort_unless(in_array($lockedCall->status, ['ringing', 'accepted'], true), 409);
             } else {
                 abort_unless(in_array($lockedCall->status, ['ringing', 'accepted'], true), 409);
             }
 
+            $this->recordCallEvent(
+                (int) $user->id,
+                (int) $partner->id,
+                $lockedCall->media_type,
+                $status === 'ended' ? 'ended' : 'failed',
+            );
             $lockedCall->delete();
 
             return response()->json(['status' => $status]);
@@ -361,18 +416,73 @@ class MessageCallController extends Controller
             ->get();
 
         foreach ($activeCalls as $call) {
-            $ringExpired = $call->status === 'ringing' && $call->expires_at->isPast();
-            $callInactive = $call->status === 'accepted'
-                && (
-                    ! $call->caller_last_seen_at
-                    || ! $call->callee_last_seen_at
-                    || $call->caller_last_seen_at->lt(now()->subSeconds(self::ACTIVE_TIMEOUT_SECONDS))
-                    || $call->callee_last_seen_at->lt(now()->subSeconds(self::ACTIVE_TIMEOUT_SECONDS))
-                );
-
-            if ($ringExpired || $callInactive) {
-                $call->delete();
+            if ($this->staleCallEvent($call) !== null) {
+                $this->expireStaleCall((string) $call->getKey());
             }
         }
+    }
+
+    private function staleCallEvent(MessageCall $call): ?string
+    {
+        if ($call->status === 'ringing' && $call->expires_at->isPast()) {
+            return 'failed';
+        }
+
+        if (
+            $call->status === 'accepted'
+            && (
+                ! $call->caller_last_seen_at
+                || ! $call->callee_last_seen_at
+                || $call->caller_last_seen_at->lt(now()->subSeconds(self::ACTIVE_TIMEOUT_SECONDS))
+                || $call->callee_last_seen_at->lt(now()->subSeconds(self::ACTIVE_TIMEOUT_SECONDS))
+            )
+        ) {
+            return 'ended';
+        }
+
+        return null;
+    }
+
+    private function expireStaleCall(string $callId): ?string
+    {
+        return DB::transaction(function () use ($callId): ?string {
+            $call = MessageCall::query()->lockForUpdate()->find($callId);
+            if (! $call) {
+                return 'ended';
+            }
+
+            $event = $this->staleCallEvent($call);
+            if ($event === null) {
+                return null;
+            }
+
+            $this->recordCallEvent(
+                (int) $call->caller_id,
+                (int) $call->callee_id,
+                $call->media_type,
+                $event,
+            );
+            $call->delete();
+
+            return $event === 'failed' ? 'missed' : 'ended';
+        });
+    }
+
+    private function recordCallEvent(int $senderId, int $receiverId, string $mediaType, string $event): Message
+    {
+        $message = match ($event) {
+            'started' => __('Call started'),
+            'ended' => __('Call ended'),
+            'failed' => __('Unable to connect the call.'),
+        };
+
+        return Message::query()->create([
+            'sender_id' => $senderId,
+            'receiver_id' => $receiverId,
+            'message' => $message,
+            'read_at' => now(),
+            'call_event' => $event,
+            'call_media_type' => $mediaType,
+        ]);
     }
 }

@@ -1123,6 +1123,7 @@
     "Calling...": "発信中...",
     "Connecting...": "接続中...",
     "Connected": "接続しました",
+    "Call started": "通話を開始しました",
     "Call ended": "通話が終了しました",
     "Unable to connect the call.": "通話を接続できませんでした。",
     "Allow microphone or camera access to make a call.": "通話するにはマイクまたはカメラへのアクセスを許可してください。",

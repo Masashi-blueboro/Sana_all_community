@@ -929,6 +929,7 @@
     "Calling...": "Đang gọi...",
     "Connecting...": "Đang kết nối...",
     "Connected": "Đã kết nối",
+    "Call started": "Cuộc gọi đã bắt đầu",
     "Call ended": "Cuộc gọi đã kết thúc",
     "Unable to connect the call.": "Không thể kết nối cuộc gọi.",
     "Allow microphone or camera access to make a call.": "Cho phép truy cập micrô hoặc máy ảnh để thực hiện cuộc gọi.",

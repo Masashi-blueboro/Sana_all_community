@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendWebPushJob;
+use App\Models\Message;
 use App\Models\MessageCall;
 use App\Models\User;
 use App\Models\UserBlock;
@@ -30,6 +31,11 @@ class MessageCallTest extends TestCase
             ->assertSee('data-message-call-start="audio"', false)
             ->assertSee('data-message-call-start="video"', false)
             ->assertSee('id="message-call-overlay"', false)
+            ->assertSee('aria-modal="true"', false)
+            ->assertSee('data-call-action="answer"', false)
+            ->assertSee('data-call-action="decline"', false)
+            ->assertSee('data-failure-url-template="'.route('messages.calls.failure', '__USER__').'"', false)
+            ->assertSee('data-call-started-label="'.__('Call started').'"', false)
             ->assertSee('id="message-call-permission-status"', false)
             ->assertSee('data-call-sidebar-toggle', false)
             ->assertSee('data-call-action="toggle-microphone"', false)
@@ -70,6 +76,12 @@ class MessageCallTest extends TestCase
             'caller_id' => $caller->id,
             'callee_id' => $callee->id,
             'media_type' => 'video',
+        ]);
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $caller->id,
+            'receiver_id' => $callee->id,
+            'call_event' => 'started',
+            'call_media_type' => 'video',
         ]);
 
         $this->actingAs($callee)
@@ -112,10 +124,78 @@ class MessageCallTest extends TestCase
             ->patchJson(route('messages.calls.update', $callId), ['status' => 'ended'])
             ->assertOk()
             ->assertJsonPath('status', 'ended');
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $callee->id,
+            'receiver_id' => $caller->id,
+            'call_event' => 'ended',
+            'call_media_type' => 'video',
+        ]);
 
         $this->actingAs($caller)
             ->postJson(route('messages.calls.poll', $callId), ['after_signal_id' => 0])
             ->assertNotFound();
+    }
+
+    public function test_call_event_messages_are_rendered_and_do_not_trigger_message_notifications(): void
+    {
+        Bus::fake();
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $created = $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'audio',
+                'offer_sdp' => 'v=0',
+            ])
+            ->assertCreated();
+
+        $callId = $created->json('call.id');
+        $startLog = Message::query()->where('call_event', 'started')->firstOrFail();
+        $this->assertNotNull($startLog->read_at);
+        Bus::assertNotDispatched(
+            SendWebPushJob::class,
+            fn (SendWebPushJob $job): bool => $job->messageId === (string) $startLog->id,
+        );
+
+        $this->actingAs($callee)
+            ->patchJson(route('messages.calls.update', $callId), ['status' => 'ended'])
+            ->assertOk();
+
+        $this->actingAs($callee)
+            ->getJson(route('messages.conversation', $caller))
+            ->assertOk()
+            ->assertJsonPath('messages.0.call_event', 'started')
+            ->assertJsonPath('messages.0.call_media_type', 'audio')
+            ->assertJsonPath('messages.1.call_event', 'ended')
+            ->assertJsonPath('messages.1.call_media_type', 'audio');
+
+        $this->actingAs($caller)
+            ->patchJson(route('messages.update', $startLog), ['message' => 'Changed'])
+            ->assertNotFound();
+        $this->actingAs($caller)
+            ->postJson(route('messages.translate', $startLog))
+            ->assertNotFound();
+    }
+
+    public function test_a_failed_call_attempt_is_saved_as_a_read_call_event(): void
+    {
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $this->actingAs($caller)
+            ->postJson(route('messages.calls.failure', $callee), ['media_type' => 'video'])
+            ->assertCreated()
+            ->assertJsonPath('logged', true);
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $caller->id,
+            'receiver_id' => $callee->id,
+            'call_event' => 'failed',
+            'call_media_type' => 'video',
+        ]);
+        $failedLog = Message::query()->where('call_event', 'failed')->firstOrFail();
+        $this->assertNotNull($failedLog->read_at);
+        $this->assertNotSame('', $failedLog->message);
     }
 
     public function test_starting_a_call_schedules_a_localized_background_call_notification(): void
@@ -224,10 +304,44 @@ class MessageCallTest extends TestCase
             ->assertJsonPath('call.status', 'missed');
 
         $this->assertDatabaseMissing('message_calls', ['id' => $callId]);
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $caller->id,
+            'receiver_id' => $callee->id,
+            'call_event' => 'failed',
+            'call_media_type' => 'audio',
+        ]);
 
         $this->actingAs($callee)
             ->getJson(route('messages.calls.incoming'))
             ->assertOk()
             ->assertJsonPath('call', null);
+    }
+
+    public function test_incoming_poll_cleanup_logs_an_expired_call(): void
+    {
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $this->actingAs($caller)
+            ->postJson(route('messages.calls.store', $callee), [
+                'media_type' => 'audio',
+                'offer_sdp' => 'v=0',
+            ])
+            ->assertCreated();
+
+        $this->travel(46)->seconds();
+
+        $this->actingAs($callee)
+            ->getJson(route('messages.calls.incoming'))
+            ->assertOk()
+            ->assertJsonPath('call', null);
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $caller->id,
+            'receiver_id' => $callee->id,
+            'call_event' => 'failed',
+            'call_media_type' => 'audio',
+        ]);
+        $this->assertDatabaseCount('message_calls', 0);
     }
 }

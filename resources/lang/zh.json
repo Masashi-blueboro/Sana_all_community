@@ -931,6 +931,7 @@
     "Calling...": "正在呼叫...",
     "Connecting...": "正在连接...",
     "Connected": "已连接",
+    "Call started": "通话已开始",
     "Call ended": "通话已结束",
     "Unable to connect the call.": "无法连接通话。",
     "Allow microphone or camera access to make a call.": "请允许访问麦克风或摄像头以进行通话。",

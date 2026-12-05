@@ -100,6 +100,9 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('/messages/{user}/calls', [MessageCallController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('messages.calls.store');
+    Route::post('/messages/{user}/calls/failure', [MessageCallController::class, 'failure'])
+        ->middleware('throttle:6,1')
+        ->name('messages.calls.failure');
     Route::post('/messages/calls/{call}/answer', [MessageCallController::class, 'answer'])
         ->middleware('throttle:30,1')
         ->name('messages.calls.answer');

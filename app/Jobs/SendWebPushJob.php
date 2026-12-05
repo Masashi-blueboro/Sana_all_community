@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
@@ -132,7 +133,25 @@ class SendWebPushJob implements ShouldQueue
         }
 
         $subscriptions = PushSubscription::where('user_id', $this->userId)->get();
-        if ($subscriptions->isEmpty() || ! config('webpush.public_key') || ! config('webpush.private_key')) {
+        if (! config('webpush.public_key') || ! config('webpush.private_key')) {
+            if ($messageCall) {
+                Log::warning('Incoming call push skipped because VAPID keys are not configured.', [
+                    'user_id' => $this->userId,
+                    'call_id' => $messageCall->getKey(),
+                ]);
+            }
+
+            return;
+        }
+
+        if ($subscriptions->isEmpty()) {
+            if ($messageCall) {
+                Log::notice('Incoming call push skipped because the recipient has no push subscriptions.', [
+                    'user_id' => $this->userId,
+                    'call_id' => $messageCall->getKey(),
+                ]);
+            }
+
             return;
         }
 
@@ -179,6 +198,19 @@ class SendWebPushJob implements ShouldQueue
         foreach ($webPush->flush() as $report) {
             if ($report->isSubscriptionExpired()) {
                 PushSubscription::where('endpoint_hash', hash('sha256', $report->getEndpoint()))->delete();
+                Log::notice('Removed an expired push subscription.', [
+                    'user_id' => $this->userId,
+                    'notification_key' => $this->key,
+                ]);
+                continue;
+            }
+
+            if (! $report->isSuccess()) {
+                Log::warning('Web push delivery failed.', [
+                    'user_id' => $this->userId,
+                    'notification_key' => $this->key,
+                    'reason' => Str::limit($report->getReason(), 300),
+                ]);
             }
         }
     }

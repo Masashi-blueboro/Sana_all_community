@@ -124,6 +124,8 @@ class MessageController extends Controller
                 'sender_id',
                 'receiver_id',
                 'message',
+                'call_event',
+                'call_media_type',
                 'created_at',
                 'attachment_path',
                 'attachment_name',
@@ -245,6 +247,7 @@ class MessageController extends Controller
                 || (int) $message->receiver_id === (int) Auth::id(),
             403
         );
+        abort_if($message->call_event !== null, 404);
         $this->assertCanAccessConversation($message);
 
         DB::transaction(function () use ($message): void {
@@ -265,6 +268,7 @@ class MessageController extends Controller
     public function update(Request $request, Message $message)
     {
         abort_unless((int) $message->sender_id === (int) Auth::id(), 403);
+        abort_if($message->call_event !== null, 404);
         $this->assertCanAccessConversation($message);
 
         $validated = $request->validate([
@@ -297,6 +301,8 @@ class MessageController extends Controller
         return [
             'id' => $message->id,
             'body' => $message->message,
+            'call_event' => $message->call_event,
+            'call_media_type' => $message->call_media_type,
             'attachment' => $message->attachment_path ? [
                 'name' => $message->attachment_name ?: 'attachment',
                 'mime_type' => $attachmentMimeType,

@@ -434,6 +434,7 @@ if (
 		resetAttachmentSelection();
 		setChatView('chat');
 		updateFullscreenWidth();
+		chatForm.dataset.conversationUrl = url;
 		chatForm.dataset.sendUrl = sendUrl;
 		chatInput.disabled = false;
 		chatForm.querySelector('button[type="submit"]').disabled = false;
@@ -512,6 +513,26 @@ if (
 		void openConversation(conversationUrl.href, sendUrl.href, detail.name || 'Conversation');
 	});
 
+	window.addEventListener('sana:message-call-log-updated', (event) => {
+		const participantId = event.detail?.participantId;
+		if (
+			chatPanel.hidden
+			|| !participantId
+			|| String(chatPanel.dataset.participantId) !== String(participantId)
+			|| !chatForm.dataset.conversationUrl
+		) {
+			return;
+		}
+
+		void openConversation(
+			chatForm.dataset.conversationUrl,
+			chatForm.dataset.sendUrl,
+			chatPanel.dataset.participantName,
+			null,
+			false,
+		);
+	});
+
 	attachmentButton?.addEventListener('click', () => attachmentInput.click());
 	attachmentInput.addEventListener('change', () => {
 		const file = attachmentInput.files?.[0];
@@ -533,6 +554,40 @@ if (
 	removeAttachmentButton?.addEventListener('click', resetAttachmentSelection);
 
 	const appendMessage = (message) => {
+		if (message.call_event) {
+			const item = document.createElement('li');
+			item.className = 'message-chat-item message-chat-item--call-event';
+			item.dataset.messageId = message.id;
+
+			const eventLabels = {
+				started: chatPanel.dataset.callStartedLabel,
+				ended: chatPanel.dataset.callEndedLabel,
+				failed: chatPanel.dataset.callFailedLabel,
+			};
+			const mediaLabel = message.call_media_type === 'video'
+				? chatPanel.dataset.videoCallLabel
+				: chatPanel.dataset.voiceCallLabel;
+			const body = document.createElement('p');
+			body.textContent = eventLabels[message.call_event] && mediaLabel
+				? `${eventLabels[message.call_event]}: ${mediaLabel}`
+				: message.body || '';
+			item.append(body);
+
+			if (message.sent_at) {
+				const time = document.createElement('time');
+				time.textContent = message.sent_at;
+				if (message.datetime) {
+					time.dateTime = message.datetime;
+				}
+				item.append(time);
+			}
+
+			chatList.append(item);
+			chatList.scrollTop = chatList.scrollHeight;
+			updateFullscreenWidth();
+			return;
+		}
+
 		const item = document.createElement('li');
 		item.dataset.messageId = message.id;
 		item.dataset.updateUrl = message.update_url;

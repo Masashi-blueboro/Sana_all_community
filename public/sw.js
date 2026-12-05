@@ -22,18 +22,19 @@ self.addEventListener('push', (event) => {
         options.actions = Array.isArray(data.actions) ? data.actions : [];
     }
 
-    const notificationTask = self.registration.showNotification(data.title || 'Sana All Community', options);
+    const notificationTask = self.registration.showNotification(data.title || 'Sana All Community', options)
+        .catch((error) => {
+            console.error('Unable to display a push notification:', error);
+        });
     const tasks = [notificationTask];
 
     if (isMessageCall) {
         tasks.push(
-            notificationTask.then(() =>
-                self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-                    clients.forEach((client) => {
-                        client.postMessage({ type: 'incoming-message-call', call: data.call });
-                    });
-                })
-            ),
+            self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+                clients.forEach((client) => {
+                    client.postMessage({ type: 'incoming-message-call', call: data.call });
+                });
+            }),
         );
     }
 

@@ -930,6 +930,7 @@
     "Calling...": "กำลังโทร...",
     "Connecting...": "กำลังเชื่อมต่อ...",
     "Connected": "เชื่อมต่อแล้ว",
+    "Call started": "เริ่มการโทรแล้ว",
     "Call ended": "สิ้นสุดการโทรแล้ว",
     "Unable to connect the call.": "ไม่สามารถเชื่อมต่อการโทรได้",
     "Allow microphone or camera access to make a call.": "อนุญาตให้เข้าถึงไมโครโฟนหรือกล้องเพื่อโทร",

@@ -782,6 +782,17 @@
             font-size: 0.72rem;
         }
 
+        .message-chat-item--call-event {
+            align-self: center;
+            display: block;
+            max-width: 100%;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: transparent;
+            color: #68736f;
+            text-align: center;
+        }
+
         .message-chat-actions {
             display: flex;
             justify-content: flex-end;
@@ -2696,6 +2707,11 @@
                 data-translate-label="{{ __('Translate') }}"
                 data-translation-loading="{{ __('Searching...') }}"
                 data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                data-call-started-label="{{ __('Call started') }}"
+                data-call-ended-label="{{ __('Call ended') }}"
+                data-call-failed-label="{{ __('Unable to connect the call.') }}"
+                data-voice-call-label="{{ __('Voice call') }}"
+                data-video-call-label="{{ __('Video call') }}"
                 data-profile-label="{{ __('View profile') }}"
                 data-download-label="{{ __('Download') }}"
                 data-file-too-large-label="{{ __('The file must be 5 MB or smaller.') }}"
@@ -2760,9 +2776,9 @@
             </aside>
             <section id="message-call-overlay" class="message-call-overlay" role="dialog" aria-modal="true"
                 aria-labelledby="message-call-title"
-                data-push-subscribed="false"
                 data-incoming-url="{{ route('messages.calls.incoming') }}"
                 data-start-url-template="{{ route('messages.calls.store', '__USER__') }}"
+                data-failure-url-template="{{ route('messages.calls.failure', '__USER__') }}"
                 data-message-conversation-url-template="{{ route('messages.conversation', '__USER__') }}"
                 data-message-send-url-template="{{ route('messages.send', '__USER__') }}"
                 data-answer-url-template="{{ route('messages.calls.answer', '__CALL__') }}"
@@ -2780,7 +2796,6 @@
                 data-label-permission-error="{{ __('Allow microphone or camera access to make a call.') }}"
                 data-label-mute-microphone="{{ __('Mute microphone') }}"
                 data-label-unmute-microphone="{{ __('Unmute microphone') }}"
-                data-label-network-note="{{ __('Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.') }}"
                 hidden>
                 <div class="message-call-dialog">
                     <h2 id="message-call-title"></h2>
@@ -2856,6 +2871,11 @@
                         return;
                     }
 
+                    const registeredServiceWorker = await serviceWorkerRegistration;
+                    if (!registeredServiceWorker) {
+                        return;
+                    }
+
                     const registration = await navigator.serviceWorker.ready;
                     let subscription = await registration.pushManager.getSubscription();
                     if (!subscription) {
@@ -2887,13 +2907,16 @@
 
                     if (response.ok) {
                         sessionStorage.removeItem(pushRetryKey);
-                        document.getElementById('message-call-overlay')?.setAttribute('data-push-subscribed', 'true');
                     } else {
                         throw new Error('Unable to save the push subscription.');
                     }
                 };
 
-                navigator.serviceWorker.register('/sw.js');
+                const serviceWorkerRegistration = navigator.serviceWorker.register('/sw.js')
+                    .catch((error) => {
+                        console.error('Failed to register the notification service worker:', error);
+                        return null;
+                    });
 
                 if (canNotify && Notification.permission === 'default') {
                     document.addEventListener('click', () => {

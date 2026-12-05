@@ -18,6 +18,7 @@ class MessageTranslationController extends Controller
                 || (int) $message->receiver_id === (int) $request->user()->id,
             403
         );
+        abort_if($message->call_event !== null, 404);
         $otherUser = (int) $message->sender_id === (int) $request->user()->id
             ? $message->receiver
             : $message->sender;
