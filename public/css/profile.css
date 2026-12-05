@@ -115,8 +115,8 @@
 .profile-editor .profile-editor-fields :is(input, select, textarea):hover { border-color: #9db9c7; }
 .profile-editor .profile-editor-fields :is(input, select, textarea):focus { border-color: var(--profile-accent); }
 .profile-editor .profile-editor-fields small { display: block; margin-top: 8px; color: var(--profile-muted); font-size: 12px; line-height: 1.6; }
-.profile-editor .profile-editor-fields .profile-discovery-consent { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.profile-editor .profile-editor-fields .profile-discovery-checkbox { flex: 0 0 18px; width: 18px; min-width: 18px; height: 18px; margin: 3px 0 0; padding: 0; border-radius: 3px; appearance: auto; accent-color: var(--profile-accent); cursor: pointer; }
+.profile-editor .profile-editor-fields .profile-discovery-consent { display: flex; align-items: flex-start; gap: .5em; min-width: 0; font-size: 13px; }
+.profile-editor .profile-editor-fields .profile-discovery-checkbox { flex: 0 0 1em; width: 1em; min-width: 1em; height: 1em; margin: .2em 0 0; padding: 0; border-radius: .2em; appearance: auto; accent-color: var(--profile-accent); cursor: pointer; font-size: inherit; }
 .profile-editor .profile-editor-fields .profile-discovery-label { display: block; min-width: 0; margin: 0; cursor: pointer; }
 .profile-editor .profile-birthday-fields { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, .8fr) minmax(0, 1.15fr); gap: 6px; }
 .profile-editor .profile-birthday-fields select { padding: 0 6px; font-size: 14px; }
