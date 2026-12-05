@@ -152,7 +152,9 @@ class CommunityController extends Controller
                 ->where('start_at', '>=', now())
                 ->orderBy('start_at')
                 ->limit(5),
-            'members' => fn ($query) => $query->wherePivot('status', 'approved')->with('profile'),
+            'members' => fn ($query) => $query->wherePivot('status', 'approved')
+                ->interactableWith($request->user())
+                ->with('profile'),
         ])->findOrFail($id);
         // Treat invite-only communities as nonexistent for users who cannot see them
         abort_unless($community->isVisibleTo($request->user()), 404);
@@ -174,7 +176,8 @@ class CommunityController extends Controller
             $memberCount++;
         }
 
-        $canChat = $community->hasMember($request->user());
+        $canInteractWithCommunity = $community->canInteractWithMembers($request->user());
+        $canChat = $community->hasMember($request->user()) && $canInteractWithCommunity;
         $unreadCount = $canChat ? $community->unreadMessagesCountFor($request->user()) : 0;
         $unreadSenders = $canChat ? $community->unreadSenderNamesFor($request->user()) : [];
         // The current user's membership status (null: not a member / pending: request pending / approved: member)
@@ -182,15 +185,17 @@ class CommunityController extends Controller
         // Join requests shown to the owner and moderators
         $canManage = $community->canManage($request->user());
         $pendingMembers = $canManage
-            ? $community->members()->wherePivot('status', 'pending')->with('profile')->get()
+            ? $community->members()->wherePivot('status', 'pending')
+                ->interactableWith($request->user())->with('profile')->get()
             : collect();
         // Pending invitations shown only to the owner
         $invitedMembers = $request->user()->id === $community->owner_id
-            ? $community->members()->wherePivot('status', 'invited')->with('profile')->get()
+            ? $community->members()->wherePivot('status', 'invited')
+                ->interactableWith($request->user())->with('profile')->get()
             : collect();
 
         return view('community.show', compact(
-            'community', 'allEvents', 'pastEvents', 'eventCount', 'memberCount', 'canChat', 'unreadCount', 'unreadSenders', 'membershipStatus', 'pendingMembers', 'invitedMembers', 'canManage'
+            'community', 'allEvents', 'pastEvents', 'eventCount', 'memberCount', 'canChat', 'canInteractWithCommunity', 'unreadCount', 'unreadSenders', 'membershipStatus', 'pendingMembers', 'invitedMembers', 'canManage'
         ));
     }
 

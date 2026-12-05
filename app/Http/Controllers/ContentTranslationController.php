@@ -61,6 +61,14 @@ class ContentTranslationController extends Controller
         return $this->translate($request, $help, $help->description, 'help', $translator, 'description');
     }
 
+    public function helpRequirements(
+        Request $request,
+        Help $help,
+        MessageTranslationService $translator,
+    ): JsonResponse {
+        return $this->translate($request, $help, $help->requirements, 'help', $translator, 'requirements');
+    }
+
     private function translate(
         Request $request,
         \Illuminate\Database\Eloquent\Model $content,

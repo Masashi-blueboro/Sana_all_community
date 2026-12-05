@@ -451,6 +451,7 @@ class HelpController extends Controller
             $applicantIds = $help->applications()
                 ->whereIn('status', ['accepted', 'pending'])
                 ->where('user_id', '!=', $help->user_id)
+                ->whereHas('user', fn ($user) => $user->interactableWith($owner))
                 ->pluck('user_id')
                 ->unique();
 
@@ -519,6 +520,7 @@ class HelpController extends Controller
                     'pending',
                 ])
                 ->where('user_id', '!=', $help->user_id)
+                ->whereHas('user', fn ($user) => $user->interactableWith($owner))
                 ->pluck('user_id')
                 ->unique();
 

@@ -36,7 +36,7 @@
     <link href="https://fonts.bunny.net/css?family=Nunito" rel="stylesheet">
 
     <!-- Scripts -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/sass/account-discovery-entry.scss', 'resources/js/app.js'])
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -60,6 +60,14 @@
             max-width: 500px;
             margin-right: auto;
             margin-left: auto;
+        }
+
+        .modal-backdrop {
+            z-index: 1105;
+        }
+
+        .modal {
+            z-index: 1110;
         }
 
         .site-watermark {
@@ -1715,16 +1723,6 @@
 
     @if ($sidebar !== '')
         <style>
-
-            /* show modal */
-            .modal-backdrop {
-                z-index: 1105;
-            }
-
-            .modal {
-                z-index: 1110;
-            }
-
             /* with sidebar layout */
             .events-layout {
                 display: flex;
@@ -2554,6 +2552,10 @@
                                                 class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
                                                 <i class="fa-regular fa-message" aria-hidden="true"></i> {{ __('Message') }}
                                             </a>
+                                            <a href="{{ route('people.index') }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-user-plus" aria-hidden="true"></i> {{ __('Find or add people') }}
+                                            </a>
                                             <hr class="dropdown-divider">
                                             <a href="{{ route('logout') }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap"
                                                 onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
@@ -2725,6 +2727,7 @@
                     <button type="button" data-message-chat-view="chat" aria-pressed="true">{{ __('Chat') }}</button>
                     <button type="button" data-message-chat-view="files" aria-pressed="false">{{ __('Files') }}</button>
                 </nav>
+                <div id="message-call-permission-status" class="alert alert-warning m-2 py-2" role="alert" hidden></div>
                 <div id="message-chat-status" class="message-chat-status" role="status" aria-live="polite"></div>
                 <ol id="message-chat-list" class="message-chat-list" aria-live="polite"></ol>
                 <section id="message-chat-files" class="message-chat-files" aria-label="{{ __('Files') }}" hidden>
@@ -2775,6 +2778,8 @@
                 data-label-call-ended="{{ __('Call ended') }}"
                 data-label-call-failed="{{ __('Unable to connect the call.') }}"
                 data-label-permission-error="{{ __('Allow microphone or camera access to make a call.') }}"
+                data-label-mute-microphone="{{ __('Mute microphone') }}"
+                data-label-unmute-microphone="{{ __('Unmute microphone') }}"
                 data-label-network-note="{{ __('Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.') }}"
                 hidden>
                 <div class="message-call-dialog">
@@ -2805,6 +2810,11 @@
                         <button type="button" class="btn btn-danger" data-call-action="hangup">
                             <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
                             {{ __('End call') }}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-call-action="toggle-microphone"
+                            aria-pressed="false" aria-label="{{ __('Mute microphone') }}" title="{{ __('Mute microphone') }}">
+                            <i class="fa-solid fa-microphone" data-call-microphone-icon aria-hidden="true"></i>
+                            <span data-call-microphone-label>{{ __('Mute microphone') }}</span>
                         </button>
                         <button type="button" class="btn btn-outline-success" data-call-sidebar-toggle
                             aria-controls="message-chat-panel" aria-expanded="false">

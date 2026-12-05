@@ -124,4 +124,27 @@ class PrivateCommunityEventTest extends TestCase
             ->get(route('notifications.show', $notification))
             ->assertRedirect(route('notifications.index', ['type' => 'community']));
     }
+
+    public function test_teachers_and_students_cannot_join_or_comment_on_each_others_events(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $teacherEvent = $this->eventIn(null, $teacher, 'Teacher event');
+        $studentEvent = $this->eventIn(null, $student, 'Student event');
+
+        $this->actingAs($student)
+            ->post(route('events.join', $teacherEvent->id))
+            ->assertForbidden();
+        $this->post(route('events.comments.store', $teacherEvent->id), ['content' => 'Hello'])
+            ->assertForbidden();
+
+        $this->actingAs($teacher)
+            ->post(route('events.join', $studentEvent->id))
+            ->assertForbidden();
+        $this->post(route('events.comments.store', $studentEvent->id), ['content' => 'Hello'])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('event_participants', 0);
+        $this->assertDatabaseCount('comments', 0);
+    }
 }

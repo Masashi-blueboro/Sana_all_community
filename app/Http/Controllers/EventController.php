@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Models\EventReview;
 use App\Models\UserReview;
+use App\Models\User;
 use App\Jobs\NotifyEventParticipantsOnUpdateJob;
 
 class EventController extends Controller
@@ -270,6 +271,7 @@ class EventController extends Controller
             'created_at'  => now(),
         ]);
         $event->load(['owner', 'categories', 'comments.user', 'reviews.user', 'userReviews']);
+        $canInteractWithEvent = Auth::check() && $event->canInteractWithParticipants(Auth::user());
         $myParticipation = null;
         if (Auth::check()) {
             $myParticipation = EventParticipant::where('event_id', $event->id)
@@ -282,7 +284,7 @@ class EventController extends Controller
 
 
         return view('events.detail', array_merge(
-            compact('event', 'myParticipation', 'hostRating', 'hostReviewCount'),
+            compact('event', 'myParticipation', 'hostRating', 'hostReviewCount', 'canInteractWithEvent'),
             $this->calendarData()
         ));
     }
@@ -358,6 +360,7 @@ class EventController extends Controller
 
         $community->memberships()
             ->where('status', 'approved')
+            ->whereHas('user', fn ($user) => $user->interactableWith(Auth::user()))
             ->pluck('user_id')
             ->push($community->owner_id)
             ->map(fn ($id) => (int) $id)
@@ -438,6 +441,7 @@ class EventController extends Controller
     public function storeComment(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, $request->user());
         if ($event->end_at->isPast()) {
             return back()->with('error', 'Comments are closed because this event has ended.');
         }
@@ -478,6 +482,7 @@ class EventController extends Controller
     public function requestJoin(Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, Auth::user());
         if ($event->status === 'cancelled') {
             return back()->with('error', 'This event has been cancelled.');
         }
@@ -552,7 +557,11 @@ class EventController extends Controller
         $participant->delete();
 
         // Notify the host only when an approved attendee cancels
-        if ($wasApproved && $event->owner_id !== Auth::id()) {
+        if (
+            $wasApproved
+            && $event->owner_id !== Auth::id()
+            && Auth::user()->canInteractWith($event->owner)
+        ) {
             $userName = Auth::user()->username ?: 'Unknown user';
 
             UserNotification::create([
@@ -573,6 +582,7 @@ class EventController extends Controller
         $isOwner = $event->owner_id === Auth::id();
         $participants = EventParticipant::with('user')
             ->where('event_id', $event->id)
+            ->whereHas('user', fn ($query) => $query->interactableWith(Auth::user()))
             ->when(! $isOwner, fn($query) => $query->where('status', 'approved'))
             ->orderBy('requested_at')
             ->get();
@@ -585,6 +595,12 @@ class EventController extends Controller
         if ($event->owner_id !== Auth::id() || $participant->event_id !== $event->id) {
             abort(403);
         }
+        abort_unless(
+            Auth::user()->canInteractWith($participant->user)
+                && $event->canInteractWithParticipants($participant->user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         $joinedCount = EventParticipant::where('event_id', $event->id)
             ->where('status', 'approved')
@@ -610,7 +626,7 @@ class EventController extends Controller
         return back();
     }
 
-    public function rejectParticipant(Event $event, EventParticipant $participant)
+    public function rejectParticipant(Request $request, Event $event, EventParticipant $participant)
     {
         if ($event->owner_id !== Auth::id() || $participant->event_id !== $event->id) {
             abort(403);
@@ -620,15 +636,17 @@ class EventController extends Controller
         $participant->responded_at = now();
         $participant->save();
 
-        UserNotification::create([
-            'user_id' => $participant->user_id,
-            'sender_name' => Auth::user()->username ?: 'Unknown user',
-            'type' => 'event_join_rejected',
-            'title' => 'Event registration declined',
-            'message' => "Your registration for '{$event->title}' was not accepted.",
-            'related_type' => Event::class,
-            'related_id' => $event->id,
-        ]);
+        if ($request->user()->canInteractWith($participant->user)) {
+            UserNotification::create([
+                'user_id' => $participant->user_id,
+                'sender_name' => Auth::user()->username ?: 'Unknown user',
+                'type' => 'event_join_rejected',
+                'title' => 'Event registration declined',
+                'message' => "Your registration for '{$event->title}' was not accepted.",
+                'related_type' => Event::class,
+                'related_id' => $event->id,
+            ]);
+        }
 
         return back();
     }
@@ -672,6 +690,7 @@ class EventController extends Controller
             $event->participants()
                 ->whereIn('status', ['approved', 'pending'])
                 ->where('user_id', '!=', $event->owner_id)
+                ->whereHas('user', fn ($user) => $user->interactableWith($owner))
                 ->pluck('user_id')
                 ->unique()
                 ->each(fn($userId) => UserNotification::create([
@@ -691,6 +710,7 @@ class EventController extends Controller
     public function storeReview(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, $request->user());
         // Prevent this if the event has not ended
         if (! $event->end_at->isPast()) {
             return back()->with('error', 'You can write a review after the event ends.');
@@ -736,6 +756,7 @@ class EventController extends Controller
     public function storeHostReview(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, $request->user());
         if (! $event->end_at->isPast()) {
             return back()->with('error', 'You can review the host after the event ends.');
         }
@@ -841,6 +862,15 @@ class EventController extends Controller
             'nextMonthUrl' => route('events.index', $nextMonthQuery),
             'selectedEventDate' => $selectedEventDate,
         ];
+    }
+
+    private function abortUnlessCanInteractWithEvent(Event $event, User $user): void
+    {
+        abort_unless(
+            $event->canInteractWithParticipants($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
     }
 
     public function destroy(Event $event)

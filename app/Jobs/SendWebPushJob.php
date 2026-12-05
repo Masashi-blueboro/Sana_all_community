@@ -30,6 +30,7 @@ class SendWebPushJob implements ShouldQueue
         public ?string $messageCallId = null,
         public ?string $callerName = null,
         public array $actions = [],
+        public ?string $messageId = null,
     ) {
     }
 
@@ -60,6 +61,7 @@ class SendWebPushJob implements ShouldQueue
                     : ''
             ), 120),
             route('messages.index'),
+            messageId: (string) $model->id,
         );
     }
 
@@ -99,7 +101,7 @@ class SendWebPushJob implements ShouldQueue
         $messageCall = null;
         if ($this->messageCallId !== null) {
             $messageCall = MessageCall::query()
-                ->with('caller:id,username')
+                ->with('caller:id,username,role')
                 ->whereKey($this->messageCallId)
                 ->where('callee_id', $this->userId)
                 ->where('status', 'ringing')
@@ -107,6 +109,24 @@ class SendWebPushJob implements ShouldQueue
                 ->first();
 
             if (! $messageCall) {
+                return;
+            }
+
+            $recipient = User::query()->find($this->userId);
+            if (! $recipient || ! $messageCall->caller?->canDirectMessageWith($recipient)) {
+                return;
+            }
+        }
+
+        if ($this->messageId !== null) {
+            $message = Message::query()->with(['sender:id,role', 'receiver:id,role'])->find($this->messageId);
+            if (
+                ! $message
+                || ! $message->sender
+                || ! $message->receiver
+                || (int) $message->receiver_id !== $this->userId
+                || ! $message->sender->canDirectMessageWith($message->receiver)
+            ) {
                 return;
             }
         }

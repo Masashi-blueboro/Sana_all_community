@@ -72,11 +72,15 @@
                     @elseif ($membershipStatus === 'invited')
                         {{-- Invitee: accepting the owner's invitation joins the community; declining removes the invitation --}}
                         <span class="badge rounded-pill community-joined-badge px-3 py-2"><i class="fa-solid fa-envelope-open-text me-1"></i> {{ __("You're invited") }}</span>
-                        <form action="{{ route('community.invitations.accept', $community->id) }}" method="POST">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" class="btn btn-primary btn-sm text-white fw-bold px-3">{{ __('Accept invitation') }}</button>
-                        </form>
+                        @if ($canInteractWithCommunity)
+                            <form action="{{ route('community.invitations.accept', $community->id) }}" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-primary btn-sm text-white fw-bold px-3">{{ __('Accept invitation') }}</button>
+                            </form>
+                        @else
+                            <span class="small text-muted">{{ __('Interactions between teachers and students are disabled.') }}</span>
+                        @endif
                         <form action="{{ route('community.leave', $community->id) }}" method="POST">
                             @csrf
                             @method('DELETE')
@@ -92,12 +96,16 @@
                     @elseif ($community->visibility === 'private')
                         <span class="badge rounded-pill bg-light text-secondary border px-3 py-2"><i class="fa-solid fa-lock me-1"></i> {{ __('Invite only') }}</span>
                     @else
-                        <form action="{{ route('community.join', $community->id) }}" method="POST">
-                            @csrf
-                            <button type="submit" class="btn btn-primary btn-sm text-white fw-bold px-3">
-                                {{ $community->visibility === 'approval' ? __('Request to join') : '+ ' . __('Join community') }}
-                            </button>
-                        </form>
+                        @if ($canInteractWithCommunity)
+                            <form action="{{ route('community.join', $community->id) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="btn btn-primary btn-sm text-white fw-bold px-3">
+                                    {{ $community->visibility === 'approval' ? __('Request to join') : '+ ' . __('Join community') }}
+                                </button>
+                            </form>
+                        @else
+                            <span class="small text-muted">{{ __('Interactions between teachers and students are disabled.') }}</span>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -111,7 +119,7 @@
                     <button class="nav-link text-muted border-0 px-3 pb-2" id="events-tab" data-bs-toggle="tab" data-bs-target="#events" type="button" role="tab">{{ __('Events') }} <span class="badge bg-light text-dark border rounded-pill">{{ $eventCount }}</span></button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link text-muted border-0 px-3 pb-2" id="chat-tab" data-bs-toggle="tab" data-bs-target="#chat" type="button" role="tab">{{ __('Chat') }}
+                    <button class="nav-link text-muted border-0 px-3 pb-2" id="chat-tab" data-bs-toggle="tab" data-bs-target="#chat" type="button" role="tab" @disabled(!$canChat)>{{ __('Chat') }}
                         @if ($canChat)
                             <span class="badge rounded-pill community-chat-unread" @if ($unreadCount === 0) hidden @endif><span class="community-chat-unread-count">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span><span class="visually-hidden"> unread messages</span></span>
                             {{-- Who has unread messages (recent senders' names and the count of others) --}}
@@ -317,7 +325,11 @@
             </div>
         @else
             <div class="card bg-white border shadow-sm rounded-3 p-4 text-center">
-                <p class="text-muted small mb-0">{{ __('Only members of this community can join the chat.')}}</p>
+                <p class="text-muted small mb-0">
+                    {{ $community->hasMember(auth()->user())
+                        ? __('Interactions between teachers and students are disabled.')
+                        : __('Only members of this community can join the chat.') }}
+                </p>
             </div>
         @endif
     </div>

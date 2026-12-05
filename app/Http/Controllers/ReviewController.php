@@ -11,6 +11,11 @@ class ReviewController extends Controller
 {
     public function store(Request $request, Event $event)
     {
+        abort_unless(
+            $event->canInteractWithParticipants($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         $validated = $request->validate([
             'rating' => 'required|integer|between:1,5',
             'comment' => 'nullable|string|max:1000',
@@ -37,6 +42,11 @@ class ReviewController extends Controller
     {
         $review = EventReview::findOrFail($id);
         abort_unless((int) $review->user_id === (int) Auth::id(), 403);
+        abort_unless(
+            $review->event && $review->event->canInteractWithParticipants($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         $validated = $request->validate([
             'rating' => 'required|integer|between:1,5',

@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\CommunitiesController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\BrowseController;
+use App\Http\Controllers\AccountDiscoveryController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityChatController;
 use App\Http\Controllers\CommunityMembershipController;
@@ -87,6 +88,10 @@ Route::group(['middleware' => 'auth'], function () {
     // Show joined communities under "Joined Communities" on the community list (redirect legacy URLs there)
     Route::get('/communities/joined', fn() => redirect()->route('community.index', ['filter' => 'joined']))->name('communities.joined');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/people', [AccountDiscoveryController::class, 'index'])->name('people.index');
+    Route::post('/people/search', [AccountDiscoveryController::class, 'search'])
+        ->middleware('throttle:10,1')
+        ->name('people.search');
     Route::get('/messages/{user}/conversation', [MessageController::class, 'conversation'])
         ->name('messages.conversation');
     Route::get('/messages/calls/incoming', [MessageCallController::class, 'incoming'])
@@ -152,6 +157,9 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('edit');
         Route::patch('/profile/images/{field}', [ProfileController::class, 'updateImage'])->name('image.update');
         Route::patch('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
+        Route::patch('/profile/password', [ProfileController::class, 'changePassword'])
+            ->middleware('throttle:5,1')
+            ->name('password.change');
     });
 
     // Community(Souuuuuu)
@@ -205,6 +213,10 @@ Route::group(['middleware' => 'auth'], function () {
         ->middleware('throttle:20,1')
         ->whereNumber('help')
         ->name('helps.translate');
+    Route::post('/helps/{help}/requirements/translate', [ContentTranslationController::class, 'helpRequirements'])
+        ->middleware('throttle:20,1')
+        ->whereNumber('help')
+        ->name('helps.requirements.translate');
     Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])
         ->middleware('throttle:20,1')
         ->name('reviews.translate');

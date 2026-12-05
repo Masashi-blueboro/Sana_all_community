@@ -2,16 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\LibreTranslateService;
+use App\Services\TranslationService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminMiddleware
 {
-    public function __construct(private readonly LibreTranslateService $translator)
-    {
-    }
+    public function __construct(private readonly TranslationService $translator) {}
 
     public function handle(Request $request, Closure $next): Response
     {

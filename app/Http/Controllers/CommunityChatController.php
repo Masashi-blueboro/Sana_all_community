@@ -22,6 +22,7 @@ class CommunityChatController extends Controller
             ->countBy('related_id');
         $ownedCommunities = Community::query()
             ->where('owner_id', $userId)
+            ->interactableWithMembers($request->user())
             ->orderBy('name')
             ->get()
             ->map(fn (Community $community) => $this->withChatData(
@@ -31,6 +32,7 @@ class CommunityChatController extends Controller
             ));
         $joinedCommunities = Community::query()
             ->where('owner_id', '!=', $userId)
+            ->interactableWithMembers($request->user())
             ->whereHas('memberships', fn ($query) => $query
                 ->where('user_id', $userId)
                 ->where('status', 'approved'))
@@ -52,7 +54,7 @@ class CommunityChatController extends Controller
     public function index(Request $request, $id)
     {
         $community = Community::findOrFail($id);
-        abort_unless($community->hasMember($request->user()), 403);
+        $this->authorizeChatAccess($community, $request);
 
         $syncedAt = now();
         // Check once whether the current user can delete other people's messages (owner or moderator)
@@ -94,7 +96,7 @@ class CommunityChatController extends Controller
     public function store(Request $request, $id)
     {
         $community = Community::findOrFail($id);
-        abort_unless($community->hasMember($request->user()), 403);
+        $this->authorizeChatAccess($community, $request);
 
         // Allow text only, an image only, or both
         $validated = $request->validate([
@@ -147,7 +149,7 @@ class CommunityChatController extends Controller
     public function update(Request $request, $id, $messageId)
     {
         $community = Community::findOrFail($id);
-        abort_unless($community->hasMember($request->user()), 403);
+        $this->authorizeChatAccess($community, $request);
         $message = $community->messages()->findOrFail($messageId);
         abort_unless((int) $message->user_id === $request->user()->id, 403);
 
@@ -174,7 +176,7 @@ class CommunityChatController extends Controller
     public function unread(Request $request, $id)
     {
         $community = Community::findOrFail($id);
-        abort_unless($community->hasMember($request->user()), 403);
+        $this->authorizeChatAccess($community, $request);
 
         return response()->json([
             'unread' => $community->unreadMessagesCountFor($request->user()),
@@ -188,7 +190,7 @@ class CommunityChatController extends Controller
     public function markRead(Request $request, $id)
     {
         $community = Community::findOrFail($id);
-        abort_unless($community->hasMember($request->user()), 403);
+        $this->authorizeChatAccess($community, $request);
 
         $validated = $request->validate([
             'last_read_id' => 'required|integer|min:0',
@@ -235,6 +237,7 @@ class CommunityChatController extends Controller
     public function destroy(Request $request, $id, $messageId)
     {
         $community = Community::findOrFail($id);
+        $this->authorizeChatAccess($community, $request);
         $message = $community->messages()->findOrFail($messageId);
         abort_unless((int) $message->user_id === $request->user()->id || $community->canManage($request->user()), 403);
 
@@ -275,6 +278,16 @@ class CommunityChatController extends Controller
                 'avatar' => $avatar,
             ],
         ];
+    }
+
+    private function authorizeChatAccess(Community $community, Request $request): void
+    {
+        abort_unless($community->hasMember($request->user()), 403);
+        abort_unless(
+            $community->canInteractWithMembers($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
     }
 
     private function withChatData(Community $community, int $userId, int $unreadCount): Community

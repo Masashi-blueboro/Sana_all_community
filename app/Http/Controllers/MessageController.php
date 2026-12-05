@@ -45,13 +45,21 @@ class MessageController extends Controller
     public function index()
     {
         $currentUserId = (int) Auth::id();
+        /** @var User $currentUser */
+        $currentUser = Auth::user();
+        $eligiblePeerIds = User::query()
+            ->interactableWith($currentUser)
+            ->where('id', '!=', $currentUserId)
+            ->select('id');
         $blockedUserIds = UserBlock::query()
             ->active()
             ->where('blocked_by', $currentUserId)
+            ->whereIn('user_id', $eligiblePeerIds)
             ->pluck('user_id')
             ->all();
         $unreadMessageSenderIds = Message::query()
             ->where('receiver_id', $currentUserId)
+            ->whereIn('sender_id', $eligiblePeerIds)
             ->whereNull('read_at')
             ->pluck('sender_id')
             ->map(fn ($senderId): int => (int) $senderId)
@@ -60,6 +68,14 @@ class MessageController extends Controller
             ->where(function ($query) use ($currentUserId): void {
                 $query->where('sender_id', $currentUserId)
                     ->orWhere('receiver_id', $currentUserId);
+            })
+            ->where(function ($query) use ($currentUserId, $eligiblePeerIds): void {
+                $query->where(fn ($query) => $query
+                    ->where('sender_id', $currentUserId)
+                    ->whereIn('receiver_id', $eligiblePeerIds))
+                    ->orWhere(fn ($query) => $query
+                        ->where('receiver_id', $currentUserId)
+                        ->whereIn('sender_id', $eligiblePeerIds));
             })
             ->selectRaw('MAX(id)')
             ->groupByRaw('CASE WHEN sender_id = ? THEN receiver_id ELSE sender_id END', [$currentUserId]);
@@ -92,7 +108,11 @@ class MessageController extends Controller
 
         $currentUserId = (int) Auth::id();
         abort_if($user->id === $currentUserId, 404);
-        abort_unless(Auth::user()->canDirectMessageWith($user), 403, 'Students and teachers cannot message each other directly.');
+        abort_unless(
+            Auth::user()->canDirectMessageWith($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         $canSend = ! UserBlock::blocksEitherWay($currentUserId, (int) $user->id);
 
         $messages = $this->conversationMessages($currentUserId, $user)
@@ -140,7 +160,11 @@ class MessageController extends Controller
     {
         $currentUserId = (int) Auth::id();
         abort_if($user->id === $currentUserId, 404);
-        abort_unless(Auth::user()->canDirectMessageWith($user), 403, 'Students and teachers cannot message each other directly.');
+        abort_unless(
+            Auth::user()->canDirectMessageWith($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         abort_if(UserBlock::blocksEitherWay($currentUserId, (int) $user->id), 403, 'Messaging is unavailable because one of you blocked the other.');
 
         $validated = $request->validate([
@@ -221,6 +245,7 @@ class MessageController extends Controller
                 || (int) $message->receiver_id === (int) Auth::id(),
             403
         );
+        $this->assertCanAccessConversation($message);
 
         DB::transaction(function () use ($message): void {
             if ($message->attachment_path && ! Storage::disk('public')->delete($message->attachment_path)) {
@@ -240,6 +265,7 @@ class MessageController extends Controller
     public function update(Request $request, Message $message)
     {
         abort_unless((int) $message->sender_id === (int) Auth::id(), 403);
+        $this->assertCanAccessConversation($message);
 
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:5000'],
@@ -303,6 +329,7 @@ class MessageController extends Controller
                 || (int) $message->receiver_id === (int) Auth::id(),
             403
         );
+        $this->assertCanAccessConversation($message);
         abort_unless(
             $message->attachment_path
                 && str_starts_with($message->attachment_path, 'message-attachments/'),
@@ -333,6 +360,20 @@ class MessageController extends Controller
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function assertCanAccessConversation(Message $message): void
+    {
+        $currentUserId = (int) Auth::id();
+        $otherUser = (int) $message->sender_id === $currentUserId
+            ? $message->receiver
+            : $message->sender;
+
+        abort_unless(
+            $otherUser && Auth::user()->canDirectMessageWith($otherUser),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
     }
 
     private function avatarUrl(?string $avatar): ?string

@@ -14,16 +14,14 @@ class AdminContactTranslationTest extends TestCase
 
     public function test_admin_can_translate_contact_details_to_their_preferred_language(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'ja', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => Http::response([
-                'translatedText' => 'Mensaje de contacto',
+            'https://translation.googleapis.com/language/translate/v2' => Http::response([
+                'data' => [
+                    'translations' => [
+                        ['translatedText' => 'Mensaje de contacto', 'detectedSourceLanguage' => 'ja'],
+                    ],
+                ],
             ]),
         ]);
 
@@ -46,9 +44,11 @@ class AdminContactTranslationTest extends TestCase
                 'target_language' => 'es',
             ]);
 
-        Http::assertSent(fn ($request) => $request->url() === 'https://translate.test/translate'
-            && $request['source'] === 'ja'
-            && $request['target'] === 'es');
+        Http::assertSent(fn ($request) => $request->url() === 'https://translation.googleapis.com/language/translate/v2'
+            && $request->hasHeader('X-Goog-Api-Key', 'test-key')
+            && $request['q'] === 'お問い合わせ内容'
+            && $request['target'] === 'es'
+            && ! isset($request['source']));
     }
 
     public function test_contact_details_page_shows_a_translation_control(): void

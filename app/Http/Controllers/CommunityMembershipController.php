@@ -34,6 +34,9 @@ class CommunityMembershipController extends Controller
         if ($invitee->id === $community->owner_id) {
             return $fail('You are already the organizer of this community.');
         }
+        if (! $request->user()->canInteractWith($invitee) || ! $community->canInteractWithMembers($invitee)) {
+            return $fail(__('Interactions between teachers and students are disabled.'));
+        }
 
         $membership = $community->memberships()->firstOrNew(['user_id' => $invitee->id]);
         if ($membership->exists && $membership->status === 'approved') {
@@ -72,11 +75,16 @@ class CommunityMembershipController extends Controller
         $community = Community::findOrFail($id);
         $userId = $request->user()->id;
 
-        $community->memberships()
+        $invitation = $community->memberships()
             ->where('user_id', $userId)
             ->where('status', 'invited')
-            ->firstOrFail()
-            ->update(['status' => 'approved', 'joined_at' => now()]);
+            ->firstOrFail();
+        abort_unless(
+            $community->canInteractWithMembers($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
+        $invitation->update(['status' => 'approved', 'joined_at' => now()]);
         $this->markInvitationRead($community, $userId);
 
         return redirect()->route('community.show', $community->id);
@@ -126,6 +134,11 @@ class CommunityMembershipController extends Controller
         $user = $request->user();
         abort_if($community->owner_id === $user->id, 403);
         abort_if($community->visibility === 'private', 403, 'This community is invite only.');
+        abort_unless(
+            $community->canInteractWithMembers($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         $membership = $community->memberships()->firstOrNew(['user_id' => $user->id]);
         if ($membership->exists) {
@@ -184,6 +197,13 @@ class CommunityMembershipController extends Controller
             ->where('user_id', $userId)
             ->where('status', 'pending')
             ->firstOrFail();
+        $member = $membership->user;
+        abort_unless(
+            $request->user()->canInteractWith($member)
+                && $community->canInteractWithMembers($member),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         $membership->update(['status' => 'approved', 'joined_at' => now()]);
         // Notify the requester of approval and clear the owner's request notifications (including duplicate notifications added on main)
         $this->notifyRequestResult($community, $membership->user, $request->user(), true);
@@ -203,7 +223,7 @@ class CommunityMembershipController extends Controller
             : $community->owner_id === $request->user()->id, 403);
         $membership->delete();
         // Notify the requester when their join request is rejected
-        if ($membership->status === 'pending') {
+        if ($membership->status === 'pending' && $request->user()->canInteractWith($membership->user)) {
             $this->notifyRequestResult($community, $membership->user, $request->user(), false);
         }
         // Remove any remaining invitation notifications for the invitee when the invitation is revoked
@@ -227,6 +247,11 @@ class CommunityMembershipController extends Controller
             ->where('user_id', $userId)
             ->where('status', 'approved')
             ->firstOrFail();
+        abort_unless(
+            $request->user()->canInteractWith($membership->user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         if ($membership->role !== $validated['role']) {
             $membership->update(['role' => $validated['role']]);
@@ -266,6 +291,11 @@ class CommunityMembershipController extends Controller
             ->where('status', 'approved')
             ->firstOrFail();
         $newOwner = $membership->user;
+        abort_unless(
+            $oldOwner->canInteractWith($newOwner),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         DB::transaction(function () use ($community, $oldOwner, $membership) {
             // Ensure the owner has no membership row (remove the new owner's row)

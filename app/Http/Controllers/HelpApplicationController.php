@@ -43,6 +43,11 @@ class HelpApplicationController extends Controller
                 ])
                 ->withInput();
         }
+        abort_unless(
+            $help->user && Auth::user()->canInteractWith($help->user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         $alreadyApplied = $help->applications()
             ->where('user_id', Auth::id())
@@ -92,6 +97,7 @@ class HelpApplicationController extends Controller
         $help->load('user');
 
         $applications = $help->applications()
+            ->whereHas('user', fn ($query) => $query->interactableWith(Auth::user()))
             ->with('user')
             ->orderByDesc('applied_at')
             ->paginate(20);
@@ -119,6 +125,11 @@ class HelpApplicationController extends Controller
         abort_unless(
             (int) $application->help_id === (int) $help->id,
             404
+        );
+        abort_unless(
+            $application->user && Auth::user()->canInteractWith($application->user),
+            403,
+            __('Interactions between teachers and students are disabled.')
         );
 
         $validated = $request->validate([

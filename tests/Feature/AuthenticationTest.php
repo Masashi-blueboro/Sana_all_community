@@ -27,6 +27,7 @@ class AuthenticationTest extends TestCase
             ->assertSee('name="name"', false)
             ->assertSee('name="username"', false)
             ->assertSee('name="preferred_language"', false)
+            ->assertSee('name="phone_number"', false)
             ->assertSee('name="agree"', false)
             ->assertSee('name="password_confirmation"', false);
     }
@@ -47,6 +48,7 @@ class AuthenticationTest extends TestCase
             'username' => 'sana-user',
             'preferred_language' => 'en',
             'email' => 'sana@example.com',
+            'phone_number' => '+1 (415) 555-0100',
             'password' => 'secret-password',
             'password_confirmation' => 'secret-password',
             'agree' => '1',
@@ -56,6 +58,13 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertTrue(password_verify('secret-password', $user->password));
+        $this->assertSame('+1 (415) 555-0100', $user->phone_number);
+        $this->assertSame('14155550100', $user->phone_number_normalized);
+        $this->assertFalse($user->allow_email_lookup);
+        $this->assertFalse($user->allow_phone_lookup);
+        $this->assertArrayNotHasKey('email', $user->toArray());
+        $this->assertArrayNotHasKey('phone_number', $user->toArray());
+        $this->assertArrayNotHasKey('phone_number_normalized', $user->toArray());
 
         $this->post('/logout')->assertRedirect('/');
 

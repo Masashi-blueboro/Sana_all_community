@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\LibreTranslateService;
+use App\Services\TranslationService;
 use App\Support\LanguageFileWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -14,13 +14,14 @@ class AdminLanguageWordsTest extends TestCase
     use RefreshDatabase;
 
     private string $languageDirectory;
-    private int $libreTranslateStatus = 200;
+
+    private int $googleCloudStatus = 200;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['services.google_translate.enabled' => false]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         config(['app.supported_locales' => [
             'en' => 'English',
             'ja' => '日本語',
@@ -34,17 +35,41 @@ class AdminLanguageWordsTest extends TestCase
             json_encode(['Hello' => 'こんにちは'], JSON_UNESCAPED_UNICODE)."\n",
         );
         Http::fake(function ($request) {
-            if ($this->libreTranslateStatus >= 400) {
-                return Http::response('error', $this->libreTranslateStatus);
+            if (str_starts_with($request->url(), 'https://translation.googleapis.com/language/translate/v2')) {
+                if ($this->googleCloudStatus >= 400) {
+                    return Http::response(['error' => 'translation unavailable'], $this->googleCloudStatus);
+                }
+
+                $translated = match ($request['target']) {
+                    'ja' => 'さようなら',
+                    'es' => 'Adiós',
+                    default => $request['q'],
+                };
+
+                return Http::response([
+                    'data' => ['translations' => [['translatedText' => $translated]]],
+                ]);
             }
 
-            $translated = match ($request['target']) {
-                'ja' => 'さようなら',
-                'es' => 'Adiós',
-                default => 'Goodbye',
-            };
+            if (str_starts_with($request->url(), 'https://api.mymemory.translated.net/get')) {
+                if (($request['q'] ?? '') === 'Cooking') {
+                    return Http::response(['responseStatus' => 429], 429);
+                }
 
-            return Http::response(['translatedText' => $translated]);
+                $target = explode('|', (string) ($request['langpair'] ?? ''))[1] ?? '';
+                $translated = match (($request['q'] ?? '').'|'.$target) {
+                    'Hello|es' => 'Hola',
+                    'Goodbye|es' => 'Adiós',
+                    default => (string) ($request['q'] ?? ''),
+                };
+
+                return Http::response([
+                    'responseStatus' => 200,
+                    'responseData' => ['translatedText' => $translated],
+                ]);
+            }
+
+            return Http::response([], 404);
         });
         $this->app->instance(LanguageFileWriter::class, new LanguageFileWriter($this->languageDirectory));
     }
@@ -59,92 +84,43 @@ class AdminLanguageWordsTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_libretranslate_is_used_before_google_fallback(): void
+    public function test_google_cloud_translation_is_used_before_mymemory_fallback(): void
     {
-        config([
-            'services.google_translate.enabled' => true,
-            'services.libretranslate.url' => 'https://libretranslate.test',
-        ]);
-
-        $service = new class extends LibreTranslateService
-        {
-            public bool $googleCalled = false;
-
-            public function translateWithGoogleFallback(
-                string $text,
-                string $targetLang,
-                string $sourceLang = 'en',
-            ): ?string {
-                $this->googleCalled = true;
-
-                return 'Google translation';
-            }
-        };
-
-        $this->assertSame('Adiós', $service->translate('Hello', 'es'));
-        $this->assertFalse($service->googleCalled);
-        Http::assertSent(fn ($request) => $request->url() === 'https://libretranslate.test/translate');
+        $this->assertSame('Adiós', app(TranslationService::class)->translate('Hello', 'es'));
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => str_starts_with(
+            $request->url(),
+            'https://translation.googleapis.com/language/translate/v2',
+        ) && $request->hasHeader('X-Goog-Api-Key', 'test-key'));
     }
 
-    public function test_google_is_used_when_libretranslate_is_unavailable(): void
+    public function test_mymemory_is_used_when_google_cloud_translation_is_not_configured(): void
     {
-        config([
-            'services.google_translate.enabled' => true,
-            'services.libretranslate.url' => null,
-        ]);
+        config(['services.google_cloud_translation.api_key' => null]);
 
-        $service = new class extends LibreTranslateService
-        {
-            public bool $googleCalled = false;
-
-            public function translateWithGoogleFallback(
-                string $text,
-                string $targetLang,
-                string $sourceLang = 'en',
-            ): ?string {
-                $this->googleCalled = true;
-
-                return 'Hola';
-            }
-        };
-
-        $this->assertSame('Hola', $service->translate('Hello', 'es'));
-        $this->assertTrue($service->googleCalled);
-        Http::assertNothingSent();
+        $this->assertSame('Hola', app(TranslationService::class)->translate('Hello', 'es'));
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => str_starts_with(
+            $request->url(),
+            'https://api.mymemory.translated.net/get',
+        ));
     }
 
-    public function test_google_is_used_when_libretranslate_fails(): void
+    public function test_mymemory_is_used_when_google_cloud_translation_fails(): void
     {
-        $this->libreTranslateStatus = 500;
-        config([
-            'services.google_translate.enabled' => true,
-            'services.libretranslate.url' => 'https://libretranslate.test',
-        ]);
+        $this->googleCloudStatus = 500;
 
-        $service = new class extends LibreTranslateService
-        {
-            public bool $googleCalled = false;
-
-            public function translateWithGoogleFallback(
-                string $text,
-                string $targetLang,
-                string $sourceLang = 'en',
-            ): ?string {
-                $this->googleCalled = true;
-
-                return 'Hola';
-            }
-        };
-
-        $this->assertSame('Hola', $service->translate('Hello', 'es'));
-        $this->assertTrue($service->googleCalled);
-        Http::assertSent(fn ($request) => $request->url() === 'https://libretranslate.test/translate');
+        $this->assertSame('Hola', app(TranslationService::class)->translate('Hello', 'es'));
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_starts_with(
+            $request->url(),
+            'https://api.mymemory.translated.net/get',
+        ));
     }
 
     public function test_admin_can_create_read_update_and_delete_language_words(): void
     {
-        // The real libretranslate.com requires an API key, so use the test translation server configured by Http::fake in setUp
-        config(['services.libretranslate.url' => 'https://libretranslate.test']);
+        // Use the fake Google Cloud and MyMemory APIs configured in setUp.
 
         $admin = User::factory()->create([
             'role' => 'admin',

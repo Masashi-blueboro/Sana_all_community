@@ -61,6 +61,11 @@
                                     <button type="button" class="dropdown-item" data-profile-share data-profile-url="{{ route('profile.show', $user->id) }}">
                                         <i class="fa-solid fa-link" aria-hidden="true"></i>{{ __('Copy profile link') }}
                                     </button>
+                                    <button type="button" class="dropdown-item" data-profile-qr-open
+                                        data-profile-url="{{ route('profile.show', $user->id) }}"
+                                        data-qr-error="{{ __('Unable to generate the QR code. Please try again.') }}">
+                                        <i class="fa-solid fa-qrcode" aria-hidden="true"></i>{{ __('Share QR code') }}
+                                    </button>
                                 </div>
                             </div>
                         @elseif (auth()->check())
@@ -68,8 +73,9 @@
                                 @csrf
                                 @if ($isFollowing) @method('DELETE') @endif
                                 <button type="submit" class="profile-follow-button {{ $isFollowing ? 'is-following' : '' }}"
-                                    @disabled(!$isFollowing && $followBlocked)
-                                    @if (!$isFollowing && $followBlocked) title="{{ __('Following is unavailable while either user has blocked the other.') }}" @endif><i class="fa-solid {{ $isFollowing ? 'fa-user-check' : 'fa-user-plus' }}" aria-hidden="true"></i><span>{{ __($isFollowing ? 'Unfollow' : 'Follow') }}</span></button>
+                                    @disabled(!$isFollowing && ($followBlocked || !$canInteractWithProfile))
+                                    @if (!$isFollowing && !$canInteractWithProfile) title="{{ __('Interactions between teachers and students are disabled.') }}"
+                                    @elseif (!$isFollowing && $followBlocked) title="{{ __('Following is unavailable while either user has blocked the other.') }}" @endif><i class="fa-solid {{ $isFollowing ? 'fa-user-check' : 'fa-user-plus' }}" aria-hidden="true"></i><span>{{ __($isFollowing ? 'Unfollow' : 'Follow') }}</span></button>
                             </form>
                             <div class="dropdown profile-more-actions">
                                 <button type="button" class="profile-more-button" data-bs-toggle="dropdown"
@@ -173,7 +179,7 @@
                                     <input type="hidden" name="connection_search" value="{{ $connectionSearch }}">
                                     <input type="hidden" name="connections_page" value="{{ $connections->currentPage() }}">
                                     <input type="hidden" name="tab" value="{{ $activeTab }}">
-                                    <button type="submit" class="profile-follow-button {{ $connection->followed_by_viewer ? 'is-following' : '' }}" @disabled(!$connection->followed_by_viewer && in_array((int) $connection->id, $connectionBlockedIds, true)) aria-label="{{ __($connection->followed_by_viewer ? 'Unfollow' : 'Follow').' '.$connection->name }}">{{ __($connection->followed_by_viewer ? 'Unfollow' : 'Follow') }}</button>
+                                    <button type="submit" class="profile-follow-button {{ $connection->followed_by_viewer ? 'is-following' : '' }}" @disabled(!$connection->followed_by_viewer && (in_array((int) $connection->id, $connectionBlockedIds, true) || !auth()->user()->canInteractWith($connection))) aria-label="{{ __($connection->followed_by_viewer ? 'Unfollow' : 'Follow').' '.$connection->name }}">{{ __($connection->followed_by_viewer ? 'Unfollow' : 'Follow') }}</button>
                                 </form>
                             @endif
                             </li>
@@ -450,6 +456,17 @@
         .profile-review-options a { display: flex; align-items: center; gap: 10px; }
         @media (max-width: 420px) { .profile-section-navigation { gap: 2px; } .profile-section-navigation > a, .profile-review-menu summary { padding-inline: 10px; } }
     </style>
+    @if ((int) auth()->id() === (int) $user->id)
+        <dialog class="account-qr-dialog p-4 border-0 rounded-3 shadow" id="profile-qr-dialog" aria-labelledby="profile-qr-title">
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                <h2 id="profile-qr-title" class="h5 mb-0">{{ __('Profile QR code') }}</h2>
+                <form method="dialog"><button type="submit" class="btn-close" aria-label="{{ __('Close') }}"></button></form>
+            </div>
+            <canvas class="account-profile-qr" width="256" height="256" data-profile-qr-canvas></canvas>
+            <p class="small text-muted mt-3" role="status" aria-live="polite" data-profile-qr-status></p>
+            <a class="btn btn-primary" data-profile-qr-download download="sana-profile.png" hidden>{{ __('Download QR code') }}</a>
+        </dialog>
+    @endif
     <div class="profile-share-feedback" hidden>
         <div class="profile-share-message">
             <p id="profile-share-status" role="status" aria-live="polite"></p>

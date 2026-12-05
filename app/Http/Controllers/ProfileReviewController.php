@@ -39,6 +39,11 @@ class ProfileReviewController extends Controller
     public function update(Request $request, string $type, int $id)
     {
         $review = $this->ownedReview($request, $type, $id);
+        abort_unless(
+            $review->event && $review->event->canInteractWithParticipants($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         $data = $request->validate([
             'rating' => 'required|integer|between:1,5',
             'comment' => 'nullable|string|max:1000',

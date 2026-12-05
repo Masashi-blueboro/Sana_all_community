@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
                 input: [
                     'resources/css/app.css',
                     'resources/sass/app.scss',
+                    'resources/sass/account-discovery-entry.scss',
                     'resources/js/app.js',
                 ],
                 refresh: true,

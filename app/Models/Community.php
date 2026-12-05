@@ -198,6 +198,47 @@ class Community extends Model
         });
     }
 
+    public function scopeInteractableWithMembers($query, User $user)
+    {
+        $query->where(function ($communities) {
+            $communities->where(function ($communities) {
+                $communities->whereHas('owner', fn ($owner) => $owner->where('role', '!=', 'teacher'))
+                    ->whereDoesntHave('memberships', fn ($memberships) => $memberships
+                        ->where('status', 'approved')
+                        ->whereHas('user', fn ($member) => $member->where('role', 'teacher')));
+            })->orWhere(function ($communities) {
+                $communities->whereHas('owner', fn ($owner) => $owner->where('role', '!=', 'student'))
+                    ->whereDoesntHave('memberships', fn ($memberships) => $memberships
+                        ->where('status', 'approved')
+                        ->whereHas('user', fn ($member) => $member->where('role', 'student')));
+            });
+        });
+
+        $incompatibleRole = match ($user->role) {
+            'teacher' => 'student',
+            'student' => 'teacher',
+            default => null,
+        };
+
+        if ($incompatibleRole === null) {
+            return $query;
+        }
+
+        return $query
+            ->whereHas('owner', fn ($owner) => $owner->where('role', '!=', $incompatibleRole))
+            ->whereDoesntHave('memberships', fn ($memberships) => $memberships
+                ->where('status', 'approved')
+                ->whereHas('user', fn ($member) => $member->where('role', $incompatibleRole)));
+    }
+
+    public function canInteractWithMembers(User $user): bool
+    {
+        return static::query()
+            ->interactableWithMembers($user)
+            ->whereKey($this->getKey())
+            ->exists();
+    }
+
     public function isVisibleTo(?User $user): bool
     {
         if ($this->visibility !== 'private') {

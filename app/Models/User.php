@@ -20,12 +20,28 @@ class User extends Authenticatable
 
     public const ROLES = ['admin', 'staff', 'teacher', 'student', 'user'];
 
-    public function canDirectMessageWith(self $user): bool
+    public function canInteractWith(self $user): bool
     {
         return ! in_array([$this->role, $user->role], [
             ['student', 'teacher'],
             ['teacher', 'student'],
         ], true);
+    }
+
+    public function canDirectMessageWith(self $user): bool
+    {
+        return $this->canInteractWith($user);
+    }
+
+    public function scopeInteractableWith($query, self $user)
+    {
+        $roleColumn = $query->getModel()->qualifyColumn('role');
+
+        return match ($user->role) {
+            'teacher' => $query->where($roleColumn, '!=', 'student'),
+            'student' => $query->where($roleColumn, '!=', 'teacher'),
+            default => $query,
+        };
     }
 
     /**
@@ -37,6 +53,8 @@ class User extends Authenticatable
         'name',
         'username',
         'email',
+        'phone_number',
+        'phone_number_normalized',
         'password',
         'role',
         'status',
@@ -51,6 +69,11 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'email',
+        'phone_number',
+        'phone_number_normalized',
+        'allow_email_lookup',
+        'allow_phone_lookup',
     ];
 
     /**
@@ -63,6 +86,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'allow_email_lookup' => 'boolean',
+            'allow_phone_lookup' => 'boolean',
         ];
     }
 

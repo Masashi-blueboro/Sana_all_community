@@ -1,6 +1,7 @@
 import './bootstrap';
 import './search-suggest';
 import './message-calls';
+import './account-discovery';
 import { Dropdown, Modal } from 'bootstrap';
 
 document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {

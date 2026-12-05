@@ -200,11 +200,12 @@
         $hasEnded = $event->end_at->isPast();
         $myReview = auth()->check() ? $event->reviews->firstWhere('user_id', auth()->id()) : null;
         $canReview =
-            $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
+            $canInteractWithEvent && $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
         $reviewCount = $event->reviews->count();
         $averageRating = $reviewCount ? round($event->reviews->avg('rating'), 1) : 0;
         $myHostReview = auth()->check() ? $event->userReviews->firstWhere('user_id', auth()->id()) : null;
         $canReviewHost =
+            $canInteractWithEvent &&
             $hasEnded &&
             !$isCancelled &&
             !$isOwner &&
@@ -444,18 +445,22 @@
 
                     @if (!$hasEnded)
                         @auth
-                            <form action="{{ route('events.comments.store', $event) }}" method="POST"
-                                class="d-flex gap-2 mb-1">
-                                @csrf
-                                <input type="text" name="content"
-                                    class="form-control @error('content') is-invalid @enderror"
-                                    placeholder="{{ __('Write a comment') }}" maxlength="500" required>
-                                <button type="submit"
-                                    class="btn btn-primary text-nowrap flex-shrink-0">{{ __('Post comment') }}</button>
-                            </form>
-                            @error('content')
-                                <div class="text-danger small">{{ $message }}</div>
-                            @enderror
+                            @if ($canInteractWithEvent)
+                                <form action="{{ route('events.comments.store', $event) }}" method="POST"
+                                    class="d-flex gap-2 mb-1">
+                                    @csrf
+                                    <input type="text" name="content"
+                                        class="form-control @error('content') is-invalid @enderror"
+                                        placeholder="{{ __('Write a comment') }}" maxlength="500" required>
+                                    <button type="submit"
+                                        class="btn btn-primary text-nowrap flex-shrink-0">{{ __('Post comment') }}</button>
+                                </form>
+                                @error('content')
+                                    <div class="text-danger small">{{ $message }}</div>
+                                @enderror
+                            @else
+                                <p class="event-help">{{ __('Interactions between teachers and students are disabled.') }}</p>
+                            @endif
                         @else
                             <p class="event-help">{{ __('Please log in to write a comment.') }}</p>
                         @endauth
@@ -588,7 +593,11 @@
                         @guest
                             <a href="{{ route('login') }}" class="btn btn-primary w-100">{{ __('Log in to join') }}</a>
                         @else
-                            @if (!$myParticipation)
+                            @if (!$canInteractWithEvent && !$myParticipation)
+                                <div class="alert alert-secondary text-center small py-2 mb-0">
+                                    {{ __('Interactions between teachers and students are disabled.') }}
+                                </div>
+                            @elseif (!$myParticipation)
                                 <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal"
                                     data-bs-target="#joinModal">
                                     {{ __('Request to join') }}

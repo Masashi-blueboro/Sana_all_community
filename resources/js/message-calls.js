@@ -1,9 +1,15 @@
+import { requestCallMedia, setMicrophoneEnabled } from './call-media-controls.mjs';
+
 const chatPanel = document.getElementById('message-chat-panel');
 const callOverlay = document.getElementById('message-call-overlay');
 
 if (chatPanel && callOverlay) {
 	const callTitle = callOverlay.querySelector('#message-call-title');
 	const callStatus = callOverlay.querySelector('#message-call-status');
+	const callPermissionStatus = chatPanel.querySelector('#message-call-permission-status');
+	const microphoneButton = callOverlay.querySelector('[data-call-action="toggle-microphone"]');
+	const microphoneIcon = callOverlay.querySelector('[data-call-microphone-icon]');
+	const microphoneLabel = callOverlay.querySelector('[data-call-microphone-label]');
 	const audioState = callOverlay.querySelector('#message-call-audio-state');
 	const videoStage = callOverlay.querySelector('#message-call-stage');
 	const localVideo = callOverlay.querySelector('#message-call-local-video');
@@ -27,6 +33,8 @@ if (chatPanel && callOverlay) {
 		callFailed: callOverlay.dataset.labelCallFailed,
 		permissionError: callOverlay.dataset.labelPermissionError,
 		networkNote: callOverlay.dataset.labelNetworkNote,
+		muteMicrophone: callOverlay.dataset.labelMuteMicrophone,
+		unmuteMicrophone: callOverlay.dataset.labelUnmuteMicrophone,
 	};
 	const iceServers = [
 		{ urls: 'stun:stun.l.google.com:19302' },
@@ -49,6 +57,7 @@ if (chatPanel && callOverlay) {
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 	});
 	let activeCall = null;
+	let callStartPending = false;
 	let incomingPollFailures = 0;
 	let pushSubscriptionCheckFailed = false;
 	let pendingNotificationCallId = null;
@@ -176,6 +185,26 @@ if (chatPanel && callOverlay) {
 		});
 	};
 
+	const setCallPermissionStatus = (message) => {
+		callPermissionStatus.textContent = message;
+		callPermissionStatus.hidden = message === '';
+	};
+
+	const setCallActions = (state, names) => {
+		const hasAudioTrack = Boolean(state.localStream?.getAudioTracks().length);
+		setVisibleActions(hasAudioTrack ? [...names, 'toggle-microphone'] : names);
+	};
+
+	const updateMicrophoneControl = (state) => {
+		const label = state.microphoneMuted ? labels.unmuteMicrophone : labels.muteMicrophone;
+		microphoneButton.setAttribute('aria-pressed', String(state.microphoneMuted));
+		microphoneButton.setAttribute('aria-label', label);
+		microphoneButton.title = label;
+		microphoneLabel.textContent = label;
+		microphoneIcon.classList.toggle('fa-microphone', !state.microphoneMuted);
+		microphoneIcon.classList.toggle('fa-microphone-slash', state.microphoneMuted);
+	};
+
 	const setCallStatus = (state, message) => {
 		if (activeCall === state && !state.finished) {
 			callStatus.textContent = message;
@@ -276,6 +305,7 @@ if (chatPanel && callOverlay) {
 		participantName,
 		pc: null,
 		localStream: null,
+		microphoneMuted: false,
 		remoteStream: null,
 		remoteDescriptionSet: false,
 		appliedAnswerSdp: null,
@@ -290,6 +320,7 @@ if (chatPanel && callOverlay) {
 	});
 
 	const showLocalStream = (state) => {
+		updateMicrophoneControl(state);
 		if (state.mediaType === 'video') {
 			localVideo.srcObject = state.localStream;
 			videoStage.hidden = false;
@@ -517,10 +548,7 @@ if (chatPanel && callOverlay) {
 		}
 
 		try {
-			return await navigator.mediaDevices.getUserMedia({
-				audio: { echoCancellation: true, noiseSuppression: true },
-				video: state.mediaType === 'video' ? { facingMode: 'user' } : false,
-			});
+			return await requestCallMedia(navigator.mediaDevices, state.mediaType);
 		} catch (error) {
 			if (error.name === 'NotAllowedError' || error.name === 'NotFoundError' || error.name === 'SecurityError') {
 				throw new Error(labels.permissionError);
@@ -530,7 +558,7 @@ if (chatPanel && callOverlay) {
 	};
 
 	const startCall = async (mediaType) => {
-		if (activeCall || chatPanel.hidden || !chatPanel.dataset.participantId) {
+		if (activeCall || callStartPending || chatPanel.hidden || !chatPanel.dataset.participantId) {
 			return;
 		}
 
@@ -540,6 +568,24 @@ if (chatPanel && callOverlay) {
 			chatPanel.dataset.participantId,
 			chatPanel.dataset.participantName || '',
 		);
+		setCallPermissionStatus('');
+		callStartPending = true;
+		try {
+			state.localStream = await getCallMedia(state);
+		} catch (error) {
+			console.warn('Call not started because local media access failed:', error);
+			setCallPermissionStatus(error.message || labels.permissionError);
+			return;
+		} finally {
+			callStartPending = false;
+		}
+
+		if (activeCall || chatPanel.hidden) {
+			state.localStream.getTracks().forEach((track) => track.stop());
+			state.localStream = null;
+			return;
+		}
+
 		displayCall(
 			state,
 			mediaType === 'video' ? labels.videoCall : labels.voiceCall,
@@ -548,13 +594,8 @@ if (chatPanel && callOverlay) {
 		setVisibleActions(['cancel']);
 
 		try {
-			state.localStream = await getCallMedia(state);
-			if (activeCall !== state || state.finished || state.ending) {
-				state.localStream.getTracks().forEach((track) => track.stop());
-				return;
-			}
-
 			showLocalStream(state);
+			setCallActions(state, ['cancel']);
 			const connection = createPeerConnection(state);
 			const offer = await connection.createOffer();
 			await connection.setLocalDescription(offer);
@@ -580,7 +621,7 @@ if (chatPanel && callOverlay) {
 			state.phase = 'outgoing';
 			flushLocalCandidates(state);
 			setCallStatus(state, `${labels.calling} ${state.participantName}`);
-			setVisibleActions(['cancel']);
+			setCallActions(state, ['cancel']);
 			void pollCall(state);
 		} catch (error) {
 			if (activeCall !== state || state.finished) {
@@ -615,6 +656,7 @@ if (chatPanel && callOverlay) {
 			}
 
 			showLocalStream(state);
+			setCallActions(state, []);
 			const response = await requestJson(
 				callUrl(callOverlay.dataset.pollUrlTemplate, '__CALL__', state.callId),
 				'POST',
@@ -646,7 +688,7 @@ if (chatPanel && callOverlay) {
 
 			state.phase = 'accepted';
 			setCallStatus(state, labels.connecting);
-			setVisibleActions(['hangup']);
+			setCallActions(state, ['hangup']);
 			flushLocalCandidates(state);
 		} catch (error) {
 			if (activeCall !== state || state.finished) {
@@ -860,6 +902,16 @@ if (chatPanel && callOverlay) {
 			case 'hangup':
 				void endCall(state, 'ended');
 				break;
+			case 'toggle-microphone': {
+				const muted = !state.microphoneMuted;
+				if (!setMicrophoneEnabled(state.localStream, !muted)) {
+					console.error('Unable to toggle the microphone because no audio track is available.');
+					break;
+				}
+				state.microphoneMuted = muted;
+				updateMicrophoneControl(state);
+				break;
+			}
 			default:
 				break;
 		}

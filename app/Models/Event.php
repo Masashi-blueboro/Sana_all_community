@@ -72,6 +72,49 @@ class Event extends Model
         return $this->belongsTo(Community::class);
     }
 
+    public function canInteractWithParticipants(User $user): bool
+    {
+        $owner = $this->owner;
+        if ($owner && ! $user->canInteractWith($owner)) {
+            return false;
+        }
+
+        $communityOwner = $this->community?->owner;
+        if ($communityOwner && ! $user->canInteractWith($communityOwner)) {
+            return false;
+        }
+
+        $hasTeacher = $owner?->role === 'teacher' || $communityOwner?->role === 'teacher';
+        $hasStudent = $owner?->role === 'student' || $communityOwner?->role === 'student';
+        $hasTeacher = $hasTeacher || $this->participants()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($participant) => $participant->where('role', 'teacher'))
+            ->exists();
+        $hasStudent = $hasStudent || $this->participants()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($participant) => $participant->where('role', 'student'))
+            ->exists();
+
+        if ($hasTeacher && $hasStudent) {
+            return false;
+        }
+
+        $incompatibleRole = match ($user->role) {
+            'teacher' => 'student',
+            'student' => 'teacher',
+            default => null,
+        };
+
+        if ($incompatibleRole === null) {
+            return true;
+        }
+
+        return ! $this->participants()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($participant) => $participant->where('role', $incompatibleRole))
+            ->exists();
+    }
+
     /**
      * Search using the site-wide rules in App\Support\Search: title, description, location, host, and category (in any language)
      */
