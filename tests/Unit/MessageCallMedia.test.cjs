@@ -45,7 +45,12 @@ test('requestCallMedia asks for a microphone on every call and a camera only for
 	});
 	assert.deepEqual(requests[1], {
 		audio: { echoCancellation: true, noiseSuppression: true },
-		video: { facingMode: 'user' },
+		video: {
+			facingMode: 'user',
+			width: { ideal: 640, max: 640 },
+			height: { ideal: 480, max: 480 },
+			frameRate: { ideal: 20, max: 24 },
+		},
 	});
 });
 

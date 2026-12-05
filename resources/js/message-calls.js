@@ -148,13 +148,16 @@ if (chatPanel && callOverlay) {
 		}
 	};
 
-	const requestJson = async (url, method = 'GET', payload = null) => {
+	const requestJson = async (url, method = 'GET', payload = null, { keepalive = false } = {}) => {
 		const headers = {
 			Accept: 'application/json',
 			'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
 			'X-Requested-With': 'XMLHttpRequest',
 		};
 		const options = { method, credentials: 'same-origin', headers };
+		if (keepalive) {
+			options.keepalive = true;
+		}
 
 		if (payload !== null) {
 			headers['Content-Type'] = 'application/json';
@@ -710,35 +713,30 @@ if (chatPanel && callOverlay) {
 		}
 	};
 
-	const endCall = async (state, status) => {
+	const endCall = (state, status) => {
 		if (activeCall !== state || state.ending) {
 			return;
 		}
 
 		state.ending = true;
-		stopMedia(state);
+		const callId = state.callId;
 		closeCallNotification(state);
-		setVisibleActions([]);
-		try {
-			if (state.callId) {
-				await requestJson(
-					callUrl(callOverlay.dataset.statusUrlTemplate, '__CALL__', state.callId),
-					'PATCH',
-					{ status },
-				);
-			}
-			finishLocally(state);
-		} catch (error) {
-			if ([403, 404, 409, 410].includes(error.status)) {
-				finishLocally(state);
-				return;
-			}
+		finishLocally(state);
 
-			console.error('Failed to end the peer-to-peer call:', error);
-			state.ending = false;
-			setCallStatus(state, error.message || labels.callFailed);
-			setVisibleActions([state.role === 'caller' ? 'cancel' : 'hangup']);
+		if (!callId) {
+			return;
 		}
+
+		void requestJson(
+			callUrl(callOverlay.dataset.statusUrlTemplate, '__CALL__', callId),
+			'PATCH',
+			{ status },
+			{ keepalive: true },
+		).catch((error) => {
+			if (![403, 404, 409, 410].includes(error.status)) {
+				console.error('Failed to notify the other participant that the call ended:', error);
+			}
+		});
 	};
 
 	const showIncomingCall = (call, startPolling = true) => {

@@ -5,7 +5,14 @@ export const requestCallMedia = (mediaDevices, mediaType) => {
 
 	return mediaDevices.getUserMedia({
 		audio: { echoCancellation: true, noiseSuppression: true },
-		video: mediaType === 'video' ? { facingMode: 'user' } : false,
+		video: mediaType === 'video'
+			? {
+				facingMode: 'user',
+				width: { ideal: 640, max: 640 },
+				height: { ideal: 480, max: 480 },
+				frameRate: { ideal: 20, max: 24 },
+			}
+			: false,
 	});
 };
 
