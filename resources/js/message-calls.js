@@ -573,29 +573,33 @@ if (chatPanel && callOverlay) {
 		);
 		setCallPermissionStatus('');
 		callStartPending = true;
-		try {
-			state.localStream = await getCallMedia(state);
-		} catch (error) {
-			console.warn('Call not started because local media access failed:', error);
-			setCallPermissionStatus(error.message || labels.permissionError);
-			void recordFailedCallAttempt(state);
-			return;
-		} finally {
-			callStartPending = false;
-		}
-
-		if (activeCall || chatPanel.hidden) {
-			state.localStream.getTracks().forEach((track) => track.stop());
-			state.localStream = null;
-			return;
-		}
-
 		displayCall(
 			state,
 			mediaType === 'video' ? labels.videoCall : labels.voiceCall,
 			`${labels.calling} ${state.participantName}`,
 		);
 		setVisibleActions(['cancel']);
+		try {
+			state.localStream = await getCallMedia(state);
+		} catch (error) {
+			if (activeCall === state && !state.finished) {
+				console.warn('Call not started because local media access failed:', error);
+				const message = error.message || labels.permissionError;
+				setCallPermissionStatus(message);
+				setCallStatus(state, message);
+				setVisibleActions(['cancel']);
+				void recordFailedCallAttempt(state);
+			}
+			return;
+		} finally {
+			callStartPending = false;
+		}
+
+		if (activeCall !== state || state.finished || state.ending || chatPanel.hidden) {
+			state.localStream.getTracks().forEach((track) => track.stop());
+			state.localStream = null;
+			return;
+		}
 
 		try {
 			showLocalStream(state);
