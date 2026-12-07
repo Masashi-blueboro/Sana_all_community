@@ -451,7 +451,9 @@
                 @if ($showEventsAndHelp)
                     <section class="browse-section" aria-labelledby="browse-activity-heading">
                         <div class="browse-section-heading">
-                            <h2 id="browse-activity-heading">{{ __('Events') }} &amp; {{ __('Help') }}</h2>
+                            <h2 id="browse-activity-heading">
+                                {{ $showHelps ? __('Events').' & '.__('Help') : __('Events') }}
+                            </h2>
                             <span class="browse-count">{{ $activityItems->count() }}</span>
                         </div>
                         @if ($activityItems->isNotEmpty())
@@ -466,7 +468,9 @@
                             </div>
                         @else
                             <p class="browse-empty">
-                                {{ __('No :title to display.', ['title' => __('Events').' & '.__('Help')]) }}
+                                {{ __('No :title to display.', [
+                                    'title' => $showHelps ? __('Events').' & '.__('Help') : __('Events'),
+                                ]) }}
                             </p>
                         @endif
                     </section>

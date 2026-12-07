@@ -38,6 +38,7 @@ class BrowseController extends Controller
         }
 
         $showEventsAndHelp = in_array($section, ['all', 'events', 'organizer-events'], true);
+        $showHelps = in_array($section, ['all', 'organizer-events'], true);
         $showCommunities = in_array($section, ['all', 'communities', 'organizer-communities'], true);
 
         $events = collect();
@@ -103,7 +104,7 @@ class BrowseController extends Controller
         }
 
         $helps = collect();
-        if ($showEventsAndHelp) {
+        if ($showHelps) {
             $helpQuery = Help::query()
                 ->where(function ($visibilityQuery) use ($user): void {
                     $visibilityQuery->where(function ($publishedQuery): void {
@@ -213,6 +214,7 @@ class BrowseController extends Controller
             'section',
             'showCommunities',
             'showEventsAndHelp',
+            'showHelps',
             'sort',
         ));
     }

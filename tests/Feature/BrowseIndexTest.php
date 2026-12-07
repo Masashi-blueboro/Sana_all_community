@@ -102,7 +102,7 @@ class BrowseIndexTest extends TestCase
             ->assertSee('site-watermark--events', false);
     }
 
-    public function test_event_all_category_button_opens_event_and_help_browse(): void
+    public function test_event_all_category_button_opens_event_browse(): void
     {
         $owner = User::factory()->create();
         $this->event($owner, 'Needle Event');
@@ -122,7 +122,7 @@ class BrowseIndexTest extends TestCase
         $this->get($eventsAndHelpUrl)
             ->assertOk()
             ->assertSee('Needle Event')
-            ->assertSee('Needle Help')
+            ->assertDontSee('Needle Help')
             ->assertSee('site-watermark--sidebar', false)
             ->assertSee('site-watermark--events', false);
     }
@@ -159,7 +159,7 @@ class BrowseIndexTest extends TestCase
         $this->get(route('browse.index', ['section' => 'events']))
             ->assertOk()
             ->assertSee('Public Event 1')
-            ->assertSee('Public Help')
+            ->assertDontSee('Public Help')
             ->assertDontSee('Public Community');
     }
 
@@ -187,17 +187,16 @@ class BrowseIndexTest extends TestCase
             ->assertSee('browse-sort-button', false)
             ->assertSee('Needle Event Newer')
             ->assertSee('Needle Event Older')
-            ->assertSee('Needle Help')
+            ->assertDontSee('Needle Help')
             ->assertDontSee('Other Event')
             ->assertViewHas('events', fn ($events) => $events->pluck('title')->all() === [
                 'Needle Event Newer',
                 'Needle Event Older',
             ])
-            ->assertViewHas('helps', fn ($helps) => $helps->pluck('title')->all() === ['Needle Help'])
+            ->assertViewHas('helps', fn ($helps) => $helps->isEmpty())
             ->assertViewHas('activityItems', fn ($items) => $items->map(
                 fn ($activity) => $activity['item']->title,
             )->all() === [
-                'Needle Help',
                 'Needle Event Newer',
                 'Needle Event Older',
             ])
