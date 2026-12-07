@@ -133,16 +133,163 @@
         background: #d5eba1;
     }
 
+    .help-sidebar-toggle {
+        display: none;
+    }
+
+    .help-sidebar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .help-sidebar-close {
+        display: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: #111827;
+        font-size: 28px;
+        line-height: 1;
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+    }
+
+    .help-sidebar-close:hover {
+        background: #f1f3f5;
+    }
+
+    .help-sidebar-backdrop {
+        display: none;
+    }
+
+    /* :root {
+        --site-header-height: 85px;
+    } */
+
+    /* スマホ */
     @media (max-width: 991.98px) {
-        .help-sidebar {
-            position: static;
-            min-height: auto;
+        .help-sidebar-toggle {
+            position: fixed;
+            top: auto;
+            right: auto;
+            bottom: calc(20px + env(safe-area-inset-bottom));
+            left: 16px;
+            z-index: 2000;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 52px;
+            height: 52px;
             padding: 0;
+
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 50%;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+            cursor: pointer;
+        }
+
+        .hamburger-icon {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 22px;
+            height: 16px;
+        }
+
+        .hamburger-icon span {
+            display: block;
+            width: 100%;
+            height: 2px;
+            background: #111827;
+            border-radius: 2px;
+        }
+
+        .help-sidebar {
+            position: fixed;
+            z-index: 1050;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: min(86vw, 320px);
+            min-height: 0;
+            height: 100dvh;
+            padding: 24px 15px;
+            overflow-y: auto;
+            background: #ffffff;
+            box-shadow: 8px 0 24px rgba(0, 0, 0, 0.16);
+            transform: translateX(-105%);
+            transition: transform 0.25s ease;
+        }
+
+        .help-sidebar.is-open {
+            transform: translateX(0);
+        }
+
+        .help-sidebar-header {
+            margin-bottom: 24px;
+        }
+
+        .help-sidebar-close {
+            display: block;
+        }
+
+        .help-sidebar-backdrop {
+            position: fixed;
+            z-index: 1040;
+            inset: 0;
+            display: block;
+            background: rgba(0, 0, 0, 0.42);
+            opacity: 0;
+            visibility: hidden;
+            transition:
+                opacity 0.25s ease,
+                visibility 0.25s ease;
+        }
+
+        .help-sidebar-backdrop.is-visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        body.help-sidebar-open {
+            overflow: hidden;
+        }
+    }
+
+    /* PCでは従来どおり表示 */
+    @media (min-width: 992px) {
+        .help-sidebar {
+            transform: none;
         }
     }
 </style>
 
-<aside class="help-sidebar">
+<button type="button" class="help-sidebar-toggle" id="helpSidebarToggle" aria-controls="helpSidebar" aria-expanded="false"
+    aria-label="{{ __('Open menu') }}">
+    <span class="hamburger-icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+    </span>
+</button>
+
+<div class="help-sidebar-backdrop" id="helpSidebarBackdrop" aria-hidden="true"></div>
+<aside class="help-sidebar" id="helpSidebar" aria-hidden="true">
+    <div class="help-sidebar-header">
+        <span>{{ __('Help Menu') }}</span>
+
+        <button type="button" class="help-sidebar-close" id="helpSidebarClose" aria-label="{{ __('Close menu') }}">
+            ✕
+        </button>
+    </div>
     {{-- Calendar --}}
     @isset($calendarDays)
         @php
@@ -215,6 +362,7 @@
         <a href="{{ route('helps.index', ['bookmarked' => 1]) }}"
             class="{{ request()->boolean('bookmarked') ? 'active' : '' }}">
             {{ __('Bookmark') }}
+        </a>
 
         <a href="{{ route('helps.index', ['registered' => 1]) }}"
             class="{{ request()->boolean('registered') ? 'active' : '' }}">

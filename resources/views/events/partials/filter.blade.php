@@ -83,6 +83,16 @@
         white-space: nowrap;
     }
 
+    .category-filter {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .category-scroll {
+        width: 100%;
+        max-width: 100%;
+    }
+
     .category-list {
         display: flex;
         flex-wrap: wrap;
@@ -91,24 +101,45 @@
     }
 
     .category-button {
+        flex: 0 0 auto;
         padding: 8px 18px;
-        background: #fff;
-        border: 1px solid #DDDDDD;
-        border-radius: 999px;
         color: #666;
-        text-decoration: none;
         font-size: 13px;
+        white-space: nowrap;
+        text-decoration: none;
+        background: #fff;
+        border: 1px solid #dddddd;
+        border-radius: 999px;
         transition: all 0.2s;
     }
 
     .category-button:hover,
     .category-button.active {
-
-        background: #000;
-
-        border-color: #000;
-
         color: #fff;
+        background: #000;
+        border-color: #000;
+    }
+
+    @media (max-width: 991.98px) {
+        .category-scroll {
+            padding-bottom: 8px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            overscroll-behavior-x: contain;
+        }
+
+        .category-list {
+            flex-wrap: nowrap;
+            width: max-content;
+            min-width: 100%;
+        }
+
+        .category-button {
+            padding: 10px 18px;
+            font-size: 14px;
+        }
     }
 </style>
 
@@ -185,32 +216,41 @@
     </div>
 
     {{-- Chose Category --}}
-    <div class="category-list">
-        {{-- All --}}
-        <a href="{{ route('browse.index', [
-            'section' => 'events',
-            'search' => request('keyword'),
-        ]) }}"
-            class="category-button {{ request('category', 'all') === 'all' ? 'active' : '' }}">
-            {{ __('All') }}
-        </a>
+    <div class="category-filter">
+        <div class="small text-muted mb-2">
+            {{ __('Category') }}
+        </div>
 
-        {{-- Categories --}}
-        @foreach ($categories as $value => $label)
-            @php
-                $isHelpCategory =
-                    strcasecmp((string) $label, (string) \App\Models\Category::localizeName('Help')) === 0;
-            @endphp
-            <a href="{{ $isHelpCategory
-                ? route('helps.index')
-                : route('events.index', [
-                    'category' => $value,
-                    'keyword' => request('keyword'),
-                    'sort' => request('sort'),
+        <div class="category-scroll" aria-label="{{ __('Category list') }}">
+            <div class="category-list">
+                {{-- All --}}
+                <a href="{{ route('browse.index', [
+                    'section' => 'events',
+                    'search' => request('keyword'),
                 ]) }}"
-                class="category-button {{ (string) request('category') === (string) $value ? 'active' : '' }}">
-                {{ $label }}
-            </a>
-        @endforeach
+                    class="category-button {{ request('category', 'all') === 'all' ? 'active' : '' }}">
+                    {{ __('All') }}
+                </a>
+
+                {{-- Categories --}}
+                @foreach ($categories as $value => $label)
+                    @php
+                        $isHelpCategory =
+                            strcasecmp((string) $label, (string) \App\Models\Category::localizeName('Help')) === 0;
+                    @endphp
+
+                    <a href="{{ $isHelpCategory
+                        ? route('helps.index')
+                        : route('events.index', [
+                            'category' => $value,
+                            'keyword' => request('keyword'),
+                            'sort' => request('sort'),
+                        ]) }}"
+                        class="category-button {{ (string) request('category') === (string) $value ? 'active' : '' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </div>
 </section>

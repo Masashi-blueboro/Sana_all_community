@@ -88,6 +88,16 @@
         white-space: nowrap;
     }
 
+    .category-filter {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .category-scroll {
+        width: 100%;
+        max-width: 100%;
+    }
+
     .category-list {
         display: flex;
         flex-wrap: wrap;
@@ -96,24 +106,46 @@
     }
 
     .category-button {
+        flex: 0 0 auto;
         padding: 8px 18px;
-        background: #fff;
-        border: 1px solid #DDDDDD;
-        border-radius: 999px;
         color: #666;
-        text-decoration: none;
         font-size: 13px;
+        white-space: nowrap;
+        text-decoration: none;
+        background: #fff;
+        border: 1px solid #dddddd;
+        border-radius: 999px;
         transition: all 0.2s;
     }
 
     .category-button:hover,
     .category-button.active {
-
-        background: #000;
-
-        border-color: #000;
-
         color: #fff;
+        background: #000;
+        border-color: #000;
+    }
+
+    /* スマホだけ横スクロール */
+    @media (max-width: 991.98px) {
+        .category-scroll {
+            padding-bottom: 8px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            overscroll-behavior-x: contain;
+        }
+
+        .category-list {
+            flex-wrap: nowrap;
+            width: max-content;
+            min-width: 100%;
+        }
+
+        .category-button {
+            padding: 10px 18px;
+            font-size: 14px;
+        }
     }
 </style>
 
@@ -123,8 +155,9 @@
         <div class="search-input-wrapper">
             <span class="search-icon">⌕</span>
 
-            <input type="search" name="keyword" id="keyword" value="{{ request('keyword') }}" placeholder="{{ __('Search helps') }}"
-                aria-label="{{ __('Search helps') }}" @include('partials.search-suggest-attributes', ['type' => 'helps'])>
+            <input type="search" name="keyword" id="keyword" value="{{ request('keyword') }}"
+                placeholder="{{ __('Search helps') }}" aria-label="{{ __('Search helps') }}"
+                @include('partials.search-suggest-attributes', ['type' => 'helps'])>
         </div>
 
         @if (request('category_id'))
@@ -201,31 +234,35 @@
     </div>
 
     {{-- Category --}}
-    <div class="category-list">
-        <span class="w-100 small text-muted">
+    <div class="category-filter">
+        <div class="small text-muted mb-2">
             {{ __('Category') }}
-        </span>
+        </div>
 
-        <a href="{{ route(
-            'helps.index',
-            array_merge(request()->except('page'), [
-                'category_id' => null,
-            ]),
-        ) }}"
-            class="category-button {{ !request('category_id') ? 'active' : '' }}">
-            {{ __('All') }}
-        </a>
+        <div class="category-scroll" aria-label="{{ __('Category list') }}">
+            <div class="category-list">
+                <a href="{{ route(
+                    'helps.index',
+                    array_merge(request()->except('page'), [
+                        'category_id' => null,
+                    ]),
+                ) }}"
+                    class="category-button {{ !request('category_id') ? 'active' : '' }}">
+                    {{ __('All') }}
+                </a>
 
-        @foreach ($categories as $category)
-            <a href="{{ route(
-                'helps.index',
-                array_merge(request()->except('page'), [
-                    'category_id' => $category->id,
-                ]),
-            ) }}"
-                class="category-button {{ (string) request('category_id') === (string) $category->id ? 'active' : '' }}">
-                {{ __($category->name) }}
-            </a>
-        @endforeach
+                @foreach ($categories as $category)
+                    <a href="{{ route(
+                        'helps.index',
+                        array_merge(request()->except('page'), [
+                            'category_id' => $category->id,
+                        ]),
+                    ) }}"
+                        class="category-button {{ (string) request('category_id') === (string) $category->id ? 'active' : '' }}">
+                        {{ __($category->name) }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </div>
 </section>
