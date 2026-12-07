@@ -122,7 +122,9 @@ class BrowseIndexTest extends TestCase
         $this->get($eventsAndHelpUrl)
             ->assertOk()
             ->assertSee('Needle Event')
-            ->assertSee('Needle Help');
+            ->assertSee('Needle Help')
+            ->assertSee('site-watermark--sidebar', false)
+            ->assertSee('site-watermark--events', false);
     }
 
     public function test_view_all_shows_every_visible_event_help_and_community(): void
