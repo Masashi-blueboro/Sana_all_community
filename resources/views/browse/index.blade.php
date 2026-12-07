@@ -438,12 +438,12 @@
                                 $isHelpCategory =
                                     strcasecmp((string) $label, (string) \App\Models\Category::localizeName('Help')) === 0;
                             @endphp
-                            <a href="{{ $isHelpCategory
-                                ? route('helps.index')
-                                : route('events.index', ['category' => $value, 'keyword' => $keyword]) }}"
-                                class="browse-category-button">
-                                {{ $label }}
-                            </a>
+                            @unless ($isHelpCategory)
+                                <a href="{{ route('events.index', ['category' => $value, 'keyword' => $keyword]) }}"
+                                    class="browse-category-button">
+                                    {{ $label }}
+                                </a>
+                            @endunless
                         @endforeach
                     </div>
                 @endif
