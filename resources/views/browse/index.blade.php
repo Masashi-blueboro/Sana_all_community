@@ -204,15 +204,6 @@
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
 
-        .browse-page .event-card,
-        .browse-page .help-card {
-            min-height: 470px;
-        }
-
-        .browse-page .help-card-title {
-            height: 2.8em;
-        }
-
         .browse-page .event-card-image-wrapper {
             position: relative;
             height: 160px;
