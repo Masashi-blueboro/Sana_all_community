@@ -220,9 +220,11 @@
     <div class="browse-page">
         <div class="browse-layout">
             <div class="browse-main">
-                <header class="browse-header">
-                    <h1>{{ $pageTitle }}</h1>
-                </header>
+                @if ($section !== 'events')
+                    <header class="browse-header">
+                        <h1>{{ $pageTitle }}</h1>
+                    </header>
+                @endif
 
                 <form class="browse-toolbar" method="GET" action="{{ route('browse.index') }}">
                     <input type="hidden" name="section" value="{{ $section }}">
