@@ -269,6 +269,10 @@
         .help-sidebar {
             transform: none;
         }
+
+        .help-sidebar-header {
+            display: none;
+        }
     }
 </style>
 

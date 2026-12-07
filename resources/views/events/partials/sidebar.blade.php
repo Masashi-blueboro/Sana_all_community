@@ -248,6 +248,12 @@
             overflow: hidden;
         }
     }
+
+    @media (min-width: 992px) {
+        .event-sidebar-header {
+            display: none;
+        }
+    }
 </style>
 
 <button type="button" class="event-sidebar-toggle" id="eventSidebarToggle" aria-controls="eventSidebar"
