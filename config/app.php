@@ -65,7 +65,7 @@ return [
     |
     */
 
-    // フィリピン時間（UTC+8）で日時を扱う（.env の APP_TIMEZONE で変えられる）
+    // Use Philippine time (UTC+8); override it with APP_TIMEZONE in .env
     'timezone' => env('APP_TIMEZONE', 'Asia/Manila'),
 
     /*

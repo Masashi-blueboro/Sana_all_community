@@ -1,5 +1,7 @@
 FROM php:8.3-apache
 
+ENV APP_ENV=production APP_DEBUG=false CACHE_STORE=file MYSQL_ATTR_SSL_CA=/etc/ssl/certs/tidb-ca.pem
+
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
@@ -16,6 +18,8 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install pdo_mysql mbstring zip exif pcntl bcmath gd \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN printf 'upload_max_filesize=6M\npost_max_size=8M\n' > /usr/local/etc/php/conf.d/uploads.ini
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 

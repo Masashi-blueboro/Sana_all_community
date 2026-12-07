@@ -1,7 +1,7 @@
-// 検索バーの下に候補を出す（すべての検索バーで共通）
-// 使い方: <input data-search-suggest="communities" data-search-suggest-url="/search/suggest"> を検索のフォームの中に置く
-//   種類: all（全体検索）/ communities / events / helps
-// Enter は今までどおりフォームを送って一覧を絞り込む。候補を矢印キーで選んで Enter、またはクリックするとそのページを開く
+// Show suggestions below every search bar
+// Usage: place <input data-search-suggest="communities" data-search-suggest-url="/search/suggest"> inside the search form
+//   Types: all (global search) / communities / events / helps
+// Enter still submits the form and filters the list; use the arrow keys and Enter, or click a suggestion, to open its page
 
 const DELAY = 200;
 const ICONS = {
@@ -63,7 +63,7 @@ const setup = (input) => {
         }
     };
 
-    // 入力した言葉に当たる部分を太字にする（文字は textContent で入れるので HTML として扱わない）
+    // Bold the matching text; textContent keeps it from being interpreted as HTML
     const highlight = (element, text, keyword) => {
         const words = keyword.trim().split(/\s+/).filter(Boolean).map((word) => word.toLowerCase());
         const lower = text.toLowerCase();
@@ -131,7 +131,7 @@ const setup = (input) => {
             panel.append(empty);
         }
 
-        // 一覧で全部の結果を見る（フォームを送る）
+        // Submit the form to view all results in the list
         const all = document.createElement('button');
         all.type = 'submit';
         all.className = 'search-suggest-all';
@@ -162,7 +162,7 @@ const setup = (input) => {
                 throw new Error();
             }
             items = (await response.json()).items || [];
-            // 待っている間に入力が変わっていたら、古い結果は出さない
+            // Do not show stale results if the input changed while waiting
             if (input.value.trim() === keyword && document.activeElement === input) {
                 render(keyword);
             }
@@ -196,7 +196,7 @@ const setup = (input) => {
             event.preventDefault();
             setActive(count === 0 ? -1 : (active <= 0 ? count - 1 : active - 1));
         } else if (event.key === 'Enter' && active >= 0) {
-            // 候補を選んでいるときは、そのページを開く（選んでいないときは今までどおり一覧を絞り込む）
+            // Open the selected suggestion; otherwise, continue filtering the list as before
             event.preventDefault();
             window.location.href = items[active].url;
         } else if (event.key === 'Escape') {
@@ -204,7 +204,7 @@ const setup = (input) => {
         }
     });
 
-    // 候補の外を押したら閉じる
+    // Close the suggestions when the user clicks outside them
     document.addEventListener('click', (event) => {
         if (!anchor.contains(event.target)) {
             close();

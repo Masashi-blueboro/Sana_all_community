@@ -141,8 +141,72 @@
                         </div>
                     </div>
                 </section>
+                <section class="profile-editor-section" aria-labelledby="account-discovery-heading">
+                    <div class="profile-section-heading">
+                        <h2 id="account-discovery-heading">{{ __('Account discovery') }}</h2>
+                        <p>{{ __('Your email address and phone number are never displayed. People can find you by a contact method only when you enable it here.') }}</p>
+                    </div>
+                    <div class="profile-editor-fields">
+                        <div>
+                            <label for="email">{{ __('Email') }}</label>
+                            <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}"
+                                required maxlength="255" autocomplete="email">
+                            @error('email')<small class="text-danger">{{ $message }}</small>@enderror
+                        </div>
+                        <div>
+                            <label for="phone_number">{{ __('Phone number (optional)') }}</label>
+                            <input id="phone_number" name="phone_number" type="tel" inputmode="tel"
+                                value="{{ old('phone_number', $user->phone_number) }}" maxlength="32" autocomplete="tel"
+                                aria-describedby="phone-number-help">
+                            <small id="phone-number-help">{{ __('Phone numbers are private and are never shown on your profile.') }}</small>
+                            @error('phone_number')<small class="text-danger">{{ $message }}</small>@enderror
+                        </div>
+                        <div class="profile-discovery-consent">
+                            <input type="hidden" name="allow_email_lookup" value="0">
+                            <input class="profile-discovery-checkbox" type="checkbox" id="allow_email_lookup" name="allow_email_lookup" value="1"
+                                @checked((bool) old('allow_email_lookup', $user->allow_email_lookup))>
+                            <label class="profile-discovery-label" for="allow_email_lookup">{{ __('Allow people to find me by registered email') }}</label>
+                        </div>
+                        <div class="profile-discovery-consent">
+                            <input type="hidden" name="allow_phone_lookup" value="0">
+                            <input class="profile-discovery-checkbox" type="checkbox" id="allow_phone_lookup" name="allow_phone_lookup" value="1"
+                                @checked((bool) old('allow_phone_lookup', $user->allow_phone_lookup))>
+                            <label class="profile-discovery-label" for="allow_phone_lookup">{{ __('Allow people to find me by phone number') }}</label>
+                        </div>
+                    </div>
+                </section>
                 <div class="profile-editor-actions"><a href="{{ route('profile.show', $user->id) }}">{{ __('Cancel') }}</a><button type="submit">{{ __('Save Changes') }}</button></div>
             </form>
+
+            @if (session('password_status'))
+                <div class="alert alert-success mt-4" role="status">{{ session('password_status') }}</div>
+            @endif
+            <section class="profile-editor-section mt-4" aria-labelledby="password-change-heading">
+                <div class="profile-section-heading">
+                    <h2 id="password-change-heading">{{ __('Change Password') }}</h2>
+                </div>
+                <form action="{{ route('profile.password.change') }}" method="POST">
+                    @csrf
+                    @method('PATCH')
+                    <div class="profile-editor-fields profile-password-fields">
+                        <div>
+                            <label for="current_password">{{ __('Current Password') }}</label>
+                            <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
+                        </div>
+                        <div>
+                            <label for="password">{{ __('New Password') }}</label>
+                            <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+                        </div>
+                        <div>
+                            <label for="password_confirmation">{{ __('Confirm Password') }}</label>
+                            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password">
+                        </div>
+                    </div>
+                    <div class="profile-editor-actions">
+                        <button type="submit">{{ __('Change Password') }}</button>
+                    </div>
+                </form>
+            </section>
         </div>
         <aside class="profile-preview profile-overview" aria-label="{{ __('Profile Preview') }}">
             <header class="profile-preview-heading">

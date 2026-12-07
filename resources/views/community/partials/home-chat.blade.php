@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const loadMessages = async () => {
-        if (loading) return;
+        if (loading || document.hidden) return;
         loading = true;
         try {
             const query = new URLSearchParams({ after: lastId, since: syncedAt });
@@ -111,6 +111,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     loadMessages();
-    setInterval(loadMessages, 5000);
+    setInterval(() => {
+        if (!document.hidden) loadMessages();
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) loadMessages();
+    });
 });
 </script>

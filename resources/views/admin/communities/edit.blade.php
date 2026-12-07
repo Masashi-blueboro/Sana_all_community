@@ -173,7 +173,7 @@
 
                 <h2 class="h5 mb-3">{{ __('Members') }}</h2>
                 <div class="table-responsive">
-                    <table class="table align-middle">
+                    <table class="table align-middle admin-themed-table">
                         <thead>
                             <tr>
                                 <th>{{ __('User') }}</th>

@@ -35,14 +35,14 @@ class CommunityInvitationTest extends TestCase
         $this->actingAs($owner)
             ->post(route('community.invitations.store', $community->id), ['username' => 'lucky_friend'])
             ->assertRedirect(route('community.show', $community->id) . '#members')
-            ->assertSessionMissing('_old_input'); // 成功したら入力欄は空に戻る
+            ->assertSessionMissing('_old_input');             // Clear the input field after success
 
         $this->assertSame('invited', $this->membershipStatus($community, $invitee));
         $notification = UserNotification::where('user_id', $invitee->id)->sole();
         $this->assertSame('community_invite', $notification->type);
         $this->assertSame('club_owner', $notification->sender_name);
 
-        // 承諾する前はまだメンバーではない（チャットも使えない）
+        // The invitee is not yet a member and cannot use chat before accepting
         $this->assertFalse($community->hasMember($invitee));
         $this->actingAs($invitee)
             ->get(route('community.show', $community->id))
@@ -82,7 +82,7 @@ class CommunityInvitationTest extends TestCase
         $this->actingAs($owner)->delete(route('community.members.remove', [$community->id, $invitee->id]))->assertRedirect();
 
         $this->assertNull($this->membershipStatus($community, $invitee));
-        // 取り消された招待の通知は相手の通知欄から消える
+        // A revoked invitation disappears from the invitee's notifications
         $this->assertNotNull(UserNotification::where('user_id', $invitee->id)->sole()->read_at);
         $this->actingAs($invitee)->patch(route('community.invitations.accept', $community->id))->assertNotFound();
     }

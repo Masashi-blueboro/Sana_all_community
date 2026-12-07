@@ -11,6 +11,10 @@ class PushSubscriptionController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
+        if (! config('webpush.public_key') || ! config('webpush.private_key')) {
+            return response()->json(['message' => 'Push notifications are not configured.'], 503);
+        }
+
         $validated = $request->validate([
             'endpoint' => ['required', 'url', 'max:2000'],
             'keys.p256dh' => ['required', 'string', 'max:255'],

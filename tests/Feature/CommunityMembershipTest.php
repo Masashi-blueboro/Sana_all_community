@@ -58,7 +58,7 @@ class CommunityMembershipTest extends TestCase
         $this->actingAs($owner)
             ->get(route('community.show', $community->id))
             ->assertSee('Join requests')
-            // ナビバーのコミュニティ通知には「Join request from 〇〇」と送り主が出る
+            // The navbar's community notification shows "Join request from {username}" with the sender's name
             ->assertSee('Join request from')
             ->assertSee(route('community.members.approve', [$community->id, $user->id]), false);
 
@@ -74,7 +74,7 @@ class CommunityMembershipTest extends TestCase
             'related_id' => $community->id,
         ]);
 
-        // ナビバーのコミュニティ通知に承認の結果が出る
+        // The approval result appears in the navbar's community notifications
         $this->actingAs($user)
             ->get(route('community.show', $community->id))
             ->assertSee('Your join request was approved');
@@ -117,7 +117,7 @@ class CommunityMembershipTest extends TestCase
         [$community] = $this->community('private');
         $user = User::factory()->create();
 
-        // 招待されていない人には、招待のみのコミュニティのページ自体を見せない
+        // Users who were not invited cannot access the invite-only community page
         $this->actingAs($user)
             ->get(route('community.show', $community->id))
             ->assertNotFound();
@@ -143,5 +143,64 @@ class CommunityMembershipTest extends TestCase
         $this->actingAs($user)->delete(route('community.leave', $community->id));
 
         $this->assertNull($this->membershipStatus($community, $user));
+    }
+
+    public function test_teachers_and_students_cannot_join_or_chat_in_the_same_community(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $teacherCommunity = $teacher->communitiesOwned()->create([
+            'name' => 'Teacher Club',
+            'description' => 'For teachers.',
+            'visibility' => 'public',
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('community.join', $teacherCommunity->id))
+            ->assertForbidden();
+        $this->assertNull($this->membershipStatus($teacherCommunity, $student));
+
+        $teacherCommunity->members()->attach($student->id, [
+            'role' => 'member',
+            'status' => 'approved',
+            'joined_at' => now(),
+        ]);
+        $this->postJson(route('community.chat.store', $teacherCommunity->id), ['message' => 'Hello'])
+            ->assertForbidden();
+
+        $studentCommunity = $student->communitiesOwned()->create([
+            'name' => 'Student Club',
+            'description' => 'For students.',
+            'visibility' => 'public',
+        ]);
+        $this->actingAs($teacher)
+            ->post(route('community.join', $studentCommunity->id))
+            ->assertForbidden();
+        $this->assertNull($this->membershipStatus($studentCommunity, $teacher));
+    }
+
+    public function test_removing_a_cross_role_pending_request_does_not_notify_the_requester(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $community = $teacher->communitiesOwned()->create([
+            'name' => 'Teacher Club',
+            'description' => 'For teachers.',
+            'visibility' => 'approval',
+        ]);
+        $community->members()->attach($student->id, [
+            'role' => 'member',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($teacher)
+            ->delete(route('community.members.remove', [$community->id, $student->id]))
+            ->assertRedirect();
+
+        $this->assertNull($this->membershipStatus($community, $student));
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $student->id,
+            'type' => 'community_join_declined',
+        ]);
     }
 }

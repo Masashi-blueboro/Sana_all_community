@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('communities', function (Blueprint $table) {
-            // カバー画像の表示位置とズーム（イベントと同じ形。例：{"zoom":1.3,"x":40,"y":60}）。空なら今までどおり写真全体を出す
+            // Cover image position and zoom (same format as events; for example: {"zoom":1.3,"x":40,"y":60}). Empty means show the full photo as before.
             $table->json('image_crop')->nullable()->after('image');
         });
     }

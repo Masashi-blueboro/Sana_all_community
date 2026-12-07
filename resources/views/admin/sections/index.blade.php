@@ -97,8 +97,57 @@
         }
 
         .admin-section-table {
-            min-width: 640px;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
             margin: 0;
+            table-layout: auto;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .admin-section-table thead th {
+            padding: 10px 12px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            overflow-wrap: anywhere;
+        }
+
+        .admin-section-table tbody td {
+            padding: 8px 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .admin-section-table[data-has-actions="true"] thead th:last-child {
+            width: 13%;
+        }
+
+        .admin-section-table[data-has-actions="true"] tbody td:last-child > .d-flex {
+            flex-wrap: wrap;
+        }
+
+        .admin-section-table .admin-sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            min-width: 0;
+            box-shadow: 1px 0 0 var(--admin-line), 4px 0 6px -4px rgba(0, 0, 0, .18);
+            background-clip: padding-box;
+        }
+
+        .admin-section-table thead th.admin-sticky-col {
+            z-index: 4;
+            background-color: #35c6c5 !important;
+        }
+
+        .admin-section-table tbody td.admin-sticky-col {
+            background-color: #fff !important;
+            font-weight: 600;
+        }
+
+        .admin-section-table.table-hover tbody tr:hover td.admin-sticky-col {
+            background-color: #eaf4f4 !important;
         }
 
 
@@ -169,6 +218,13 @@
         .btn-custom-outline:hover,
         .btn-custom-outline:active {
             color: #ffffff !important;
+        }
+
+        @media (max-width: 1100px) {
+            .admin-section-table thead th,
+            .admin-section-table tbody td {
+                padding-inline: 4px;
+            }
         }
 
         @media (max-width: 760px) {
@@ -428,13 +484,20 @@
             @endif
 
             <div class="admin-section-table-wrap">
-                <table class="table admin-section-table align-middle table-hover">
+                @php
+                    $stickyKeys = ['name', 'localized_name', 'title', 'recipient_name', 'sender.username', 'user.username'];
+                    $stickyIndex = collect(array_values($columns))->search(fn ($key) => in_array($key, $stickyKeys, true));
+                    $hasActions = in_array($title, ['Categories', 'Events', 'Notifications', 'Messages', 'Communities', 'Comments', 'Reviews', 'Queue Jobs', 'Read at', 'Sent'], true);
+                @endphp
+                <table class="table admin-section-table align-middle table-hover admin-themed-table"
+                    @if ($stickyIndex !== false) data-sticky-col="{{ $stickyIndex + 1 }}" @endif
+                    @if ($hasActions) data-has-actions="true" @endif>
                     <thead class="bg-primary text-white">
                         <tr>
                             @foreach ($columns as $label => $key)
                                 <th>{{ __($label) }}</th>
                             @endforeach
-                            @if (in_array($title, ['Categories', 'Events', 'Notifications', 'Messages', 'Communities', 'Comments', 'Reviews', 'Queue Jobs', 'Read at', 'Sent'], true))
+                            @if ($hasActions)
                                 <th>{{ __('Actions') }}</th>
                             @endif
                         </tr>
@@ -681,4 +744,15 @@
             </div>
         </section>
     </div>
+
+    <script>
+        document.querySelectorAll('.admin-section-table[data-sticky-col]').forEach((table) => {
+            const index = table.dataset.stickyCol;
+            table.querySelectorAll(`tr > :nth-child(${index})`).forEach((cell) => {
+                if (cell.colSpan === 1) {
+                    cell.classList.add('admin-sticky-col');
+                }
+            });
+        });
+    </script>
 @endsection

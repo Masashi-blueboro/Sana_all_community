@@ -200,11 +200,12 @@
         $hasEnded = $event->end_at->isPast();
         $myReview = auth()->check() ? $event->reviews->firstWhere('user_id', auth()->id()) : null;
         $canReview =
-            $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
+            $canInteractWithEvent && $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
         $reviewCount = $event->reviews->count();
         $averageRating = $reviewCount ? round($event->reviews->avg('rating'), 1) : 0;
         $myHostReview = auth()->check() ? $event->userReviews->firstWhere('user_id', auth()->id()) : null;
         $canReviewHost =
+            $canInteractWithEvent &&
             $hasEnded &&
             !$isCancelled &&
             !$isOwner &&
@@ -217,7 +218,7 @@
 
     <div class="container py-4" style="max-width: 1000px;">
 
-        {{-- back（コミュニティ内のイベントはそのコミュニティへ戻る） --}}
+        {{-- Back (community events return to their community) --}}
         @if ($event->community)
             <a href="{{ route('community.show', $event->community) }}"
                 class="text-decoration-none text-dark d-inline-block mb-3">&larr; {{ __('Back to') }}
@@ -341,12 +342,12 @@
                         @endauth
                     </div>
                 </div>
-                {{-- reviews (イベント終了後だけ) --}}
+                {{-- Reviews (only after the event ends) --}}
                 @if ($hasEnded)
                     <div class="event-card">
                         <h5 class="mb-3">{{ __('Reviews') }}({{ $reviewCount }})</h5>
 
-                        {{-- 平均と評価ごとの棒グラフ --}}
+                        {{-- Average rating and per-rating bar chart --}}
                         <div class="d-flex align-items-center gap-4 mb-3">
                             <div class="text-center">
                                 <div class="fs-2">{{ $averageRating }}</div>
@@ -372,7 +373,7 @@
                             </div>
                         </div>
 
-                        {{-- 投稿フォーム(参加した人だけ) --}}
+                        {{-- Review form (attendees only) --}}
                         @if ($canReview)
                             <form action="{{ route('events.reviews.store', $event) }}" method="POST"
                                 class="border rounded p-3 mb-3">
@@ -401,7 +402,7 @@
                             <p class="event-help">{{ __('You have already reviewed this event.') }}</p>
                         @endif
 
-                        {{-- レビュー一覧 --}}
+                        {{-- Review list --}}
                         @forelse ($event->reviews as $review)
                             <div class="d-flex gap-2 mb-3">
                                 <a href="{{ route('profile.show', $review->user_id) }}"
@@ -444,18 +445,22 @@
 
                     @if (!$hasEnded)
                         @auth
-                            <form action="{{ route('events.comments.store', $event) }}" method="POST"
-                                class="d-flex gap-2 mb-1">
-                                @csrf
-                                <input type="text" name="content"
-                                    class="form-control @error('content') is-invalid @enderror"
-                                    placeholder="{{ __('Write a comment') }}" maxlength="500" required>
-                                <button type="submit"
-                                    class="btn btn-primary text-nowrap flex-shrink-0">{{ __('Post comment') }}</button>
-                            </form>
-                            @error('content')
-                                <div class="text-danger small">{{ $message }}</div>
-                            @enderror
+                            @if ($canInteractWithEvent)
+                                <form action="{{ route('events.comments.store', $event) }}" method="POST"
+                                    class="d-flex gap-2 mb-1">
+                                    @csrf
+                                    <input type="text" name="content"
+                                        class="form-control @error('content') is-invalid @enderror"
+                                        placeholder="{{ __('Write a comment') }}" maxlength="500" required>
+                                    <button type="submit"
+                                        class="btn btn-primary text-nowrap flex-shrink-0">{{ __('Post comment') }}</button>
+                                </form>
+                                @error('content')
+                                    <div class="text-danger small">{{ $message }}</div>
+                                @enderror
+                            @else
+                                <p class="event-help">{{ __('Interactions between teachers and students are disabled.') }}</p>
+                            @endif
                         @else
                             <p class="event-help">{{ __('Please log in to write a comment.') }}</p>
                         @endauth
@@ -588,7 +593,11 @@
                         @guest
                             <a href="{{ route('login') }}" class="btn btn-primary w-100">{{ __('Log in to join') }}</a>
                         @else
-                            @if (!$myParticipation)
+                            @if (!$canInteractWithEvent && !$myParticipation)
+                                <div class="alert alert-secondary text-center small py-2 mb-0">
+                                    {{ __('Interactions between teachers and students are disabled.') }}
+                                </div>
+                            @elseif (!$myParticipation)
                                 <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal"
                                     data-bs-target="#joinModal">
                                     {{ __('Request to join') }}
@@ -621,7 +630,7 @@
                     @endif
                 </div>
 
-                {{-- コミュニティ内のイベントはオーナーだけここから削除できる（中止済み・終了後も可） --}}
+                {{-- Only the owner can delete a community event here (including cancelled or ended events) --}}
                 @if ($isOwner && $event->community_id)
                     <button type="button" class="btn btn-outline-danger w-100 mb-3" data-bs-toggle="modal"
                         data-bs-target="#deleteEventModal{{ $event->id }}">

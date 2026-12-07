@@ -16,7 +16,7 @@
         margin-bottom: 22px;
     }
 
-    /* 月移動部分 */
+    /* Month navigation */
     .calendar-header {
         display: grid;
         grid-template-columns: 32px minmax(0, 1fr) 32px;
@@ -49,7 +49,7 @@
         background-color: #f1f3f5;
     }
 
-    /* 曜日と日付で同じ7列を使用 */
+    /* Use the same seven columns for weekdays and dates */
     .calendar-week,
     .calendar-days {
         display: grid;
@@ -133,7 +133,7 @@
 </style>
 <aside class="event-sidebar">
 
-    {{-- Calendar（カレンダーのデータを渡したページだけ表示。コミュニティ一覧では出さない） --}}
+    {{-- Calendar (show only on pages that provide calendar data; hide it on the community list) --}}
     @isset($calendarDays)
     <section class="calendar-box">
         <div class="calendar-header">

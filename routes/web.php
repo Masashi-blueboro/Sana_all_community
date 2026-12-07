@@ -9,6 +9,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MessageCallController;
 use App\Http\Controllers\MessageTranslationController;
 use App\Http\Controllers\ContentTranslationController;
 use App\Http\Controllers\NotificationController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\Admin\EventsController;
 use App\Http\Controllers\Admin\CommunitiesController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\SiteSettingsController;
+use App\Http\Controllers\BrowseController;
+use App\Http\Controllers\AccountDiscoveryController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityChatController;
 use App\Http\Controllers\CommunityMembershipController;
@@ -47,18 +50,21 @@ Route::get('/categories', [CategoryController::class, 'index'])->name('categorie
 Route::get('/categories/create', [CategoryController::class, 'create'])->name('categories.create');
 Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
 Route::get('/search', [HomeController::class, 'search'])->name('search');
-// 検索バーの下に出す候補（すべての検索バーで共通）
+// Suggestions displayed below every search bar
 Route::get('/search/suggest', \App\Http\Controllers\SearchSuggestionController::class)
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:60,1')
     ->name('search.suggest');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::get('/browse', [BrowseController::class, 'index'])->name('browse.index');
+Route::post('/contact', [ContactController::class, 'store'])
+    ->middleware('throttle:5,10')
+    ->name('contact.store');
 Route::post('/language', [LanguageController::class, 'update'])->name('language.update');
 Route::get('/translate', [\App\Http\Controllers\TranslationController::class, 'index'])->name('translate');
 Route::post('/translate', [\App\Http\Controllers\TranslationController::class, 'translate'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:20,1')
     ->name('translate.store');
 Route::post('/policies/{suffix}/translate', [\App\Http\Controllers\PolicyTranslationController::class, 'translate'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:20,1')
     ->name('policies.translate');
 
 // Login User Middleware (Daichi)
@@ -67,26 +73,67 @@ Route::group(['middleware' => 'auth'], function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::get('/notifications/alerts', [NotificationController::class, 'alerts'])->name('notifications.alerts');
-    Route::post('/push/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->name('push.subscribe');
-    Route::post('/push/unsubscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+    Route::get('/notifications/alerts', [NotificationController::class, 'alerts'])
+        ->middleware('throttle:10,1')
+        ->name('notifications.alerts');
+    Route::post('/push/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('push.subscribe');
+    Route::post('/push/unsubscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('push.unsubscribe');
     Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
-    // 参加中のコミュニティは、コミュニティ一覧の「Joined Communities」で見る（古いアドレスはそこへ送る）
+    // Show joined communities under "Joined Communities" on the community list (redirect legacy URLs there)
     Route::get('/communities/joined', fn() => redirect()->route('community.index', ['filter' => 'joined']))->name('communities.joined');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/people', [AccountDiscoveryController::class, 'index'])->name('people.index');
+    Route::post('/people/search', [AccountDiscoveryController::class, 'search'])
+        ->middleware('throttle:10,1')
+        ->name('people.search');
     Route::get('/messages/{user}/conversation', [MessageController::class, 'conversation'])
         ->name('messages.conversation');
+    Route::get('/messages/calls/incoming', [MessageCallController::class, 'incoming'])
+        ->middleware('throttle:30,1')
+        ->name('messages.calls.incoming');
+    Route::post('/messages/{user}/calls', [MessageCallController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('messages.calls.store');
+    Route::post('/messages/{user}/calls/failure', [MessageCallController::class, 'failure'])
+        ->middleware('throttle:6,1')
+        ->name('messages.calls.failure');
+    Route::post('/messages/calls/{call}/answer', [MessageCallController::class, 'answer'])
+        ->middleware('throttle:30,1')
+        ->name('messages.calls.answer');
+    Route::post('/messages/calls/{call}/candidates', [MessageCallController::class, 'candidate'])
+        ->middleware('throttle:120,1')
+        ->name('messages.calls.candidates');
+    Route::post('/messages/calls/{call}/poll', [MessageCallController::class, 'poll'])
+        ->middleware('throttle:120,1')
+        ->name('messages.calls.poll');
+    Route::patch('/messages/calls/{call}', [MessageCallController::class, 'update'])
+        ->middleware('throttle:30,1')
+        ->name('messages.calls.update');
     Route::post('/messages/{user}', [MessageController::class, 'send'])
+        ->middleware('throttle:20,1')
         ->name('messages.send');
+    Route::get('/messages/{message}/attachment', [MessageController::class, 'downloadAttachment'])
+        ->middleware('throttle:60,1')
+        ->name('messages.attachments.download');
+    Route::get('/messages/{message}/attachment/preview', [MessageController::class, 'previewAttachment'])
+        ->middleware('throttle:60,1')
+        ->name('messages.attachments.preview');
     Route::post('/messages/{message}/translate', [MessageTranslationController::class, 'direct'])
+        ->middleware('throttle:20,1')
         ->name('messages.translate');
     Route::patch('/messages/{message}', [MessageController::class, 'update'])
         ->name('messages.update');
     Route::post('/messages/{user}/block', [MessageController::class, 'block'])
         ->name('messages.block');
-    Route::post('/users/{user}/report', [ContactController::class, 'report'])->name('users.report');
+    Route::post('/users/{user}/report', [ContactController::class, 'report'])
+        ->middleware('throttle:5,10')
+        ->name('users.report');
     Route::delete('/messages/{user}/block', [MessageController::class, 'unblock'])
         ->name('messages.unblock');
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])
@@ -113,52 +160,81 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('edit');
         Route::patch('/profile/images/{field}', [ProfileController::class, 'updateImage'])->name('image.update');
         Route::patch('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
+        Route::patch('/profile/password', [ProfileController::class, 'changePassword'])
+            ->middleware('throttle:5,1')
+            ->name('password.change');
     });
 
     // Community(Souuuuuu)
-    // コミュニティ一覧・発見
+    // Community directory and discovery
     Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
 
-    // コミュニティ新規作成画面・保存
+    // Create and store a community
     Route::get('/community/create', [CommunityController::class, 'create'])->name('community.create');
     Route::post('/community', [CommunityController::class, 'store'])->name('community.store');
 
-    // コミュニティ詳細ページ
+    // Community details
     Route::get('/community/{id}', [CommunityController::class, 'show'])->name('community.show');
 
-    // コミュニティ内のイベント作成（フォームはイベントの作成ページと同じ）
+    // Create a community event using the event creation form
     Route::get('/community/{community}/events/create', [EventController::class, 'create'])->name('community.events.create');
     Route::post('/community/{community}/events', [EventController::class, 'store'])->name('community.events.store');
 
     Route::get('/community-chats', [CommunityChatController::class, 'communities'])->name('community.chats');
 
-    // コミュニティ編集画面・更新
+    // Edit and update a community
     Route::get('/community/{id}/edit', [CommunityController::class, 'edit'])->name('community.edit');
     Route::put('/community/{id}', [CommunityController::class, 'update'])->name('community.update');
     Route::delete('/community/{id}', [CommunityController::class, 'destroy'])->name('community.destroy');
 
-    // コミュニティ内チャット
-    Route::get('/community/{id}/chat', [CommunityChatController::class, 'index'])->name('community.chat.index');
-    Route::post('/community/{id}/chat', [CommunityChatController::class, 'store'])->name('community.chat.store');
-    Route::get('/community/{id}/chat/unread', [CommunityChatController::class, 'unread'])->name('community.chat.unread');
-    Route::post('/community/{id}/chat/read', [CommunityChatController::class, 'markRead'])->name('community.chat.read');
+    // Community chat
+    Route::get('/community/{id}/chat', [CommunityChatController::class, 'index'])
+        ->middleware('throttle:30,1')
+        ->name('community.chat.index');
+    Route::post('/community/{id}/chat', [CommunityChatController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('community.chat.store');
+    Route::get('/community/{id}/chat/unread', [CommunityChatController::class, 'unread'])
+        ->middleware('throttle:30,1')
+        ->name('community.chat.unread');
+    Route::post('/community/{id}/chat/read', [CommunityChatController::class, 'markRead'])
+        ->middleware('throttle:30,1')
+        ->name('community.chat.read');
     Route::patch('/community/{id}/chat/{message}', [CommunityChatController::class, 'update'])->name('community.chat.update');
     Route::delete('/community/{id}/chat/{message}', [CommunityChatController::class, 'destroy'])->name('community.chat.destroy');
-    Route::post('/community/{id}/chat/{message}/translate', [MessageTranslationController::class, 'community'])->name('community.chat.translate');
-    Route::post('/comments/{comment}/translate', [ContentTranslationController::class, 'comment'])->name('comments.translate');
-    Route::post('/events/{event}/translate', [ContentTranslationController::class, 'event'])->whereNumber('event')->name('events.translate');
-    Route::post('/helps/{help}/translate', [ContentTranslationController::class, 'help'])->whereNumber('help')->name('helps.translate');
-    Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])->name('reviews.translate');
-    Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])->name('host-reviews.translate');
+    Route::post('/community/{id}/chat/{message}/translate', [MessageTranslationController::class, 'community'])
+        ->middleware('throttle:20,1')
+        ->name('community.chat.translate');
+    Route::post('/comments/{comment}/translate', [ContentTranslationController::class, 'comment'])
+        ->middleware('throttle:20,1')
+        ->name('comments.translate');
+    Route::post('/events/{event}/translate', [ContentTranslationController::class, 'event'])
+        ->middleware('throttle:20,1')
+        ->whereNumber('event')
+        ->name('events.translate');
+    Route::post('/helps/{help}/translate', [ContentTranslationController::class, 'help'])
+        ->middleware('throttle:20,1')
+        ->whereNumber('help')
+        ->name('helps.translate');
+    Route::post('/helps/{help}/requirements/translate', [ContentTranslationController::class, 'helpRequirements'])
+        ->middleware('throttle:20,1')
+        ->whereNumber('help')
+        ->name('helps.requirements.translate');
+    Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])
+        ->middleware('throttle:20,1')
+        ->name('reviews.translate');
+    Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])
+        ->middleware('throttle:20,1')
+        ->name('host-reviews.translate');
 
-    // コミュニティへの参加・退会・参加申請の承認
+    // Join and leave communities, and approve membership requests
     Route::post('/community/{id}/join', [CommunityMembershipController::class, 'join'])->name('community.join');
     Route::delete('/community/{id}/leave', [CommunityMembershipController::class, 'leave'])->name('community.leave');
     Route::post('/community/{id}/invitations', [CommunityMembershipController::class, 'invite'])->name('community.invitations.store');
     Route::patch('/community/{id}/invitations/accept', [CommunityMembershipController::class, 'accept'])->name('community.invitations.accept');
     Route::patch('/community/{id}/members/{user}', [CommunityMembershipController::class, 'approve'])->name('community.members.approve');
     Route::delete('/community/{id}/members/{user}', [CommunityMembershipController::class, 'remove'])->name('community.members.remove');
-    // 副管理者にする・外す、オーナーの引き継ぎ（どちらもオーナーだけ）
+    // Promote or demote moderators and transfer ownership (owner only)
     Route::patch('/community/{id}/members/{user}/role', [CommunityMembershipController::class, 'updateRole'])->name('community.members.role');
     Route::patch('/community/{id}/owner', [CommunityMembershipController::class, 'transferOwnership'])->name('community.owner.transfer');
 
@@ -176,6 +252,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics');
         Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
+        Route::delete('/users/{id}', [UsersController::class, 'destroy'])->name('users.destroy');
         Route::delete('/users/{id}/deactivate', [UsersController::class, 'deactivate'])->name('users.deactivate');
         Route::patch('/users/{id}/activate', [UsersController::class, 'activate'])->name('users.activate');
         Route::patch('/users/{id}/role', [UsersController::class, 'changeRole'])->name('users.role');
@@ -277,7 +354,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
     // Bookmark
-    // ブックマークした一覧は、イベント一覧の「Bookmark」で見る（古いアドレスはそこへ送る）
+    // Show bookmarks on the event list under "Bookmark" (redirect legacy URLs there)
     Route::get('/bookmarks', fn() => redirect()->route('events.index', ['bookmark' => 1]))->name('bookmark');
     Route::post('/events/{event}/bookmark', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::delete('/events/{event}/bookmark', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');

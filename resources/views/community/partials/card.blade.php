@@ -1,4 +1,4 @@
-{{-- コミュニティカード（イベントカード events/partials/card.blade.php と同じ構成・クラス名） --}}
+{{-- Community card (same structure and class names as the event card in events/partials/card.blade.php) --}}
 @php
     $isOwner = auth()->id() === $community->owner_id;
     $memberCount = $community->approved_members_count + ($community->owner_is_member ? 0 : 1);
@@ -12,7 +12,7 @@
 <article class="event-card">
     <div class="event-card-image-wrapper" style="overflow: hidden; isolation: isolate;">
         @if ($community->image)
-            {{-- 作成・編集画面で決めた位置とズームで出す（イベントと同じ出し方。決めていなければ写真全体を枠内に収める） --}}
+            {{-- Use the position and zoom set on the create/edit form (same as events); fit the whole photo in the frame if unset --}}
             <img src="{{ asset('storage/' . $community->image) }}" alt="{{ $community->name }} cover image"
                 class="event-card-image community-card-image" @if ($imageStyle = $community->imageStyle()) style="{{ $imageStyle }}" @endif>
         @else
@@ -20,7 +20,7 @@
         @endif
 
         @if ($isOwner)
-            {{-- My Community（イベントと同じ ⋮ メニュー） --}}
+            {{-- My Community (same ⋮ menu as events) --}}
             <div class="event-actions dropdown">
                 <button type="button" class="event-menu-button" id="communityMenu{{ $community->id }}"
                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="community-menu">
@@ -69,7 +69,7 @@
 </article>
 
 @if ($isOwner)
-    {{-- 削除確認モーダル（イベントと同じ形） --}}
+    {{-- Delete confirmation modal (same structure as events) --}}
     <div class="modal fade" id="deleteCommunityModal{{ $community->id }}" tabindex="-1"
         aria-labelledby="deleteCommunityModalLabel{{ $community->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

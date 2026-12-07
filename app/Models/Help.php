@@ -43,8 +43,8 @@ class Help extends Model
     ];
 
         /**
-     * カバー画像の位置とズームを、img タグの style 用の文字列にする
-     * 位置を保存していない画像は、今までどおり枠いっぱいに表示
+     * Build the img tag's style string from the cover image position and zoom.
+     * Images without saved crop settings continue to fill the frame.
      */
     public function imageStyle(): string
     {
@@ -63,7 +63,7 @@ class Help extends Model
     }
 
     /**
-     * 検索（サイト共通のルール App\Support\Search）: タイトル・会社名・説明・場所・カテゴリー名
+     * Search using the site-wide rules in App\Support\Search: title, company name, description, location, and category name
      */
     public function scopeSearch($query, ?string $keyword)
     {
@@ -77,7 +77,7 @@ class Help extends Model
     }
 
     /**
-     * 求人を作成したユーザー
+     * User who created the listing
      */
     public function user(): BelongsTo
     {
@@ -85,7 +85,7 @@ class Help extends Model
     }
 
     /**
-     * この求人への応募
+     * Applications for this listing
      */
     public function applications(): HasMany
     {
@@ -122,7 +122,7 @@ class Help extends Model
             $this->application_deadline
         )->startOfDay();
 
-        // 申込期限終了
+        // The application deadline has passed
         if ($applicationDeadline->lt($today)) {
             return [
                 'label' => __('Application closed'),
@@ -132,7 +132,7 @@ class Help extends Model
 
         $daysLeft = $today->diffInDays($applicationDeadline);
 
-        // 今日まで
+        // Due today
         if ($daysLeft <= 0) {
             return [
                 'label' => __('Today'),
@@ -140,7 +140,7 @@ class Help extends Model
             ];
         }
 
-        // 残り1〜3日
+        // 1–3 days remaining
         if ($daysLeft <= 3) {
             return [
                 'label' => __(':count days left', ['count' => $daysLeft]),
@@ -148,7 +148,7 @@ class Help extends Model
             ];
         }
 
-        // 残り4〜7日
+        // 4–7 days remaining
         if ($daysLeft <= 7) {
             return [
                 'label' => __(':count days left', ['count' => $daysLeft]),
@@ -156,7 +156,7 @@ class Help extends Model
             ];
         }
 
-        // 8日以上先
+        // At least 8 days away
         return [
             'label' => \App\Support\LocalizedValue::dateTime($applicationDeadline, 'date'),
             'class' => 'status-info',

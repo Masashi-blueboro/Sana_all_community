@@ -38,7 +38,7 @@ class EventListVisibilityTest extends TestCase
         $host = User::factory()->create();
         $this->seedEvents($host);
 
-        // ログインしていない人にも、他の人にも、公開中のイベントだけが出る
+        // Guests and other users see only published events
         $this->get(route('events.index'))
             ->assertOk()
             ->assertSee('Open Picnic')
@@ -57,7 +57,7 @@ class EventListVisibilityTest extends TestCase
         $host = User::factory()->create();
         $this->seedEvents($host);
 
-        // 自分の下書き・非公開・中止したイベントは出る（中止したものは、主催者が探せるように自分にだけ出す）
+        // Show the current user's drafts, private events, and cancelled events (cancelled events are visible only to their host)
         $this->actingAs($host)
             ->get(route('events.index'))
             ->assertOk()
@@ -66,7 +66,7 @@ class EventListVisibilityTest extends TestCase
             ->assertSee('Private Picnic')
             ->assertSee('Cancelled Picnic');
 
-        // My Event の絞り込みでも、自分のイベントは中止したものも含めて全部出る
+        // The My Event filter shows all of the current user's events, including cancelled ones
         $this->get(route('events.index', ['my_event' => 1]))
             ->assertOk()
             ->assertViewHas('events', fn ($events) => $events->count() === 4);
@@ -74,7 +74,7 @@ class EventListVisibilityTest extends TestCase
 
     public function test_old_bookmark_and_joined_addresses_go_to_the_working_pages(): void
     {
-        // 前の一覧ページのアドレスは、今の一覧ページへ送る（開いてもエラーにならない）
+        // Redirect the old list URL to the current list page without an error
         $this->actingAs(User::factory()->create());
         $this->get('/bookmarks')->assertRedirect(route('events.index', ['bookmark' => 1]));
         $this->get('/communities/joined')->assertRedirect(route('community.index', ['filter' => 'joined']));

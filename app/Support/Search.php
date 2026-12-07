@@ -7,11 +7,11 @@ use App\Models\Community;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * サイト内のすべての検索バーで共通の検索ルール
- * - 前後の空白は無視し、最大 100 文字まで
- * - 空白で区切った言葉は「全部を含む」ものを探す（baseball cebu → 両方を含む）
- * - 大文字・小文字は区別せず、部分一致で探す
- * - カテゴリーは、どの言語の表示名（スポーツ など）で探しても見つかる
+ * Shared search rules for every search bar on the site
+ * - Ignore surrounding whitespace and limit the query to 100 characters.
+ * - Require all space-separated terms to match (baseball cebu → both terms).
+ * - Search case-insensitively using partial matches.
+ * - Find categories by their display names in any language (for example, sports).
  */
 class Search
 {
@@ -20,7 +20,7 @@ class Search
     private const MAX_WORDS = 5;
 
     /**
-     * 検索の文字を言葉ごとに分ける（空なら空の配列）
+     * Split a search query into words (return an empty array for an empty query)
      */
     public static function words(?string $keyword): array
     {
@@ -35,7 +35,7 @@ class Search
     }
 
     /**
-     * 言葉ごとに条件を足す。$perWord には「その言葉が含まれる」条件を書く（項目どうしは orWhere でつなぐ）
+     * Add conditions for each word. $perWord should check whether a field contains that word (join fields with orWhere).
      *
      * @param  callable(Builder $query, string $like, string $word): void  $perWord
      */
@@ -50,20 +50,20 @@ class Search
     }
 
     /**
-     * どれかの言語の表示名に言葉が含まれる、イベントのカテゴリー（categories テーブル）の ID
+     * IDs of event categories in the categories table whose display name in any language contains the word
      */
     public static function categoryIds(string $word): array
     {
         $needle = mb_strtolower($word);
         $like = '%'.$word.'%';
 
-        // データベースにある名前と翻訳から探す
+        // Search database names and translations
         $ids = Category::query()
             ->where('name', 'like', $like)
             ->orWhereHas('translations', fn ($query) => $query->where('field', 'name')->where('translated_text', 'like', $like))
             ->pluck('id');
 
-        // プログラムに書いてある訳（Events → イベント など）からも探す
+        // Also search translations defined in code (for example, the localized label for Events)
         $fromNames = Category::query()
             ->get(['id', 'name'])
             ->filter(fn (Category $category) => self::anyLocaleContains($category->name, $needle))
@@ -73,7 +73,7 @@ class Search
     }
 
     /**
-     * どれかの言語の表示名に言葉が含まれる、コミュニティのカテゴリー（保存している英語の値）
+     * Community category values (stored in English) whose display name in any language contains the word
      */
     public static function communityCategories(string $word): array
     {

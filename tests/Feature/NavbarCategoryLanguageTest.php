@@ -13,7 +13,7 @@ class NavbarCategoryLanguageTest extends TestCase
 
     public function test_navbar_categories_follow_the_chosen_language_even_when_not_in_the_database(): void
     {
-        // データベースには小文字の sports だけがある状態（Events などは未登録）
+        // The database contains only lowercase sports (Events and other categories are not registered)
         $sports = Category::create(['name' => 'sports']);
         $user = User::factory()->create(['preferred_language' => 'ja']);
 
@@ -21,7 +21,7 @@ class NavbarCategoryLanguageTest extends TestCase
             ->get(route('events.index'))
             ->assertOk()
             ->assertSeeInOrder(['イベント', 'ミートアップ', 'スポーツ', '交流', '求人'])
-            // 大文字小文字が違っても、登録済みのカテゴリーとして ID で絞り込む
+            // Match the registered category ID even when the letter case differs
             ->assertSee('href="' . route('events.index', ['category' => $sports->id]) . '"', false);
     }
 

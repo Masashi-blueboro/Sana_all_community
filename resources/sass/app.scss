@@ -1,8 +1,7 @@
-// Fonts
-@import url('https://fonts.bunny.net/css?family=Nunito');
-
-// Variables
-@import 'variables';
-
-// Bootstrap
-@import 'bootstrap/scss/bootstrap';
+@use 'variables' as custom;
+@use 'bootstrap/scss/bootstrap' with (
+    $body-bg: custom.$body-bg,
+    $font-family-base: custom.$font-family-sans-serif,
+    $font-size-base: custom.$font-size-base,
+    $line-height-base: custom.$line-height-base
+);

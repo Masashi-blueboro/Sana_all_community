@@ -13,8 +13,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * 検索バーの下に出す候補（すべての検索バーで共通）
- * type: all（全体検索）/ communities / events / helps
+ * Suggestions below the search bar (shared by all search bars)
+ * type: all (global search) / communities / events / helps
  */
 class SearchSuggestionController extends Controller
 {
@@ -33,7 +33,7 @@ class SearchSuggestionController extends Controller
             return response()->json(['items' => []]);
         }
 
-        // 全体検索は種類ごとに少しずつ、ページの検索バーはその種類だけ多めに出す
+        // Global search returns a few results per type; type-specific search bars show more results for that type
         $limit = $type === 'all' ? 3 : 6;
         $items = collect()
             ->when(in_array($type, ['all', 'communities'], true), fn (Collection $items) => $items->concat($this->communities($keyword, $limit)))

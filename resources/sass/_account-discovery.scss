@@ -1,0 +1,46 @@
+.account-qr-dialog {
+    width: min(92vw, 480px);
+    max-height: 90vh;
+    overflow: auto;
+    margin: auto;
+    color: var(--bs-body-color);
+    background: #fff;
+}
+
+.account-qr-dialog::backdrop {
+    background: rgb(18 32 40 / 55%);
+}
+
+.account-qr-video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    border-radius: 0.5rem;
+    background: #111;
+    object-fit: cover;
+}
+
+.account-profile-qr {
+    display: block;
+    width: min(100%, 256px);
+    height: auto;
+    margin-inline: auto;
+    image-rendering: pixelated;
+}
+
+.account-discovery-result {
+    display: flex;
+    flex-direction: column;
+}
+
+.account-discovery-result > a {
+    min-width: 0;
+}
+
+@media (min-width: 576px) {
+    .account-discovery-result {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}

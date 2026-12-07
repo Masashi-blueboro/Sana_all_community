@@ -13,7 +13,7 @@ use App\Models\Event;
 class CommunityController extends Controller
 {
     /**
-     * 1. コミュニティ一覧・発見ページ (Discover)
+     * 1. Community directory and discovery page (Discover)
      */
     public function index(Request $request)
     {
@@ -21,20 +21,20 @@ class CommunityController extends Controller
         $sort = in_array($request->input('sort'), ['latest', 'oldest', 'name'], true)
             ? $request->input('sort')
             : 'latest';
-        // サイドバーの絞り込み（joined: 参加中 / owned: 自分が作った）
+        // Sidebar filters (joined: joined communities / owned: communities created by the current user)
         $filter = in_array($request->input('filter'), ['joined', 'owned'], true)
             ? $request->input('filter')
             : null;
         $userId = $request->user()->id;
 
-        // 招待のみのコミュニティは、オーナー・メンバー・招待中の人の一覧にだけ出す
+        // Show invite-only communities only to their owners, members, and invitees
         $communities = Community::visibleTo($request->user())->when($filter === 'joined', function ($query) use ($userId) {
             $query->where(function ($query) use ($userId) {
                 $query->where('owner_id', $userId)
                     ->orWhereHas('memberships', fn ($query) => $query->where('user_id', $userId)->where('status', 'approved'));
             });
         })->when($filter === 'owned', fn ($query) => $query->where('owner_id', $userId))
-            // 名前・説明・場所・カテゴリー（どの言語の表示名でも）で探す
+            // Search by name, description, location, or category (in any display language)
             ->when($keyword !== '', fn ($query) => $query->search($keyword))
             ->withCount([
                 'memberships as approved_members_count' => fn ($query) => $query->where('status', 'approved'),
@@ -50,7 +50,7 @@ class CommunityController extends Controller
             ->where('status', 'published')
             ->where('start_at', '>=', now())
             ->whereHas('community', fn ($query) => $query->visibleTo($request->user()))
-            // 検索中・サイドバーで絞り込み中は、一覧に出ているコミュニティのイベントだけにする
+            // While searching or filtering with the sidebar, show events only for communities in the visible list
             ->when($keyword !== '' || $filter !== null, fn ($query) => $query->whereIn('community_id', $communities->pluck('id')))
             ->orderBy('start_at')
             ->limit(10)
@@ -60,7 +60,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * イベントをカード（events.partials.card）で出すのに使う、カテゴリーと自分がブックマークしたかの情報を一緒に読む
+     * Load the category and bookmark status needed to render events as cards (events.partials.card)
      */
     private function withCardData($query)
     {
@@ -69,7 +69,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * 2. コミュニティ新規作成フォーム画面
+     * 2. Community creation form
      */
     public function create()
     {
@@ -81,8 +81,8 @@ class CommunityController extends Controller
     }
 
     /**
-     * カテゴリーの選択肢（管理画面で作ったカテゴリー。値は名前、表示は今の言語）
-     * 編集のときは、管理画面に無い今のカテゴリー（以前の固定の 6 つなど）も残して、そのまま保存できるようにする
+     * Category options (categories created in the admin panel; values are names, displayed in the current language)
+     * When editing, retain the current category even if it is no longer in the admin list (including one of the previous six fixed categories), so it can still be saved unchanged
      */
     private function categoryOptions(?Community $community = null)
     {
@@ -99,13 +99,13 @@ class CommunityController extends Controller
     }
 
     /**
-     * 3. コミュニティ新規登録の保存処理
+     * 3. Save a newly created community
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            // 管理画面で作ったカテゴリーだけ選べる
+            // Only categories created in the admin panel can be selected
             'category' => ['required', 'string', 'max:100', Rule::in($this->categoryOptions()->keys()->all())],
             'location' => 'nullable|string|max:255',
             'description' => 'required|string',
@@ -139,63 +139,68 @@ class CommunityController extends Controller
     }
 
     /**
-     * 4. コミュニティ詳細ページ
+     * 4. Community details page
      */
     public function show(Request $request, $id)
     {
         $community = Community::with([
             'owner.profile',
             'owner',
-            // 中止したイベントは Upcoming に出さない（一覧ページの Upcoming と同じく公開中だけ）
+            // Do not show cancelled events under Upcoming (only published events, as on the main Upcoming page)
             'events' => fn ($query) => $this->withCardData($query)
                 ->where('status', 'published')
                 ->where('start_at', '>=', now())
                 ->orderBy('start_at')
                 ->limit(5),
-            'members' => fn ($query) => $query->wherePivot('status', 'approved')->with('profile'),
+            'members' => fn ($query) => $query->wherePivot('status', 'approved')
+                ->interactableWith($request->user())
+                ->with('profile'),
         ])->findOrFail($id);
-        // 招待のみのコミュニティは、関係ない人には存在しないものとして扱う
+        // Treat invite-only communities as nonexistent for users who cannot see them
         abort_unless($community->isVisibleTo($request->user()), 404);
         $allEvents = $this->withCardData($community->events())
             ->where('status', 'published')
             ->where('start_at', '>=', now())
             ->orderBy('start_at')
             ->get();
-        // 終了・中止したイベントは Events タブの下の欄に新しい順で出す（下書きは出さない）
+        // Show ended and cancelled events in the lower section of the Events tab, newest first (exclude drafts)
         $pastEvents = $this->withCardData($community->events())
             ->where(fn ($query) => $query->where('status', 'cancelled')
                 ->orWhere(fn ($query) => $query->where('status', 'published')->where('start_at', '<', now())))
             ->orderByDesc('start_at')
             ->get();
-        // タブの横の数字は、画面に出しているイベントの合計にする
+        // The count beside the tab is the total number of events shown on the page
         $eventCount = $allEvents->count() + $pastEvents->count();
         $memberCount = $community->memberships()->where('status', 'approved')->count();
         if (! $community->memberships()->where('user_id', $community->owner_id)->where('status', 'approved')->exists()) {
             $memberCount++;
         }
 
-        $canChat = $community->hasMember($request->user());
+        $canInteractWithCommunity = $community->canInteractWithMembers($request->user());
+        $canChat = $community->hasMember($request->user()) && $canInteractWithCommunity;
         $unreadCount = $canChat ? $community->unreadMessagesCountFor($request->user()) : 0;
         $unreadSenders = $canChat ? $community->unreadSenderNamesFor($request->user()) : [];
-        // 自分の参加状況（null: 未参加 / pending: 申請中 / approved: 参加中）
+        // The current user's membership status (null: not a member / pending: request pending / approved: member)
         $membershipStatus = $community->memberships()->where('user_id', $request->user()->id)->value('status');
-        // オーナーと副管理者に見せる参加申請の一覧
+        // Join requests shown to the owner and moderators
         $canManage = $community->canManage($request->user());
         $pendingMembers = $canManage
-            ? $community->members()->wherePivot('status', 'pending')->with('profile')->get()
+            ? $community->members()->wherePivot('status', 'pending')
+                ->interactableWith($request->user())->with('profile')->get()
             : collect();
-        // オーナーだけに見せる、承諾待ちの招待の一覧
+        // Pending invitations shown only to the owner
         $invitedMembers = $request->user()->id === $community->owner_id
-            ? $community->members()->wherePivot('status', 'invited')->with('profile')->get()
+            ? $community->members()->wherePivot('status', 'invited')
+                ->interactableWith($request->user())->with('profile')->get()
             : collect();
 
         return view('community.show', compact(
-            'community', 'allEvents', 'pastEvents', 'eventCount', 'memberCount', 'canChat', 'unreadCount', 'unreadSenders', 'membershipStatus', 'pendingMembers', 'invitedMembers', 'canManage'
+            'community', 'allEvents', 'pastEvents', 'eventCount', 'memberCount', 'canChat', 'canInteractWithCommunity', 'unreadCount', 'unreadSenders', 'membershipStatus', 'pendingMembers', 'invitedMembers', 'canManage'
         ));
     }
 
     /**
-     * 5. コミュニティ編集画面
+     * 5. Community edit page
      */
     public function edit($id)
     {
@@ -210,7 +215,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * 6. コミュニティ更新処理
+     * 6. Update a community
      */
     public function update(Request $request, $id)
     {
@@ -219,7 +224,7 @@ class CommunityController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            // 管理画面のカテゴリーに加えて、今のカテゴリーのままでも保存できる
+            // In addition to admin categories, allow saving the current category unchanged
             'category' => ['required', 'string', 'max:100', Rule::in($this->categoryOptions($community)->keys()->all())],
             'location' => 'nullable|string|max:255',
             'description' => 'required|string',
@@ -232,7 +237,7 @@ class CommunityController extends Controller
 
         $community->fill(collect($validated)->except(['icon', 'cover_image', 'image_crop', 'icon_crop'])->all());
 
-        // 画像を差し替えた場合は古いファイルを削除する
+        // Delete the old file when an image is replaced
         if ($request->hasFile('icon')) {
             if ($community->icon) {
                 Storage::disk('public')->delete($community->icon);
@@ -255,8 +260,8 @@ class CommunityController extends Controller
     }
 
     /**
-     * カバー画像とアイコンの位置とズームの決まり（作成・編集で同じ。イベントと同じ決まり）
-     * ズーム 1 = 写真全体が枠に入る大きさ。大きくすると写真の一部を大きく見せる
+     * Crop rules for cover images and icons (shared by create/edit and matching events)
+     * Zoom 1 fits the entire photo inside the frame; higher values zoom in
      */
     private function coverCropRules(): array
     {
@@ -272,8 +277,8 @@ class CommunityController extends Controller
     }
 
     /**
-     * 保存する画像の位置とズーム（$field は image_crop＝カバー画像 か icon_crop＝アイコン）。
-     * 画像がないときは null。調整が送られていないときは今の値のまま。
+     * Crop values to save ($field is image_crop for the cover or icon_crop for the icon).
+     * Return null if no image is present; if no adjustment is submitted, keep the current value.
      */
     private function coverCrop(Community $community, array $validated, string $field = 'image_crop'): ?array
     {

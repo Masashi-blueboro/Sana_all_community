@@ -16,8 +16,7 @@ class MessageTranslationService
         string $type,
         string $targetLocale,
         string $field = 'message',
-    ): ?string
-    {
+    ): ?string {
         $text = trim($text);
         if ($text === '') {
             return null;
@@ -41,7 +40,7 @@ class MessageTranslationService
         }
 
         [$translationInput, $protectedHandles] = $this->protectHandles($text);
-        $translated = app(LibreTranslateService::class)->translate($translationInput, $targetLocale, 'auto');
+        $translated = app(TranslationService::class)->translate($translationInput, $targetLocale, 'auto');
 
         if (! is_string($translated) || trim($translated) === '') {
             return null;

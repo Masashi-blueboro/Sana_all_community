@@ -61,7 +61,7 @@ class HomeController extends Controller
 
         $keyword = mb_substr($keyword, 0, Search::MAX_LENGTH);
 
-        // どの検索もサイト共通のルール（App\Support\Search）で探す
+        // Apply the shared site-wide search rules (App\Support\Search)
         $users = User::query()
             ->search($keyword)
             ->with('profile')
@@ -69,7 +69,7 @@ class HomeController extends Controller
             ->limit(12)
             ->get();
 
-        // 招待のみのコミュニティは、関係ない人の検索結果には出さない
+        // Hide invite-only communities from unrelated users' search results
         $communities = Community::query()
             ->visibleTo($request->user())
             ->search($keyword)
@@ -78,14 +78,14 @@ class HomeController extends Controller
             ->limit(12)
             ->get();
 
-        // カテゴリーは、どの言語の名前で探しても見つかる
+        // Match categories by their name in any language
         $categories = Category::query()
             ->whereIn('id', Search::categoryIds($keyword))
             ->orderBy('name')
             ->limit(12)
             ->get();
 
-        // 他の人の下書きや非公開のイベントは出さない（自分のものは出す）
+        // Hide other users' drafts and private events while keeping the current user's own
         $events = Event::query()
             ->listedFor($request->user())
             ->whereNull('community_id')

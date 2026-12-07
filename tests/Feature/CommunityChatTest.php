@@ -136,7 +136,7 @@ class CommunityChatTest extends TestCase
 
         $this->assertSame('Hello', $message->fresh()->message);
 
-        // オーナーには編集ボタンは出ないが、削除はできる
+        // The owner has no edit button but can delete messages
         $this->actingAs($owner)
             ->getJson(route('community.chat.index', $community->id))
             ->assertJsonPath('messages.0.can_edit', false)
@@ -154,7 +154,7 @@ class CommunityChatTest extends TestCase
                 ->assertForbidden();
         }
 
-        // 退会した本人も編集できない
+        // Users who have left cannot edit their messages
         $community->memberships()->where('user_id', $member->id)->delete();
         $this->actingAs($member)
             ->patchJson(route('community.chat.update', [$community->id, $message->id]), ['message' => 'Changed'])
@@ -266,7 +266,7 @@ class CommunityChatTest extends TestCase
             ->getJson(route('community.chat.unread', $community->id))
             ->assertJsonPath('unread', 1);
 
-        // 既読の状態は他のメンバーに影響しない
+        // Read status does not affect other members
         $this->actingAs($member)
             ->getJson(route('community.chat.unread', $community->id))
             ->assertJsonPath('unread', 0);
@@ -282,12 +282,12 @@ class CommunityChatTest extends TestCase
             ->postJson(route('community.chat.read', $community->id), ['last_read_id' => $second->id])
             ->assertJsonPath('unread', 0);
 
-        // 古い位置を送っても戻らない
+        // Sending an older position does not move the read point backward
         $this->actingAs($owner)
             ->postJson(route('community.chat.read', $community->id), ['last_read_id' => $first->id])
             ->assertJsonPath('unread', 0);
 
-        // 存在しない大きな ID を送っても、この後の新着は隠れない
+        // Sending a nonexistent, larger ID does not hide later messages
         $this->actingAs($owner)
             ->postJson(route('community.chat.read', $community->id), ['last_read_id' => $second->id + 1000])
             ->assertJsonPath('unread', 0);
@@ -321,7 +321,7 @@ class CommunityChatTest extends TestCase
             ->get(route('community.show', $community->id))
             ->assertSee('<span class="community-chat-unread-count">1</span>', false);
 
-        // 自分の発言だけなら未読なし（バッジは隠れる）
+        // When only the current user's messages remain, there are no unread messages and the badge is hidden
         $this->actingAs($member)
             ->get(route('community.show', $community->id))
             ->assertSee('<span class="community-chat-unread-count">0</span>', false);

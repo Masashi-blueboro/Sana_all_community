@@ -3,7 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-// 中止の状態のつづりを「cancelled」にそろえる（イベント・ヘルプ・ヘルプへの応募の状態と、中止の通知の種類）
+// Standardize the cancelled status spelling across events, Help listings, Help applications, and cancellation notifications
 return new class extends Migration
 {
     private array $notificationTypes = [

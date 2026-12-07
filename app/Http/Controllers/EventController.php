@@ -19,15 +19,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Models\EventReview;
 use App\Models\UserReview;
+use App\Models\User;
 use App\Jobs\NotifyEventParticipantsOnUpdateJob;
 
 class EventController extends Controller
 {
     public function index(Request $request)
     {
-        // コミュニティ内のイベントはイベントページに出さない
-        // 他の人の下書き・非公開のイベントは出さない（自分のイベントは出す。検索の候補や全体検索と同じルール）
-        // 中止したイベントは、主催者本人にだけ出す（終わっていないもの）
+        // Do not show community events on the events page
+        // Hide other users' drafts and private events (show the current user's events; same rule as search suggestions and global search)
+        // Show cancelled events only to their host (and only if they have not ended)
         $query = Event::query()
             ->listedFor(Auth::user())
             ->whereNull('community_id')
@@ -70,7 +71,7 @@ class EventController extends Controller
 
         $keyword = trim($validated['keyword'] ?? '');
 
-        // サイト共通の検索ルール（タイトル・説明・場所・主催者・カテゴリー。言葉を分けると全部を含むもの）
+        // Site-wide search rules (title, description, location, host, and category; all split terms must match)
         $query->when($keyword !== '', fn($query) => $query->search($keyword));
 
         // search categories
@@ -148,14 +149,14 @@ class EventController extends Controller
         ];
 
         if ($request->filled('sort')) {
-            // URLにsortがある場合は、その値を使用してセッションに保存
+            // If sort is present in the URL, use that value and save it in the session
             $sort = in_array($request->input('sort'), $allowedSorts, true)
                 ? $request->input('sort')
                 : 'date_asc';
 
             $request->session()->put('events.sort', $sort);
         } else {
-            // URLにsortがない場合は、最後に保存した値を使用
+            // If sort is absent from the URL, use the last saved value
             $sort = $request->session()->get('events.sort', 'date_asc');
         }
 
@@ -176,12 +177,12 @@ class EventController extends Controller
 
         $selectedEventDate = $validated['event_date'] ?? null;
 
-        // カレンダーで選択した開催日で絞り込み
+        // Filter by the event dates selected on the calendar
         if ($selectedEventDate) {
             $query->whereDate('start_at', $selectedEventDate);
         }
 
-        // カレンダーの全マス目（1日ずつ）に対して判定を行う
+        // Check each calendar day individually
         $period = CarbonPeriod::create($startDate, $endDate);
         $calendarDays = [];
 
@@ -215,7 +216,7 @@ class EventController extends Controller
 
         $hasMyEvents = Auth::check() && Event::where('owner_id', Auth::id())->whereNull('community_id')->exists();
 
-        // 現在表示しているイベントの中で、ログインユーザーがブックマーク済みのIDを取得
+        // Get IDs of events currently displayed that the logged-in user has bookmarked
         $bookmarkedEventIds = collect();
 
         if (Auth::check()) {
@@ -229,7 +230,7 @@ class EventController extends Controller
                 ->flip();
         }
 
-        // 表示用の値を付与
+        // Add display values
         $events->getCollection()->transform(function ($event) use ($bookmarkedEventIds) {
             $event->category_name = ucfirst($event->category);
 
@@ -239,7 +240,7 @@ class EventController extends Controller
 
             $event->status_color = 'blue';
 
-            // ここで実際の登録状態を設定
+            // Set the actual registration status here
             $event->is_bookmarked = $bookmarkedEventIds->has($event->id);
 
             $event->is_owner = Auth::check() && (int) $event->owner_id === (int) Auth::id();
@@ -270,6 +271,7 @@ class EventController extends Controller
             'created_at'  => now(),
         ]);
         $event->load(['owner', 'categories', 'comments.user', 'reviews.user', 'userReviews']);
+        $canInteractWithEvent = Auth::check() && $event->canInteractWithParticipants(Auth::user());
         $myParticipation = null;
         if (Auth::check()) {
             $myParticipation = EventParticipant::where('event_id', $event->id)
@@ -282,12 +284,12 @@ class EventController extends Controller
 
 
         return view('events.detail', array_merge(
-            compact('event', 'myParticipation', 'hostRating', 'hostReviewCount'),
+            compact('event', 'myParticipation', 'hostRating', 'hostReviewCount', 'canInteractWithEvent'),
             $this->calendarData()
         ));
     }
 
-    // $community があるときは、そのコミュニティのイベントとして作る（オーナーだけ）
+    // When $community is set, create this as a community event (owner only)
     public function create(?Community $community = null)
     {
         abort_if($community && $community->owner_id !== Auth::id(), 403);
@@ -319,7 +321,7 @@ class EventController extends Controller
             'image_crop.y'      => 'nullable|numeric|min:0|max:100',
         ];
 
-        // コミュニティ内のイベントはこの3つを選ばず、テーブルの既定値で作る
+        // Community events use the table defaults instead of these three options
         if (! $community) {
             $rules += [
                 'language'          => ['required', Rule::in(array_keys(config('app.supported_locales')))],
@@ -344,10 +346,35 @@ class EventController extends Controller
         $event->categories()->attach($categoryId);
 
         if ($community) {
+            $this->notifyCommunityMembersOfNewEvent($event, $community);
+
             return redirect()->route('community.show', $community->id);
         }
 
         return redirect()->route('events.show', $event);
+    }
+
+    private function notifyCommunityMembersOfNewEvent(Event $event, Community $community): void
+    {
+        $senderName = Auth::user()->username ?: 'Unknown user';
+
+        $community->memberships()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($user) => $user->interactableWith(Auth::user()))
+            ->pluck('user_id')
+            ->push($community->owner_id)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->reject(fn (int $id) => $id === (int) $event->owner_id)
+            ->each(fn (int $userId) => UserNotification::create([
+                'user_id' => $userId,
+                'sender_name' => $senderName,
+                'type' => 'event_created',
+                'title' => 'New community event',
+                'message' => "A new event '{$event->title}' was created in {$community->name}.",
+                'related_type' => Event::class,
+                'related_id' => $event->id,
+            ]));
     }
 
     public function edit(Event $event)
@@ -364,7 +391,7 @@ class EventController extends Controller
 
     public function update(Request $request, Event $event)
     {
-        // 主催者以外は保存できない
+        // Only the host can save changes
         if ($event->owner_id !== Auth::id()) {
             abort(403);
         }
@@ -414,6 +441,7 @@ class EventController extends Controller
     public function storeComment(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, $request->user());
         if ($event->end_at->isPast()) {
             return back()->with('error', 'Comments are closed because this event has ended.');
         }
@@ -454,6 +482,7 @@ class EventController extends Controller
     public function requestJoin(Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, Auth::user());
         if ($event->status === 'cancelled') {
             return back()->with('error', 'This event has been cancelled.');
         }
@@ -488,7 +517,7 @@ class EventController extends Controller
         $user = Auth::user();
 
         if ($event->approval_required) {
-            // 承認が必要なイベント → ホストに「参加申請が来た」と知らせる
+            // Events requiring approval: notify the host that a join request was received
             UserNotification::create([
                 'user_id' => $event->owner_id,
                 'sender_name' => $user->username ?: 'Unknown user',
@@ -499,7 +528,7 @@ class EventController extends Controller
                 'related_id' => $event->id,
             ]);
         } else {
-            // 承認不要のイベント → ホストに「参加者が増えた」と知らせる
+            // Events that do not require approval: notify the host that an attendee joined
             UserNotification::create([
                 'user_id' => $event->owner_id,
                 'sender_name' => $user->username ?: 'Unknown user',
@@ -527,8 +556,12 @@ class EventController extends Controller
         $wasApproved = $participant->status === 'approved';
         $participant->delete();
 
-        // 承認済みの参加者がキャンセルしたときだけホストに通知
-        if ($wasApproved && $event->owner_id !== Auth::id()) {
+        // Notify the host only when an approved attendee cancels
+        if (
+            $wasApproved
+            && $event->owner_id !== Auth::id()
+            && Auth::user()->canInteractWith($event->owner)
+        ) {
             $userName = Auth::user()->username ?: 'Unknown user';
 
             UserNotification::create([
@@ -549,6 +582,7 @@ class EventController extends Controller
         $isOwner = $event->owner_id === Auth::id();
         $participants = EventParticipant::with('user')
             ->where('event_id', $event->id)
+            ->whereHas('user', fn ($query) => $query->interactableWith(Auth::user()))
             ->when(! $isOwner, fn($query) => $query->where('status', 'approved'))
             ->orderBy('requested_at')
             ->get();
@@ -561,6 +595,12 @@ class EventController extends Controller
         if ($event->owner_id !== Auth::id() || $participant->event_id !== $event->id) {
             abort(403);
         }
+        abort_unless(
+            Auth::user()->canInteractWith($participant->user)
+                && $event->canInteractWithParticipants($participant->user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         $joinedCount = EventParticipant::where('event_id', $event->id)
             ->where('status', 'approved')
@@ -586,7 +626,7 @@ class EventController extends Controller
         return back();
     }
 
-    public function rejectParticipant(Event $event, EventParticipant $participant)
+    public function rejectParticipant(Request $request, Event $event, EventParticipant $participant)
     {
         if ($event->owner_id !== Auth::id() || $participant->event_id !== $event->id) {
             abort(403);
@@ -596,15 +636,17 @@ class EventController extends Controller
         $participant->responded_at = now();
         $participant->save();
 
-        UserNotification::create([
-            'user_id' => $participant->user_id,
-            'sender_name' => Auth::user()->username ?: 'Unknown user',
-            'type' => 'event_join_rejected',
-            'title' => 'Event registration declined',
-            'message' => "Your registration for '{$event->title}' was not accepted.",
-            'related_type' => Event::class,
-            'related_id' => $event->id,
-        ]);
+        if ($request->user()->canInteractWith($participant->user)) {
+            UserNotification::create([
+                'user_id' => $participant->user_id,
+                'sender_name' => Auth::user()->username ?: 'Unknown user',
+                'type' => 'event_join_rejected',
+                'title' => 'Event registration declined',
+                'message' => "Your registration for '{$event->title}' was not accepted.",
+                'related_type' => Event::class,
+                'related_id' => $event->id,
+            ]);
+        }
 
         return back();
     }
@@ -648,6 +690,7 @@ class EventController extends Controller
             $event->participants()
                 ->whereIn('status', ['approved', 'pending'])
                 ->where('user_id', '!=', $event->owner_id)
+                ->whereHas('user', fn ($user) => $user->interactableWith($owner))
                 ->pluck('user_id')
                 ->unique()
                 ->each(fn($userId) => UserNotification::create([
@@ -667,17 +710,18 @@ class EventController extends Controller
     public function storeReview(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
-        // イベントが終わっていなければ止める
+        $this->abortUnlessCanInteractWithEvent($event, $request->user());
+        // Prevent this if the event has not ended
         if (! $event->end_at->isPast()) {
             return back()->with('error', 'You can write a review after the event ends.');
         }
 
-        // 中止されたイベントは止める
+        // Prevent this if the event was cancelled
         if ($event->status === 'cancelled') {
             return back()->with('error', 'This event has been cancelled.');
         }
 
-        // 参加確定した人だけ
+        // Only confirmed attendees
         $joined = EventParticipant::where('event_id', $event->id)
             ->where('user_id', Auth::id())
             ->where('status', 'approved')
@@ -686,7 +730,7 @@ class EventController extends Controller
             abort(403);
         }
 
-        // すでにレビューしていたら止める
+        // Prevent this if a review already exists
         $alreadyReviewed = EventReview::where('event_id', $event->id)
             ->where('user_id', Auth::id())
             ->exists();
@@ -712,6 +756,7 @@ class EventController extends Controller
     public function storeHostReview(Request $request, Event $event)
     {
         $this->abortUnlessVisible($event);
+        $this->abortUnlessCanInteractWithEvent($event, $request->user());
         if (! $event->end_at->isPast()) {
             return back()->with('error', 'You can review the host after the event ends.');
         }
@@ -720,12 +765,12 @@ class EventController extends Controller
             return back()->with('error', 'This event has been cancelled.');
         }
 
-        // 主催者は自分をレビューできない
+        // Hosts cannot review themselves
         if ($event->owner_id === Auth::id()) {
             abort(403);
         }
 
-        // 参加確定した人だけ
+        // Only confirmed attendees
         $joined = EventParticipant::where('event_id', $event->id)
             ->where('user_id', Auth::id())
             ->where('status', 'approved')
@@ -758,7 +803,7 @@ class EventController extends Controller
 
     private function calendarData(): array
     {
-        // 表示する年月
+        // Year and month to display
         $displayMonth = request()->input(
             'month',
             now()->format('Y-m')
@@ -767,7 +812,7 @@ class EventController extends Controller
         $startOfMonth = Carbon::parse($displayMonth)->startOfMonth();
         $endOfMonth = Carbon::parse($displayMonth)->endOfMonth();
 
-        // カレンダーの開始日・終了日
+        // Calendar start and end dates
         $startDate = $startOfMonth
             ->copy()
             ->startOfWeek(Carbon::SUNDAY);
@@ -776,10 +821,10 @@ class EventController extends Controller
             ->copy()
             ->endOfWeek(Carbon::SATURDAY);
 
-        // カレンダーで選択されている開催日
+        // Event dates selected on the calendar
         $selectedEventDate = request()->input('event_date');
 
-        // カレンダーの全日付を作成
+        // Build all calendar dates
         $period = CarbonPeriod::create($startDate, $endDate);
 
         $calendarDays = [];
@@ -819,6 +864,15 @@ class EventController extends Controller
         ];
     }
 
+    private function abortUnlessCanInteractWithEvent(Event $event, User $user): void
+    {
+        abort_unless(
+            $event->canInteractWithParticipants($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
+    }
+
     public function destroy(Event $event)
     {
         if ((int) $event->owner_id !== (int) Auth::id()) {
@@ -841,7 +895,7 @@ class EventController extends Controller
 
         $event->delete();
 
-        // コミュニティ内のイベントはそのコミュニティへ戻る
+        // Return to the community for community events
         if ($event->community) {
             return redirect()->route('community.show', $event->community_id);
         }
@@ -849,14 +903,14 @@ class EventController extends Controller
         return redirect()->route('events.index');
     }
 
-    // 招待のみのコミュニティのイベントは、そのコミュニティが見えない人には存在しないものとして扱う
+    // Treat events in invite-only communities as nonexistent for users who cannot see the community
     private function abortUnlessVisible(Event $event): void
     {
         $isOwner = Auth::check()
             && (int) $event->owner_id === (int) Auth::id();
 
-        // キャンセル済みイベントはオーナーと参加者（承認済み・申請中）だけが見られる
-        // （参加者が通知からキャンセル理由を確認できるように）
+        // Cancelled events are visible only to the host and participants (approved or pending)
+        // This lets participants view the cancellation reason from the notification.
         if ($event->status === 'cancelled') {
             $wasParticipant = Auth::check()
                 && EventParticipant::where('event_id', $event->id)
@@ -869,7 +923,7 @@ class EventController extends Controller
             return;
         }
 
-        // 通常イベントは既存の公開条件を維持
+        // Keep the existing visibility rules for regular events
         abort_unless(
             $event->isVisibleTo(Auth::user()),
             404
@@ -922,14 +976,14 @@ class EventController extends Controller
                     ->select('event_id')
             )
             ->where(function ($visibilityQuery) {
-                // キャンセルされていないイベント
+                // Events that have not been cancelled
                 $visibilityQuery->where(function ($statusQuery) {
                     $statusQuery
                         ->whereNull('status')
                         ->orWhere('status', '!=', 'cancelled');
                 });
 
-                // キャンセル済みはオーナー本人だけ
+                // Cancelled events are visible only to the host
                 $visibilityQuery->orWhere(function ($ownerQuery) {
                     $ownerQuery
                         ->where('status', 'cancelled')

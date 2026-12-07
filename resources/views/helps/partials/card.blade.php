@@ -1,5 +1,5 @@
 <style>
-    /* カード全体のスタイル */
+    /* Overall card styling */
     .help-card {
         background: #ffffff;
         border: 1px solid #e5e7eb;
@@ -18,7 +18,7 @@
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     }
 
-    /* 画像エリア */
+    /* Image area */
     .help-card-image-wrapper {
         position: relative;
         width: 100%;
@@ -34,7 +34,7 @@
         object-fit: cover;
     }
 
-    /* お気に入り（ハート）ボタン */
+    /* Favorite (heart) button */
     .favorite-button {
         position: absolute;
         top: 12px;
@@ -108,7 +108,7 @@
         font-size: 14px;
     }
 
-    /* カード本文 */
+    /* Card body */
     .help-card-body {
         padding: 16px 20px;
         display: flex;
@@ -116,7 +116,7 @@
         flex-grow: 1;
     }
 
-    /* バッジ */
+    /* Badges */
     .help-card-badges {
         display: flex;
         gap: 8px;
@@ -161,7 +161,7 @@
         color: #4b5563;
     }
 
-    /* タイトル & 説明文 */
+    /* Title and description */
     .help-card-title {
         font-size: 16px;
         font-weight: 700;
@@ -193,7 +193,7 @@
         flex-shrink: 0;
     }
 
-    /* フッター（日付・リンク） */
+    /* Footer (date and link) */
     .help-card-footer {
         margin-top: auto;
         padding-top: 12px;
@@ -216,7 +216,7 @@
         color: #4b5563;
     }
 
-    /* レスポンシブ対応 */
+    /* Responsive layout */
     @media (max-width: 1200px) {
         .help-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -301,10 +301,10 @@
         <img src="{{ $helpImageUrl }}" alt="{{ $help->title }}" class="help-card-image"
             style="{{ $help->imageStyle() }}">
 
-        {{-- Help作成者本人：編集・削除メニュー --}}
+        {{-- Help author: edit and delete menu --}}
         @auth
             @if ((int) $help->user_id === (int) auth()->id())
-                {{-- Help作成者本人はBookmark不可 --}}
+                {{-- The Help author cannot bookmark their own listing --}}
                 @include('helps.partials.help-actions', [
                     'help' => $help,
                 ])
@@ -376,19 +376,19 @@
             @endif
         </div>
 
-        {{-- タイトル --}}
+        {{-- Title --}}
         <h2 class="help-card-title">
             {{ $help->title }}
         </h2>
 
-        {{-- 会社名 --}}
+        {{-- Company name --}}
         @if ($help->company_name)
             <p class="mb-2 fw-semibold text-dark">
                 {{ __($help->company_name) }}
             </p>
         @endif
 
-        {{-- 説明 --}}
+        {{-- Description --}}
         <div class="content-translation-block d-flex align-items-start gap-2">
             <p class="help-card-description content-translation-source flex-grow-1" style="min-width: 0;">{{ \Illuminate\Support\Str::limit(strip_tags($help->description), 110) }}</p>
             @auth
@@ -402,7 +402,7 @@
             @endauth
         </div>
 
-        {{-- Help情報 --}}
+        {{-- Help details --}}
         <div class="small text-muted mb-3">
             @if ($eventDateLabel)
                 <div class="mb-1">
@@ -437,7 +437,7 @@
             @endif
         </div>
 
-        {{-- フッター --}}
+        {{-- Footer --}}
         <div class="help-card-footer">
             <time datetime="{{ $help->application_deadline?->format('Y-m-d') ?? '' }}">
                 @if ($help->application_deadline)

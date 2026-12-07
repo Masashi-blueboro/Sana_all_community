@@ -7,7 +7,6 @@
     <div class="mx-auto" style="max-width: 1000px;">
         <div class="mb-4 text-center">
             <h1 class="fw-bold">{{ __('Translate') }}</h1>
-            <p class="text-muted mb-0">{{ __('Translate text securely with LibreTranslate.') }}</p>
         </div>
 
         <form id="mirror-translation-form"

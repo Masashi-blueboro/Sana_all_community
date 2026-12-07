@@ -3,8 +3,8 @@
 
 <head>
     @php
-        // ページ側で @section('sidebar', 'community'・'events'・'profile') を指定するとサイドバーを出す
-        // 指定のない events.* のページはイベント用のサイドバーを出す
+        // Show a sidebar when the page sets @section('sidebar', 'community', 'events', or 'profile')
+        // Use the event sidebar on events.* pages without an explicit setting
         $sidebar = trim($__env->yieldContent('sidebar'));
         if ($sidebar === '') {
             if (request()->routeIs('events.*')) {
@@ -36,7 +36,7 @@
     <link href="https://fonts.bunny.net/css?family=Nunito" rel="stylesheet">
 
     <!-- Scripts -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/sass/account-discovery-entry.scss', 'resources/js/app.js'])
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -49,13 +49,81 @@
     <link rel="icon" type="image/jpeg" href="{{ asset('images/onlylogo.jpg') }}">
     <link rel="icon" type="image/jpeg" href="{{ asset('images/mainimage.jpg') }}">
 
-    {{-- ヘッダー用のスタイル --}}
+    {{-- Header styles --}}
 <style>
         html[lang="ceb"] {
             font-size: 87.5%;
         }
 
-        /* コミュニティのページにいる間、上の COMMUNITY をオレンジにする */
+        #global-search-modal .modal-dialog {
+            width: calc(100% - 1rem);
+            max-width: 500px;
+            margin-right: auto;
+            margin-left: auto;
+        }
+
+        .modal-backdrop {
+            z-index: 1105;
+        }
+
+        .modal {
+            z-index: 1110;
+        }
+
+        .site-watermark {
+            position: fixed;
+            inset: 64px 0 0;
+            z-index: 101;
+            background-image: url("{{ asset('images/onlylogo.jpg') }}");
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: min(46vw, 420px) auto;
+            opacity: 0.045;
+            pointer-events: none;
+        }
+
+        .site-watermark--sidebar {
+            background-position: calc(50% + 9.375vw) center;
+        }
+
+        .site-watermark--events {
+            background-position: calc(50% + 9.375vw) calc(50% + 404px - 50vh);
+        }
+
+        .site-watermark--browse {
+            background-position: calc(50% + 124px) center;
+        }
+
+        @media (max-width: 1199.98px) {
+            .site-watermark {
+                top: 72px;
+            }
+
+            .site-watermark--events {
+                background-position-y: center;
+            }
+        }
+
+        @media (max-width: 899.98px) {
+            .site-watermark {
+                top: 112px;
+            }
+        }
+
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .site-watermark--sidebar {
+                background-position: calc(50% + 12.5vw) center;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .site-watermark--sidebar,
+            .site-watermark--browse {
+                background-position: center;
+            }
+        }
+
+        /* Highlight COMMUNITY in orange while on a community page */
         .nav-link.community-nav-active {
             color: #F58634;
             font-weight: 700;
@@ -100,6 +168,34 @@
             display: none;
         }
 
+        .message-chat-panel.message-chat-panel--fullscreen {
+            top: 50%;
+            left: 50%;
+            right: auto;
+            bottom: auto;
+            width: min(var(--message-chat-fullscreen-width, 1100px), calc(100vw - 48px));
+            height: min(800px, calc(100vh - 48px));
+            max-width: none;
+            max-height: none;
+            border-radius: 12px;
+            transform: translate(-50%, -50%);
+        }
+
+        @supports (height: 100dvh) {
+            .message-chat-panel.message-chat-panel--fullscreen {
+                height: min(800px, calc(100dvh - 48px));
+            }
+        }
+
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-item,
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-bubble {
+            max-width: 100%;
+        }
+
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-item p {
+            overflow-wrap: anywhere;
+        }
+
         .message-chat-header {
             display: flex;
             min-height: 58px;
@@ -117,14 +213,27 @@
             cursor: grabbing;
         }
 
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-header,
+        .message-chat-panel.message-chat-panel--fullscreen .message-chat-header:active {
+            cursor: default;
+            touch-action: auto;
+        }
+
         .message-chat-header h2 {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
             margin: 0;
             font-size: 1rem;
             font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 8px;
         }
 
         .message-chat-close {
             display: grid;
+            flex: 0 0 auto;
             width: 34px;
             height: 34px;
             place-items: center;
@@ -154,6 +263,7 @@
             flex-direction: column;
             gap: 8px;
             overflow-y: auto;
+            min-height: 0;
             margin: 0;
             padding: 12px;
             list-style: none;
@@ -240,6 +350,128 @@
             margin-top: 4px;
             color: #68736f;
             font-size: 0.72rem;
+        }
+
+        .message-call-buttons {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .message-call-start {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .message-call-start:hover,
+        .message-call-start:focus-visible {
+            background: #ffffff24;
+        }
+
+        .message-call-start:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .message-call-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: #102c2578;
+        }
+
+        .message-call-overlay[hidden],
+        .message-call-stage[hidden],
+        .message-call-audio-state[hidden],
+        .message-call-actions button[hidden] {
+            display: none !important;
+        }
+
+        .message-call-dialog {
+            width: min(1100px, 100%);
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 16px 48px #102c2540;
+        }
+
+        .message-call-dialog h2 {
+            margin-bottom: 8px;
+            color: #174e45;
+            font-size: 1.15rem;
+        }
+
+        .message-call-stage {
+            position: relative;
+            display: grid;
+            place-items: center;
+            min-height: 180px;
+            margin: 16px 0;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #14211e;
+        }
+
+        .message-call-stage video {
+            display: block;
+            width: 100%;
+            height: min(62vh, 700px);
+            object-fit: contain;
+        }
+
+        .message-call-stage .message-call-local-video {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            width: min(28%, 140px);
+            height: auto;
+            aspect-ratio: 16 / 9;
+            border: 2px solid #fff;
+            border-radius: 6px;
+        }
+
+        .message-call-audio {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .message-call-audio-state {
+            display: grid;
+            min-height: 120px;
+            place-items: center;
+            color: #174e45;
+            font-size: 2.5rem;
+        }
+
+        .message-call-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .message-call-privacy-note {
+            margin: 12px 0 0;
+            color: #68736f;
+            font-size: 0.8rem;
         }
 
         .no-arrow::after {
@@ -423,10 +655,12 @@
 
         .message-chat-header h2 {
             margin: 0;
+            margin-right: 8px;
             font-size: 1rem;
             font-weight: 700;
         }
 
+        .message-chat-fullscreen,
         .message-chat-close {
             display: grid;
             width: 34px;
@@ -438,6 +672,8 @@
             color: inherit;
         }
 
+        .message-chat-fullscreen:hover,
+        .message-chat-fullscreen:focus-visible,
         .message-chat-close:hover,
         .message-chat-close:focus-visible {
             background: #ffffff24;
@@ -544,6 +780,17 @@
             margin-top: 4px;
             color: #68736f;
             font-size: 0.72rem;
+        }
+
+        .message-chat-item--call-event {
+            align-self: center;
+            display: block;
+            max-width: 100%;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: transparent;
+            color: #68736f;
+            text-align: center;
         }
 
         .message-chat-actions {
@@ -797,7 +1044,322 @@
             }
         }
 
-        /* 1200〜1399px は横一列だとぎりぎり入らないので、文字と間隔を少し詰める */
+        @media (max-width: 767.98px) {
+            .message-chat-panel,
+            .message-chat-panel.message-chat-panel--fullscreen {
+                top: auto;
+                left: auto;
+                right: max(8px, env(safe-area-inset-right));
+                bottom: max(8px, env(safe-area-inset-bottom));
+                width: min(320px, calc(100vw - 20px));
+                height: min(360px, calc(100vh - 20px));
+                max-width: calc(100vw - 16px);
+                max-height: calc(100vh - 20px);
+                border-radius: 12px;
+                transform: none;
+            }
+
+            .message-chat-panel .message-chat-fullscreen {
+                display: none;
+            }
+        }
+
+        @supports (height: 100dvh) {
+            @media (max-width: 767.98px) {
+                .message-chat-panel,
+                .message-chat-panel.message-chat-panel--fullscreen {
+                    height: min(360px, calc(100dvh - 20px));
+                    max-height: calc(100dvh - 20px);
+                }
+            }
+        }
+
+        .message-chat-panel.message-chat-panel--call-docked,
+        .message-chat-panel.message-chat-panel--fullscreen.message-chat-panel--call-docked {
+            position: relative !important;
+            inset: auto !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-width: none !important;
+            max-height: none !important;
+            transform: none !important;
+            z-index: 1;
+            border-radius: 12px;
+        }
+
+        .message-chat-panel--call-docked .message-chat-fullscreen {
+            display: none;
+        }
+
+        .message-chat-panel--call-docked .message-chat-header,
+        .message-chat-panel--call-docked .message-chat-header:active {
+            cursor: default;
+            touch-action: auto;
+        }
+
+        .message-chat-view-tabs {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 6px;
+            padding: 8px 10px 0;
+        }
+
+        .message-chat-view-tabs[hidden],
+        .message-chat-list[hidden],
+        .message-chat-form[hidden],
+        .message-chat-files[hidden],
+        .message-chat-files-empty[hidden] {
+            display: none !important;
+        }
+
+        .message-chat-view-tabs button {
+            flex: 1 1 0;
+            padding: 6px 10px;
+            border: 1px solid #cbd8d3;
+            border-radius: 6px;
+            background: #fff;
+            color: #174e45;
+        }
+
+        .message-chat-view-tabs button[aria-pressed="true"] {
+            border-color: #174e45;
+            background: #174e45;
+            color: #fff;
+        }
+
+        .message-chat-files {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            overflow-y: auto;
+            min-height: 0;
+            padding: 12px;
+        }
+
+        .message-chat-files-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .message-chat-files-empty {
+            margin: auto;
+            color: #68736f;
+            text-align: center;
+        }
+
+        .message-chat-file a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #dce4e0;
+            border-radius: 8px;
+            color: #174e45;
+            text-decoration: none;
+        }
+
+        .message-chat-file a:hover,
+        .message-chat-file a:focus-visible {
+            border-color: #174e45;
+            background: #f0f7f3;
+        }
+
+        .message-chat-file-name {
+            min-width: 0;
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .message-chat-file-download {
+            flex: 0 0 auto;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .message-chat-attachment {
+            max-width: 100%;
+            margin-top: 6px;
+        }
+
+        .message-chat-attachment-preview-link {
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .message-chat-attachment-preview-link img {
+            display: block;
+            max-width: min(100%, 260px);
+            max-height: 240px;
+            border-radius: 6px;
+            object-fit: contain;
+        }
+
+        .message-chat-attachment-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .message-chat-attachment-name {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-size: 0.85rem;
+        }
+
+        .message-chat-actions a.message-chat-download {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            place-items: center;
+            padding: 2px 6px;
+            color: #68736f;
+            font-size: 0.8rem;
+            text-decoration: none;
+        }
+
+        .message-chat-actions a.message-chat-download:hover,
+        .message-chat-actions a.message-chat-download:focus-visible {
+            color: #174e45;
+            outline: 2px solid #174e45;
+            outline-offset: 2px;
+        }
+
+        .message-chat-form {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .message-chat-composer-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .message-chat-composer-row textarea {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .message-chat-composer-row button {
+            flex: 0 0 42px;
+            height: 40px;
+        }
+
+        .message-chat-attachment-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: #f0f3f1;
+        }
+
+        .message-chat-attachment-preview[hidden] {
+            display: none !important;
+        }
+
+        .message-chat-attachment-preview span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .message-chat-attachment-preview button {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            place-items: center;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: #68736f;
+        }
+
+        .message-chat-attachment-hint {
+            color: #68736f;
+            font-size: 0.75rem;
+        }
+
+        .message-call-overlay.message-call-overlay--sidebar-open {
+            grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+            gap: 16px;
+            padding: 24px;
+            place-items: stretch;
+            direction: ltr;
+        }
+
+        .message-call-overlay--sidebar-open .message-call-dialog {
+            width: 100%;
+            height: 100%;
+            max-height: none;
+            margin: 0 auto;
+        }
+
+        html[dir="rtl"] .message-call-overlay--sidebar-open .message-call-dialog,
+        html[dir="rtl"] .message-call-overlay--sidebar-open .message-chat-panel {
+            direction: rtl;
+        }
+
+        @media (max-width: 767.98px) {
+            .message-call-overlay.message-call-overlay--sidebar-open {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+                align-items: stretch;
+                gap: 8px;
+                overflow: hidden;
+                padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+            }
+
+            .message-call-overlay--sidebar-open .message-call-dialog {
+                width: 100%;
+                height: 100%;
+                min-height: 0;
+                max-height: none;
+                overflow-y: auto;
+                padding: 10px;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-stage {
+                min-height: 100px;
+                margin: 8px 0;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-stage video {
+                height: min(22vh, 180px);
+            }
+
+            .message-call-overlay--sidebar-open .message-call-audio-state {
+                min-height: 72px;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-privacy-note {
+                margin-top: 4px;
+                font-size: 0.72rem;
+            }
+
+            .message-call-overlay--sidebar-open .message-call-actions {
+                gap: 6px;
+                margin-top: 8px;
+            }
+
+            .message-call-overlay--sidebar-open .message-chat-panel.message-chat-panel--call-docked {
+                min-height: 0;
+            }
+        }
+
+        /* A single row is too tight at 1200–1399px, so reduce text size and spacing slightly */
         @media (min-width: 1200px) and (max-width: 1399.98px) {
             .all-navbar .header-list,
             .all-navbar .header-list-ja {
@@ -817,13 +1379,13 @@
             }
         }
 
-        /* Cebuano はカテゴリー名が長いので、全部が一画面に収まるように小さくする */
+        /* Cebuano category names are long, so shrink them to fit on one screen */
         .all-navbar .header-list.header-list-compact {
             font-size: 0.75rem !important;
             margin-right: 0.5rem !important;
         }
 
-        /* 1200px 未満では、ヘッダーのナビゲーションを折りたたんで縦に並べる */
+        /* Below 1200px, collapse the header navigation into a vertical layout */
         @media (max-width: 1199.98px) {
             .navbar > .container-fluid > .my-auto {
                 width: 100%;
@@ -1172,16 +1734,6 @@
 
     @if ($sidebar !== '')
         <style>
-
-            /* show modal */
-            .modal-backdrop {
-                z-index: 1105;
-            }
-
-            .modal {
-                z-index: 1110;
-            }
-
             /* with sidebar layout */
             .events-layout {
                 display: flex;
@@ -1205,7 +1757,7 @@
                 min-width: 0;
             }
 
-            /* スマホ幅ではサイドバーを本文の上に積む（横に並べると本文の幅が 0 になるため） */
+            /* At phone widths, stack the sidebar above the content (side-by-side leaves the content with zero width) */
             @media (max-width: 767.98px) {
                 .events-layout {
                     flex-wrap: wrap;
@@ -1231,14 +1783,14 @@
                     min-height: 0;
                 }
 
-                /* イベントのサイドバーはカレンダーで背が高いので、本文の下に回す */
+                /* The event sidebar is tall because of the calendar, so place it below the content */
                 .events-layout > .event-sidebar-col--events {
                     order: 2;
                     border-top: 1px solid #e9ecef;
                     border-bottom: 0;
                 }
 
-                /* コミュニティのサイドバーはリンクを横に並べて場所を取らないようにする */
+                /* Arrange community sidebar links horizontally to save space */
                 .event-sidebar-col .community-sidebar .sidebar-menu {
                     flex-direction: row;
                     flex-wrap: wrap;
@@ -1664,8 +2216,8 @@
                                             </li>
                                         @endforeach
                                         <li class="category-menu-view-all d-xl-none">
-                                            <a class="dropdown-item nav-link text-dark {{ request()->routeIs('events.index') && !request()->filled('category') ? 'header-list-active' : '' }}"
-                                                href="{{ route('events.index') }}">
+                                            <a class="dropdown-item nav-link text-dark {{ request()->routeIs('browse.index') && request('section') === 'events' ? 'header-list-active' : '' }}"
+                                                href="{{ route('browse.index', ['section' => 'events']) }}">
                                                 {{ __('View All') }}
                                             </a>
                                         </li>
@@ -1673,11 +2225,11 @@
                                 </ul>
                             </li>
                             <li class="nav-item category-nav">
-                                {{-- コミュニティのページにいる間は、黒文字（text-dark）を外してオレンジにする --}}
+                                {{-- Remove text-dark and use orange while on a community page --}}
                                 <a class="nav-link dropdown-item {{ $inCommunity ? 'community-nav-active' : 'text-dark' }}" href="{{ route('community.index', ['type' => 'community']) }}"><span class="h6 fw-bold {{ $inCommunity ? '' : 'text-dark' }}">{{ __('Community') }}</span></a>
                             </li>
                             <li class="nav-item category-nav view-all-nav-item">
-                                <a class="nav-link text-dark dropdown-item {{ request()->routeIs('events.index') && !request()->filled('category') ? 'header-list-active' : '' }}" href="{{ route('events.index') }}"><span class="h6 fw-bold text-dark">{{ __('View All') }}</span></a>
+                                <a class="nav-link text-dark dropdown-item {{ request()->routeIs('browse.index') && request('section', 'all') === 'all' ? 'header-list-active' : '' }}" href="{{ route('browse.index') }}"><span class="h6 fw-bold text-dark">{{ __('View All') }}</span></a>
                             </li>
                                  <li class="nav-item dropdown my-auto ms-1 category-nav">
                                     <button id="languageDropdown" class="nav-link dropdown-toggle text-dark fs-6 language-dropdown-toggle" type="button"
@@ -1827,7 +2379,7 @@
                                                         </a>
                                                     </li>
                                                 @empty
-                                                    {{-- 色付きの背景の上だと灰色の文字が読めないので、ほかの通知と同じ白い背景にする --}}
+                                                    {{-- Use the same white background as other notifications so gray text remains readable --}}
                                                     <li class="bg-white"><span class="dropdown-item-text d-block text-center text-secondary py-3">{{ __('No notifications') }}</span></li>
                                                 @endforelse
                                                 <li class="bg-white"><a href="{{ route('notifications.index') }}" class="dropdown-item text-primary">{{ __('Show All') }}</a></li>
@@ -1855,7 +2407,7 @@
                                                     style="max-height: 24rem; min-width: 18rem; overflow-y: auto; background-color: #F58634;">
                                                     <li class="text-center mb-1" style="background-color: #F58634;"><span class="h5 text-white">{{ __('Community') }}</span></li>
                                                     @forelse ($communityNotifications as $communityNotification)
-                                                        {{-- チャットの通知は、Chat タブで読んだときに画面上からも消せるようにコミュニティの ID を持たせる --}}
+                                                        {{-- Include the community ID so a chat notification can be cleared from the page when read in the Chat tab --}}
                                                         @php
                                                             $relatedEvent = $communityNotification->related instanceof \App\Models\Event
                                                                 ? $communityNotification->related
@@ -1869,7 +2421,7 @@
                                                             <a href="{{ $communityNotificationUrl }}"
                                                                 class="dropdown-item text-wrap border-bottom text-start {{ $communityNotification->read_at ? '' : 'dropdown-item--unread fw-semibold' }}">
                                                                 @if (in_array($communityNotification->type, ['event_canceled', 'event_cancelled'], true))
-                                                                    {{-- イベント中止通知: コミュニティ名またはイベント名、イベント名、理由 --}}
+                                                                    {{-- Event cancellation notification: community or event name, event name, and reason --}}
                                                                     <span class="d-block">{{ $communityNotification->related?->community?->name ?? __('Event') }}</span>
                                                                     <span class="d-block small text-danger">{{ __('Event cancelled') }}: {{ $communityNotification->related?->title }}</span>
                                                                     @if ($communityNotification->related?->cancel_reason)
@@ -1881,7 +2433,7 @@
                                                                     <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($communityNotification->localized_message ?: $communityNotification->message ?: $communityNotification->localized_title ?: $communityNotification->title, 80) }}</span>
                                                                 @else
                                                                     <span class="d-block">{{ $communityNotification->related?->name ?? __('Community') }}</span>
-                                                                    {{-- チャットと参加申請を見分けられるように、種類と送った人を 1 行で出す --}}
+                                                                    {{-- Show the type and sender on one line to distinguish chat messages from join requests --}}
                                                                     @if ($communityNotification->type === 'community_message')
                                                                         <span class="d-block small text-primary">
                                                                             <i class="fa-regular fa-comment me-1" aria-hidden="true"></i>{{ $communityNotification->sender_name ? __('New message from :name', ['name' => $communityNotification->sender_name]) : __('New message') }}
@@ -1911,7 +2463,7 @@
                                                                             <i class="fa-solid fa-crown me-1" aria-hidden="true"></i>{{ __('You are now the owner') }}
                                                                         </span>
                                                                     @else
-                                                                        {{-- それ以外の種類は、本文（なければタイトル）をそのまま出す --}}
+                                                                        {{-- For other types, show the message body or, if absent, the title --}}
                                                                         <span class="d-block small text-secondary">{{ \Illuminate\Support\Str::limit($communityNotification->message ?: $communityNotification->title, 100) }}</span>
                                                                     @endif
                                                                 @endif
@@ -1923,7 +2475,7 @@
                                                             </a>
                                                         </li>
                                                     @empty
-                                                        {{-- 色付きの背景の上だと灰色の文字が読めないので、ほかの通知と同じ白い背景にする --}}
+                                                        {{-- Use the same white background as other notifications so gray text remains readable --}}
                                                     <li class="bg-white"><span class="dropdown-item-text d-block text-center text-secondary py-3">{{ __('No new community notifications') }}</span></li>
                                                     @endforelse
                                                     <li class="bg-white"><a href="{{ route('notifications.index', ['type' => 'community']) }}" class="dropdown-item text-primary">{{ __('Show All') }}</a></li>
@@ -2011,6 +2563,10 @@
                                                 class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
                                                 <i class="fa-regular fa-message" aria-hidden="true"></i> {{ __('Message') }}
                                             </a>
+                                            <a href="{{ route('people.index') }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-user-plus" aria-hidden="true"></i> {{ __('Find or add people') }}
+                                            </a>
                                             <hr class="dropdown-divider">
                                             <a href="{{ route('logout') }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap"
                                                 onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
@@ -2025,6 +2581,11 @@
                 </div>
             </div>
         </nav>
+
+        @if (!request()->routeIs('index'))
+            <div class="site-watermark{{ $sidebar !== '' ? ' site-watermark--sidebar' : '' }}{{ request()->routeIs('events.index') ? ' site-watermark--events' : '' }}{{ request()->routeIs('browse.index') ? ' site-watermark--browse' : '' }}"
+                aria-hidden="true"></div>
+        @endif
 
         <main
             class="{{ (request()->routeIs('login', 'register') || request()->is('login', 'register')) ? 'auth-main' : '' }} {{ request()->routeIs('admin.categories.create', 'admin.categories.edit', 'admin.events.edit', 'admin.communities.edit', 'admin.communities.show', 'admin.messages.show') ? 'category-form-main' : '' }}">
@@ -2142,26 +2703,142 @@
                 </div>
             </div>
             <aside id="message-chat-panel" class="message-chat-panel" role="dialog" aria-labelledby="message-chat-title"
+                data-user-id="{{ auth()->id() }}"
                 data-translate-label="{{ __('Translate') }}"
                 data-translation-loading="{{ __('Searching...') }}"
                 data-translation-error="{{ __('Translation is unavailable right now.') }}"
-                data-profile-label="{{ __('View profile') }}" hidden>
+                data-call-started-label="{{ __('Call started') }}"
+                data-call-ended-label="{{ __('Call ended') }}"
+                data-call-failed-label="{{ __('Unable to connect the call.') }}"
+                data-voice-call-label="{{ __('Voice call') }}"
+                data-video-call-label="{{ __('Video call') }}"
+                data-profile-label="{{ __('View profile') }}"
+                data-download-label="{{ __('Download') }}"
+                data-file-too-large-label="{{ __('The file must be 5 MB or smaller.') }}"
+                data-message-or-file-required-label="{{ __('A message or file is required.') }}" hidden>
                 <header class="message-chat-header">
                     <h2 id="message-chat-title">{{ __('Conversation') }}</h2>
+                    <div class="message-call-buttons">
+                        <button type="button" class="message-call-start" data-message-call-start="audio"
+                            aria-label="{{ __('Start voice call') }}" title="{{ __('Start voice call') }}" disabled>
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="message-call-start" data-message-call-start="video"
+                            aria-label="{{ __('Start video call') }}" title="{{ __('Start video call') }}" disabled>
+                            <i class="fa-solid fa-video" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <button type="button" class="message-chat-fullscreen" data-message-chat-fullscreen
+                        data-enter-label="{{ __('Expand conversation') }}"
+                        data-exit-label="{{ __('Restore conversation size') }}"
+                        aria-label="{{ __('Expand conversation') }}" title="{{ __('Expand conversation') }}"
+                        aria-pressed="false">
+                        <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                    </button>
                     <button type="button" class="message-chat-close" data-close-message-chat aria-label="{{ __('Close conversation') }}">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </header>
+                <nav class="message-chat-view-tabs" data-message-chat-view-tabs aria-label="{{ __('Chat and shared files') }}" hidden>
+                    <button type="button" data-message-chat-view="chat" aria-pressed="true">{{ __('Chat') }}</button>
+                    <button type="button" data-message-chat-view="files" aria-pressed="false">{{ __('Files') }}</button>
+                </nav>
+                <div id="message-call-permission-status" class="alert alert-warning m-2 py-2" role="alert" hidden></div>
                 <div id="message-chat-status" class="message-chat-status" role="status" aria-live="polite"></div>
                 <ol id="message-chat-list" class="message-chat-list" aria-live="polite"></ol>
+                <section id="message-chat-files" class="message-chat-files" aria-label="{{ __('Files') }}" hidden>
+                    <ul id="message-chat-files-list" class="message-chat-files-list"></ul>
+                    <p class="message-chat-files-empty" data-message-chat-files-empty>{{ __('No shared files yet.') }}</p>
+                </section>
                 <form id="message-chat-form" class="message-chat-form">
+                    <div class="message-chat-attachment-preview" data-message-attachment-preview hidden>
+                        <span data-message-attachment-name></span>
+                        <button type="button" data-message-attachment-remove aria-label="{{ __('Remove attachment') }}"
+                            title="{{ __('Remove attachment') }}">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="message-chat-composer-row">
                     <textarea id="message-chat-input" class="form-control" rows="1" maxlength="5000"
-                        placeholder="{{ __('Write a message') }}" aria-label="{{ __('Write a message') }}" required></textarea>
+                        placeholder="{{ __('Write a message') }}" aria-label="{{ __('Write a message') }}"></textarea>
+                    <button type="button" class="btn btn-outline-secondary message-chat-attach"
+                        data-message-attachment-trigger aria-label="{{ __('Attach a file') }}" title="{{ __('Attach a file') }}">
+                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                    </button>
+                    <input id="message-chat-attachment-input" type="file" hidden
+                        accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
                     <button type="submit" class="btn btn-success" aria-label="{{ __('Send message') }}">
                         <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                     </button>
+                    </div>
+                    <small class="message-chat-attachment-hint">{{ __('Share a file or photo. Maximum size: 5 MB.') }}</small>
                 </form>
             </aside>
+            <section id="message-call-overlay" class="message-call-overlay" role="dialog" aria-modal="true"
+                aria-labelledby="message-call-title"
+                data-incoming-url="{{ route('messages.calls.incoming') }}"
+                data-start-url-template="{{ route('messages.calls.store', '__USER__') }}"
+                data-failure-url-template="{{ route('messages.calls.failure', '__USER__') }}"
+                data-message-conversation-url-template="{{ route('messages.conversation', '__USER__') }}"
+                data-message-send-url-template="{{ route('messages.send', '__USER__') }}"
+                data-answer-url-template="{{ route('messages.calls.answer', '__CALL__') }}"
+                data-candidates-url-template="{{ route('messages.calls.candidates', '__CALL__') }}"
+                data-poll-url-template="{{ route('messages.calls.poll', '__CALL__') }}"
+                data-status-url-template="{{ route('messages.calls.update', '__CALL__') }}"
+                data-label-voice-call="{{ __('Voice call') }}"
+                data-label-video-call="{{ __('Video call') }}"
+                data-label-incoming-call="{{ __('Incoming call') }}"
+                data-label-calling="{{ __('Calling...') }}"
+                data-label-connecting="{{ __('Connecting...') }}"
+                data-label-connected="{{ __('Connected') }}"
+                data-label-call-ended="{{ __('Call ended') }}"
+                data-label-call-failed="{{ __('Unable to connect the call.') }}"
+                data-label-permission-error="{{ __('Allow microphone or camera access to make a call.') }}"
+                data-label-mute-microphone="{{ __('Mute microphone') }}"
+                data-label-unmute-microphone="{{ __('Unmute microphone') }}"
+                hidden>
+                <div class="message-call-dialog">
+                    <h2 id="message-call-title"></h2>
+                    <p id="message-call-status" role="status" aria-live="polite"></p>
+                    <div id="message-call-audio-state" class="message-call-audio-state" aria-hidden="true">
+                        <i class="fa-solid fa-phone-volume"></i>
+                    </div>
+                    <div id="message-call-stage" class="message-call-stage" hidden>
+                        <video id="message-call-remote-video" autoplay playsinline></video>
+                        <video id="message-call-local-video" class="message-call-local-video" autoplay playsinline muted></video>
+                    </div>
+                    <audio id="message-call-remote-audio" class="message-call-audio" autoplay></audio>
+                    <p class="message-call-privacy-note">{{ __('Peer-to-peer calls may not connect on some networks, and your IP address may be visible to the other participant.') }}</p>
+                    <div class="message-call-actions">
+                        <button type="button" class="btn btn-success" data-call-action="answer">
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                            {{ __('Answer') }}
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" data-call-action="decline">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                            {{ __('Decline') }}
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" data-call-action="cancel">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                            {{ __('Cancel call') }}
+                        </button>
+                        <button type="button" class="btn btn-danger" data-call-action="hangup">
+                            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+                            {{ __('End call') }}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-call-action="toggle-microphone"
+                            aria-pressed="false" aria-label="{{ __('Mute microphone') }}" title="{{ __('Mute microphone') }}">
+                            <i class="fa-solid fa-microphone" data-call-microphone-icon aria-hidden="true"></i>
+                            <span data-call-microphone-label>{{ __('Mute microphone') }}</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-success" data-call-sidebar-toggle
+                            aria-controls="message-chat-panel" aria-expanded="false">
+                            <i class="fa-regular fa-comments" aria-hidden="true"></i>
+                            {{ __('Chat and shared files') }}
+                        </button>
+                    </div>
+                </div>
+            </section>
         @endauth
     </div>
     @auth
@@ -2177,6 +2854,7 @@
                 const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
                 const canNotify = 'Notification' in window;
                 const pushPublicKey = @json(config('webpush.public_key'));
+                const pushPrivateKeyConfigured = @json((bool) config('webpush.private_key'));
                 const pushSubscribeUrl = @json(route('push.subscribe'));
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
                 const pushRetryKey = 'sana-push-csrf-retry';
@@ -2189,7 +2867,12 @@
 
                 // Stores this browser's push subscription so alerts arrive even when the page is closed.
                 const ensurePushSubscription = async () => {
-                    if (!pushPublicKey || !('PushManager' in window) || !canNotify || Notification.permission !== 'granted') {
+                    if (!pushPublicKey || !pushPrivateKeyConfigured || !('PushManager' in window) || !canNotify || Notification.permission !== 'granted') {
+                        return;
+                    }
+
+                    const registeredServiceWorker = await serviceWorkerRegistration;
+                    if (!registeredServiceWorker) {
                         return;
                     }
 
@@ -2224,14 +2907,22 @@
 
                     if (response.ok) {
                         sessionStorage.removeItem(pushRetryKey);
+                    } else {
+                        throw new Error('Unable to save the push subscription.');
                     }
                 };
 
-                navigator.serviceWorker.register('/sw.js');
+                const serviceWorkerRegistration = navigator.serviceWorker.register('/sw.js')
+                    .catch((error) => {
+                        console.error('Failed to register the notification service worker:', error);
+                        return null;
+                    });
 
                 if (canNotify && Notification.permission === 'default') {
                     document.addEventListener('click', () => {
-                        Notification.requestPermission().then(() => ensurePushSubscription()).catch(() => {});
+                        Notification.requestPermission()
+                            .then(() => ensurePushSubscription())
+                            .catch((error) => console.error('Failed to enable push notifications:', error));
                     }, { once: true });
                 }
 
@@ -2293,7 +2984,18 @@
                     });
                 };
 
+                let pollTimer = null;
+                const schedulePoll = () => {
+                    window.clearTimeout(pollTimer);
+                    pollTimer = window.setTimeout(poll, 120000);
+                };
+
                 const poll = async () => {
+                    if (document.visibilityState === 'hidden') {
+                        schedulePoll();
+                        return;
+                    }
+
                     try {
                         const response = await fetch(alertsUrl, {
                             headers: { Accept: 'application/json' },
@@ -2321,10 +3023,17 @@
                         // Network errors are retried on the next poll.
                     }
 
-                    setTimeout(poll, 30000);
+                    schedulePoll();
                 };
 
-                ensurePushSubscription().catch(() => {});
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState !== 'hidden') {
+                        window.clearTimeout(pollTimer);
+                        poll();
+                    }
+                });
+
+                ensurePushSubscription().catch((error) => console.error('Failed to enable push notifications:', error));
                 poll();
             })();
         </script>
@@ -2336,7 +3045,7 @@
   </a>
   <div class="container text-center pt-1">
     <ul class="list-inline small mb-1">
-    <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" href="#">{{ __('Home') }}</a></li>
+    <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" href="{{ route('index') }}">{{ __('Home') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-term" href="#">{{ __('Terms and Privacy') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-guide" href="#">{{ __('Community Guidelines') }}</a></li>
     <li class="list-inline-item mx-2"><a class="link-secondary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modal-report" href="#">{{ __('Report & Content Removal Policy') }}</a></li>

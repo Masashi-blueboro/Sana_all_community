@@ -13,7 +13,7 @@ class EventCancellationNotificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    // inCommunity が true ならコミュニティ内のイベント、false なら通常のイベントを作る
+    // Create a community event when inCommunity is true; otherwise create a regular event
     private function eventWithParticipants(bool $inCommunity = true): array
     {
         $owner = User::factory()->create(['username' => 'host_user']);
@@ -54,7 +54,7 @@ class EventCancellationNotificationTest extends TestCase
             $this->assertTrue($notification->related->is($event));
         }
 
-        // 却下された人と主催者本人には送らない
+        // Do not notify rejected applicants or the host
         $this->assertSame(0, UserNotification::whereIn('user_id', [$rejected->id, $owner->id])->count());
     }
 
@@ -108,12 +108,12 @@ class EventCancellationNotificationTest extends TestCase
     {
         [$event, $owner, $approved] = $this->eventWithParticipants();
 
-        // 主催者以外は中止できない
+        // Only the host can cancel the event
         $this->actingAs($approved)
             ->patch(route('events.cancel', $event), ['cancel_reason' => 'Not mine'])
             ->assertForbidden();
 
-        // 理由がないと中止できない
+        // A cancellation reason is required
         $this->actingAs($owner)
             ->patch(route('events.cancel', $event), ['cancel_reason' => ''])
             ->assertSessionHasErrors('cancel_reason');

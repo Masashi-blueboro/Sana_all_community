@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * コミュニティのカバー画像の位置とズーム（イベントと同じ調整画面・同じ出し方）
+ * Community cover-image position and zoom (same editor and display rules as events)
  */
 class CommunityCoverCropTest extends TestCase
 {
@@ -80,7 +80,7 @@ class CommunityCoverCropTest extends TestCase
 
     public function test_values_follow_the_same_limits_as_events(): void
     {
-        // ズームは 1〜10、位置は 0〜100（イベントと同じ）
+        // Zoom ranges from 1 to 10 and position from 0 to 100 (same as events)
         $this->actingAs(User::factory()->create())
             ->post(route('community.store'), $this->form([
                 'cover_image' => $this->cover(),
@@ -107,7 +107,7 @@ class CommunityCoverCropTest extends TestCase
         $update(['image_crop' => ['zoom' => '4', 'x' => '10', 'y' => '90']]);
         $this->assertEquals(['zoom' => 4.0, 'x' => 10.0, 'y' => 90.0], $community->fresh()->image_crop);
 
-        // 調整を送らなければそのまま
+        // Keep the existing crop when no adjustment is submitted
         $update([]);
         $this->assertEquals(['zoom' => 4.0, 'x' => 10.0, 'y' => 90.0], $community->fresh()->image_crop);
     }
@@ -116,7 +116,7 @@ class CommunityCoverCropTest extends TestCase
     {
         $owner = User::factory()->create();
         $community = $this->communityWithCover($owner, ['zoom' => 2.5, 'x' => 30, 'y' => 70]);
-        // Event::imageStyle と同じ出し方
+        // Use the same display style as Event::imageStyle
         $style = 'object-fit: contain; object-position: 30% 70%; transform: scale(2.5); transform-origin: 30% 70%;';
 
         $this->actingAs($owner);
@@ -124,7 +124,7 @@ class CommunityCoverCropTest extends TestCase
         $this->get(route('community.index'))->assertOk()->assertSee($style, false);
         $this->get(route('profile.show', $owner))->assertOk();
 
-        // 編集画面はイベントと同じ調整画面で、保存した値から始まる。プレビューはコミュニティのページの上と同じ形
+        // The edit page uses the same crop editor as events and starts with saved values; the preview matches the community page
         $this->get(route('community.edit', $community->id))
             ->assertOk()
             ->assertSee('id="crop-editor"', false)
@@ -145,7 +145,7 @@ class CommunityCoverCropTest extends TestCase
             ->assertSee('class="d-block w-100 h-100 object-fit-contain"', false)
             ->assertDontSee('object-position:', false);
 
-        // 編集画面は「写真全体」（ズーム1）のまま始まる。名前を直して保存しただけで見え方が変わらない
+        // The edit page starts with the full photo (zoom 1); saving only a name change does not alter its appearance
         $this->get(route('community.edit', $community->id))
             ->assertOk()
             ->assertSee('data-keep-whole="1"', false)
@@ -172,15 +172,15 @@ class CommunityCoverCropTest extends TestCase
 
         $community = Community::firstOrFail();
         $this->assertEquals(['zoom' => 3.0, 'x' => 20.0, 'y' => 80.0], $community->icon_crop);
-        // カバー画像はないので、カバーの調整は保存しない
+        // No cover image is present, so do not save cover crop settings
         $this->assertNull($community->image_crop);
 
-        // ページとカードに、カバー画像と同じ出し方で出る
+        // Display the image on the page and card using the same crop as the cover image
         $style = 'object-fit: contain; object-position: 20% 80%; transform: scale(3); transform-origin: 20% 80%;';
         $this->get(route('community.show', $community->id))->assertOk()->assertSee($style, false);
         $this->get(route('community.index'))->assertOk()->assertSee($style, false);
 
-        // 編集画面にはアイコン用の調整画面（正方形）がカバー用と別にある
+        // The edit page has a separate square crop editor for the icon
         $this->get(route('community.edit', $community->id))
             ->assertOk()
             ->assertSee('id="icon-crop-editor"', false)
@@ -189,7 +189,7 @@ class CommunityCoverCropTest extends TestCase
             ->assertSee('name="icon_crop[zoom]" id="icon-crop-zoom-input" value="3"', false)
             ->assertSee('id="crop-editor"', false);
 
-        // 範囲の外は保存しない
+        // Do not save values outside the allowed range
         $this->put(route('community.update', $community->id), $this->form([
             'icon_crop' => ['zoom' => '0.5', 'x' => '101', 'y' => '50'],
         ]))->assertSessionHasErrors(['icon_crop.zoom', 'icon_crop.x']);
@@ -214,7 +214,7 @@ class CommunityCoverCropTest extends TestCase
 
     public function test_event_editor_is_unchanged_for_events(): void
     {
-        // イベントの作成画面は、今までどおり id="image" と 16:9 のプレビュー
+        // The event creation page still uses id="image" and a 16:9 preview
         $this->actingAs(User::factory()->create())
             ->get(route('events.create'))
             ->assertOk()

@@ -14,16 +14,10 @@ class PolicyTranslationTest extends TestCase
 
     public function test_policy_translation_uses_the_viewers_preferred_language_and_caches_it(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'en', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => Http::response([
-                'translatedText' => 'イベントの規約',
+            'https://translation.googleapis.com/language/translate/v2' => Http::response([
+                'data' => ['translations' => [['translatedText' => 'イベントの規約']]],
             ]),
         ]);
 
@@ -47,23 +41,17 @@ class PolicyTranslationTest extends TestCase
                 'target_language' => 'ja',
             ]);
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
         $translations = json_decode((string) SiteSetting::get('policy_translations_event'), true);
         $this->assertSame('イベントの規約', $translations['ja']);
     }
 
     public function test_default_policy_text_can_be_translated_without_becoming_the_saved_policy(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'en', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => Http::response([
-                'translatedText' => 'Términos de uso',
+            'https://translation.googleapis.com/language/translate/v2' => Http::response([
+                'data' => ['translations' => [['translatedText' => 'Términos de uso']]],
             ]),
         ]);
 
@@ -85,16 +73,10 @@ class PolicyTranslationTest extends TestCase
 
     public function test_long_policy_text_is_translated_in_bounded_chunks(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'en', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => Http::response([
-                'translatedText' => '翻訳済み',
+            'https://translation.googleapis.com/language/translate/v2' => Http::response([
+                'data' => ['translations' => [['translatedText' => '翻訳済み']]],
             ]),
         ]);
 
@@ -106,8 +88,8 @@ class PolicyTranslationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('target_language', 'ja');
 
-        Http::assertSentCount(4);
-        Http::assertSent(fn ($request) => $request->url() === 'https://translate.test/translate'
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => $request->url() === 'https://translation.googleapis.com/language/translate/v2'
             && mb_strlen($request['q'], 'UTF-8') <= 3000);
     }
 
