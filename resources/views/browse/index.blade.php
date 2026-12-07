@@ -116,8 +116,11 @@
         }
 
         .browse-create {
+            display: inline-flex;
             height: 50px;
             margin-left: auto;
+            align-items: center;
+            justify-content: center;
             padding: 0 24px;
             border-radius: 12px;
             font-size: 15px;
