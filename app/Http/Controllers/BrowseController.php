@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bookmark;
+use App\Models\Category;
 use App\Models\Community;
 use App\Models\Event;
 use App\Models\Help;
@@ -24,6 +25,11 @@ class BrowseController extends Controller
         $keyword = trim($validated['search'] ?? '');
         $sort = $validated['sort'] ?? 'upcoming';
         $user = $request->user();
+        $categories = Category::query()
+            ->orderBy('name')
+            ->with(['translations' => fn ($query) => $query->where('field', 'name')->where('target_language', app()->getLocale())])
+            ->get()
+            ->mapWithKeys(fn (Category $category): array => [$category->id => $category->localized_name]);
         $isOrganizerEvents = $section === 'organizer-events';
         $isOrganizerCommunities = $section === 'organizer-communities';
 
@@ -198,6 +204,7 @@ class BrowseController extends Controller
 
         return view('browse.index', compact(
             'activityItems',
+            'categories',
             'communities',
             'events',
             'helps',

@@ -67,21 +67,54 @@
         }
 
         .browse-sort {
-            display: grid;
-            gap: 4px;
-            width: min(220px, 100%);
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
         .browse-sort select {
             height: 50px;
             border: 1px solid #DDDDDD;
             border-radius: 12px;
+            width: 180px;
         }
 
         .browse-sort label {
-            color: #475569;
-            font-size: 12px;
             font-weight: 600;
+        }
+
+        .browse-create {
+            height: 50px;
+            padding: 0 24px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .browse-category-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 24px;
+        }
+
+        .browse-category-button {
+            padding: 8px 18px;
+            background: #fff;
+            border: 1px solid #DDDDDD;
+            border-radius: 999px;
+            color: #666;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .browse-category-button:hover,
+        .browse-category-button.active {
+            background: #000;
+            border-color: #000;
+            color: #fff;
         }
 
         .browse-section + .browse-section {
@@ -250,7 +283,35 @@
                             <option value="name" @selected($sort === 'name')>{{ __('Name') }}</option>
                         </select>
                     </div>
+                    @auth
+                        @if ($section === 'events')
+                            <a href="{{ route('events.create') }}" class="btn btn-primary browse-create">
+                                + {{ __('Create event') }}
+                            </a>
+                        @endif
+                    @endauth
                 </form>
+
+                @if ($section === 'events')
+                    <div class="browse-category-list">
+                        <a href="{{ route('browse.index', ['section' => 'events', 'search' => $keyword, 'sort' => $sort]) }}"
+                            class="browse-category-button active">
+                            {{ __('All') }}
+                        </a>
+                        @foreach ($categories as $value => $label)
+                            @php
+                                $isHelpCategory =
+                                    strcasecmp((string) $label, (string) \App\Models\Category::localizeName('Help')) === 0;
+                            @endphp
+                            <a href="{{ $isHelpCategory
+                                ? route('helps.index')
+                                : route('events.index', ['category' => $value, 'keyword' => $keyword]) }}"
+                                class="browse-category-button">
+                                {{ $label }}
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
 
                 @if ($showEventsAndHelp)
                     <section class="browse-section" aria-labelledby="browse-activity-heading">
