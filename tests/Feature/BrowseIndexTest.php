@@ -184,7 +184,7 @@ class BrowseIndexTest extends TestCase
             'sort' => 'newest',
         ]))
             ->assertOk()
-            ->assertSee('onchange="this.form.submit()"', false)
+            ->assertSee('browse-sort-button', false)
             ->assertSee('Needle Event Newer')
             ->assertSee('Needle Event Older')
             ->assertSee('Needle Help')

@@ -50,8 +50,25 @@
         .browse-search input {
             min-width: 0;
             height: 50px;
+            border: 0;
+            outline: 0;
+            background: transparent;
+        }
+
+        .browse-search-wrapper {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            padding: 0 16px;
+            background: #fff;
             border: 1px solid #DDDDDD;
             border-radius: 14px;
+        }
+
+        .browse-search-icon {
+            margin-right: 10px;
+            color: #888;
+            font-size: 22px;
         }
 
         .browse-search button {
@@ -77,6 +94,21 @@
             border: 1px solid #DDDDDD;
             border-radius: 12px;
             width: 180px;
+        }
+
+        .browse-sort-button {
+            width: 64px;
+            height: 50px;
+            padding: 0;
+            border: 1px solid #DDDDDD;
+            border-radius: 12px;
+            background: #fff;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .browse-sort-menu {
+            min-width: 150px;
         }
 
         .browse-sort label {
@@ -269,19 +301,41 @@
                 <form class="browse-toolbar" method="GET" action="{{ route('browse.index') }}">
                     <input type="hidden" name="section" value="{{ $section }}">
                     <div class="browse-search">
-                        <label class="visually-hidden" for="browse-search">{{ __('Search') }}</label>
-                        <input id="browse-search" class="form-control" type="search" name="search"
-                            value="{{ $keyword }}" placeholder="{{ __('Search') }}">
+                        <div class="browse-search-wrapper">
+                            <label class="visually-hidden" for="browse-search">{{ __('Search') }}</label>
+                            <span class="browse-search-icon">⌕</span>
+                            <input id="browse-search" type="search" name="search" value="{{ $keyword }}"
+                                placeholder="{{ __('Search events') }}">
+                        </div>
                         <button class="btn btn-primary" type="submit">{{ __('Search') }}</button>
                     </div>
                     <div class="browse-sort">
-                        <label for="browse-sort">{{ __('Sort by') }}</label>
-                        <select id="browse-sort" class="form-select" name="sort" onchange="this.form.submit()">
-                            <option value="upcoming" @selected($sort === 'upcoming')>{{ __('Upcoming') }}</option>
-                            <option value="newest" @selected($sort === 'newest')>{{ __('Newest') }}</option>
-                            <option value="oldest" @selected($sort === 'oldest')>{{ __('Oldest') }}</option>
-                            <option value="name" @selected($sort === 'name')>{{ __('Name') }}</option>
-                        </select>
+                        @if ($section === 'events')
+                            <div class="dropdown">
+                                <button class="browse-sort-button" type="button" data-bs-toggle="dropdown"
+                                    aria-expanded="false" aria-label="{{ __('Sort by') }}">
+                                    <i class="fa-solid fa-sort"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm browse-sort-menu">
+                                    @foreach (['upcoming' => __('Nearest'), 'newest' => __('Latest'), 'oldest' => __('Oldest'), 'name' => __('Name')] as $sortKey => $sortLabel)
+                                        <li>
+                                            <a class="dropdown-item {{ $sort === $sortKey ? 'active' : '' }}"
+                                                href="{{ route('browse.index', ['section' => 'events', 'search' => $keyword, 'sort' => $sortKey]) }}">
+                                                {{ $sortLabel }}
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @else
+                            <label for="browse-sort">{{ __('Sort by') }}</label>
+                            <select id="browse-sort" class="form-select" name="sort" onchange="this.form.submit()">
+                                <option value="upcoming" @selected($sort === 'upcoming')>{{ __('Upcoming') }}</option>
+                                <option value="newest" @selected($sort === 'newest')>{{ __('Newest') }}</option>
+                                <option value="oldest" @selected($sort === 'oldest')>{{ __('Oldest') }}</option>
+                                <option value="name" @selected($sort === 'name')>{{ __('Name') }}</option>
+                            </select>
+                        @endif
                     </div>
                     @auth
                         @if ($section === 'events')
