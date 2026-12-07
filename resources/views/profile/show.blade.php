@@ -210,6 +210,7 @@
                             <a href="{{ route('profile.show', ['id' => $user->id, 'tab' => $tab]) }}" @if($activeTab === $tab) aria-current="page" @endif>{{ __($label) }}</a>
                         @endif
                     @endforeach
+                    <a href="{{ route('helps.index') }}">{{ __('Help') }}</a>
                 </nav>
             @endif
             <section id="profile-activity" class="profile-feed" aria-label="{{ __('Profile activity') }}">
