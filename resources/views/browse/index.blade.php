@@ -11,8 +11,39 @@
         }
 
         .browse-layout {
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            gap: 28px;
             max-width: 1440px;
             margin: 0 auto;
+        }
+
+        .browse-sidebar {
+            align-self: start;
+            min-height: 700px;
+            padding: 16px 12px;
+            background: #fff;
+        }
+
+        .browse-sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .browse-sidebar-link {
+            display: block;
+            padding: 14px 20px;
+            border-radius: 8px;
+            color: #111;
+            font-weight: 600;
+            font-size: 15px;
+            text-decoration: none;
+        }
+
+        .browse-sidebar-link:hover,
+        .browse-sidebar-link.active {
+            background: #d5eba1;
         }
 
         .browse-main {
@@ -284,6 +315,28 @@
                 padding: 20px 12px 36px;
             }
 
+            @media (max-width: 760px) {
+                .browse-layout {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 20px;
+                }
+
+                .browse-sidebar {
+                    min-height: 0;
+                    padding: 10px 12px;
+                }
+
+                .browse-sidebar-nav {
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                    gap: 6px;
+                }
+
+                .browse-sidebar-link {
+                    flex: 0 0 auto;
+                }
+            }
+
             .browse-card-grid {
                 grid-template-columns: minmax(0, 1fr);
             }
@@ -296,6 +349,29 @@
 
     <div class="browse-page">
         <div class="browse-layout">
+            @if ($section === 'all')
+                <aside class="browse-sidebar">
+                    <nav class="browse-sidebar-nav" aria-label="{{ __('View All') }}">
+                        <a class="browse-sidebar-link active"
+                            href="{{ route('browse.index', ['section' => 'events', 'search' => $keyword, 'sort' => $sort]) }}">
+                            {{ __('Events') }}
+                        </a>
+                        <a class="browse-sidebar-link"
+                            href="{{ route('browse.index', ['section' => 'communities', 'search' => $keyword, 'sort' => $sort]) }}">
+                            {{ __('Communities') }}
+                        </a>
+                        <a class="browse-sidebar-link"
+                            href="{{ route('browse.index', ['section' => 'organizer-events', 'search' => $keyword, 'sort' => $sort]) }}">
+                            {{ __('My Event') }}
+                        </a>
+                        <a class="browse-sidebar-link"
+                            href="{{ route('browse.index', ['section' => 'organizer-communities', 'search' => $keyword, 'sort' => $sort]) }}">
+                            {{ __('My Communities') }}
+                        </a>
+                    </nav>
+                </aside>
+            @endif
+
             <div class="browse-main">
                 @if ($section !== 'events')
                     <header class="browse-header">
