@@ -100,6 +100,11 @@ class ExampleTest extends TestCase
                 ->assertSee('value="' . $role . '"', false);
         }
 
+        foreach (User::ROLES as $role) {
+            $this->get(route('admin.users'))
+                ->assertSee('value="' . $role . '"', false);
+        }
+
         $this->get(route('admin.categories.index'))
             ->assertOk()
             ->assertViewIs('admin.sections.index')
