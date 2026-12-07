@@ -72,6 +72,9 @@ Route::post('/policies/{suffix}/translate', [\App\Http\Controllers\PolicyTransla
 Route::group(['middleware' => 'auth'], function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'edit'])->name('settings.edit');
+    Route::patch('/settings/email', [\App\Http\Controllers\SettingsController::class, 'updateEmail'])->name('settings.email.update');
+    Route::patch('/settings/password', [\App\Http\Controllers\SettingsController::class, 'updatePassword'])->middleware('throttle:5,1')->name('settings.password.update');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/alerts', [NotificationController::class, 'alerts'])
         ->middleware('throttle:10,1')

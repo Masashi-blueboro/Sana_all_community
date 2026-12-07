@@ -2570,6 +2570,10 @@
                                                 <i class="fa-solid fa-user-plus" aria-hidden="true"></i> {{ __('Find or add people') }}
                                             </a>
                                             <hr class="dropdown-divider">
+                                            <a href="{{ route('settings.edit') }}"
+                                                class="dropdown-item d-flex align-items-center gap-2 text-nowrap">
+                                                <i class="fa-solid fa-gear" aria-hidden="true"></i> {{ __('Settings') }}
+                                            </a>
                                             <a href="{{ route('logout') }}" class="dropdown-item d-flex align-items-center gap-2 text-nowrap"
                                                 onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                                                 <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> {{ __('Logout') }}

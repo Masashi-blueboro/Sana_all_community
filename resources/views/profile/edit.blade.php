@@ -178,35 +178,6 @@
                 <div class="profile-editor-actions"><a href="{{ route('profile.show', $user->id) }}">{{ __('Cancel') }}</a><button type="submit">{{ __('Save Changes') }}</button></div>
             </form>
 
-            @if (session('password_status'))
-                <div class="alert alert-success mt-4" role="status">{{ session('password_status') }}</div>
-            @endif
-            <section class="profile-editor-section mt-4" aria-labelledby="password-change-heading">
-                <div class="profile-section-heading">
-                    <h2 id="password-change-heading">{{ __('Change Password') }}</h2>
-                </div>
-                <form action="{{ route('profile.password.change') }}" method="POST">
-                    @csrf
-                    @method('PATCH')
-                    <div class="profile-editor-fields profile-password-fields">
-                        <div>
-                            <label for="current_password">{{ __('Current Password') }}</label>
-                            <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
-                        </div>
-                        <div>
-                            <label for="password">{{ __('New Password') }}</label>
-                            <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
-                        </div>
-                        <div>
-                            <label for="password_confirmation">{{ __('Confirm Password') }}</label>
-                            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password">
-                        </div>
-                    </div>
-                    <div class="profile-editor-actions">
-                        <button type="submit">{{ __('Change Password') }}</button>
-                    </div>
-                </form>
-            </section>
         </div>
         <aside class="profile-preview profile-overview" aria-label="{{ __('Profile Preview') }}">
             <header class="profile-preview-heading">
