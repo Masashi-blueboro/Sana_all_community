@@ -8,10 +8,12 @@ use App\Models\EventReview;
 use App\Models\UserReview;
 use App\Models\User;
 use App\Models\UserBlock;
+use App\Rules\PhoneNumber;
 use App\Services\ProfileImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -50,7 +52,7 @@ class ProfileController extends Controller
         if (!in_array($eventFilter, $allowedEventFilters, true)) {
             $eventFilter = 'all';
         }
-        // 招待のみのコミュニティのイベントは、そのコミュニティが見えない人のプロフィール表示には出さない
+        // Hide events in invite-only communities from profiles of users who cannot see those communities
         $events = $user->eventsOwned()
             ->visibleTo(Auth::user())
             ->with('categories')
@@ -93,7 +95,7 @@ class ProfileController extends Controller
         $eventReviews = null;
         $hostReviews = null;
         $visibleHostedEvent = function ($query) use ($user, $isOwnProfile) {
-            // 招待のみのコミュニティのイベントの評価は、そのコミュニティが見えない人には集計・表示しない
+            // Do not aggregate or show ratings for events in invite-only communities to users who cannot see them
             $query->where('owner_id', $user->id)->visibleTo(Auth::user());
             if (!$isOwnProfile) {
                 $query->where('visibility', 'public')->where('status', 'published');
@@ -191,7 +193,10 @@ class ProfileController extends Controller
             ->exists();
         $followingEvents = Event::query()
             ->visibleTo(Auth::user())
-            ->whereIn('owner_id', Follow::where('follower_id', Auth::id())->select('following_id'))
+            ->whereIn('owner_id', Follow::query()
+                ->where('follower_id', Auth::id())
+                ->whereIn('following_id', User::query()->interactableWith(Auth::user())->select('users.id'))
+                ->select('following_id'))
             ->where('visibility', 'public')
             ->where('status', 'published')
             ->with(['owner.profile', 'categories'])
@@ -212,7 +217,7 @@ class ProfileController extends Controller
             default => null,
         };
         $connections = $connectionQuery
-            ? $connectionQuery->with('profile')
+            ? $connectionQuery->interactableWith(Auth::user())->with('profile')
                 ->when($connectionSearch !== '', fn ($query) => $query->where(function ($query) use ($connectionSearch) {
                     $query->where('users.name', 'like', '%'.$connectionSearch.'%')
                         ->orWhere('users.username', 'like', '%'.$connectionSearch.'%');
@@ -239,15 +244,21 @@ class ProfileController extends Controller
         $connectionBlockedIds = UserBlock::query()->active()
             ->where(fn ($query) => $query->where('blocked_by', Auth::id())->orWhere('user_id', Auth::id()))
             ->get()->map(fn ($block) => (int) $block->blocked_by === (int) Auth::id() ? (int) $block->user_id : (int) $block->blocked_by)->all();
+        $canInteractWithProfile = Auth::check() && Auth::user()->canInteractWith($user);
 
         return view('profile.show', compact('writtenType', 'writtenReviews', 'eventFilter', 'bookmarkFilter', 'bookmarkSort', 'historyFilter', 'historySort', 'historyNow', 'hostRatingSummary', 'user', 'events', 'eventReviews', 'hostReviews', 'reviewType', 'isBlockedByViewer', 'bookmarkedEvents', 'historyEvents',
-            'isFollowing', 'followBlocked', 'connectionType', 'connections', 'joinedCommunities', 'followingEvents', 'activeTab', 'connectionSearch', 'connectionBlockedIds'));
+            'isFollowing', 'followBlocked', 'canInteractWithProfile', 'connectionType', 'connections', 'joinedCommunities', 'followingEvents', 'activeTab', 'connectionSearch', 'connectionBlockedIds'));
 
     }
 
     public function follow(Request $request, User $user)
     {
         abort_if($request->user()->id === $user->id, 403, 'You cannot follow yourself.');
+        abort_unless(
+            $request->user()->canInteractWith($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         abort_if(UserBlock::blocksEitherWay($request->user()->id, $user->id), 403,
             'You cannot follow a blocked user.');
 
@@ -356,6 +367,8 @@ class ProfileController extends Controller
 
     public function update(Request $request, ProfileImages $images)
     {
+        /** @var User $currentUser */
+        $currentUser = Auth::user();
         if ($request->hasAny(['birthday_year', 'birthday_month', 'birthday_day'])) {
             $parts = $request->validate([
                 'birthday_year' => 'nullable|required_with:birthday_month,birthday_day|integer|min:1|max:9999',
@@ -378,6 +391,16 @@ class ProfileController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore(Auth::id()),
             ],
+            'phone_number' => [
+                Rule::requiredIf(fn () => $request->boolean('allow_phone_lookup')
+                    && ! filled($request->input('phone_number', $currentUser->phone_number))),
+                'nullable',
+                'string',
+                'max:32',
+                new PhoneNumber(),
+            ],
+            'allow_email_lookup' => 'sometimes|required|boolean',
+            'allow_phone_lookup' => 'sometimes|required|boolean',
 
             ...$this->imageRules($request),
             'bio' => 'nullable|string|max:300',
@@ -394,9 +417,21 @@ class ProfileController extends Controller
             DB::transaction(function () use ($validated, $images) {
                 $user = $this->user->findOrFail(Auth::id());
                 $user->name = $validated['name'];
-                $user->email = $validated['email'] ?? $user->email;
+                $user->email = mb_strtolower(trim($validated['email'] ?? $user->email));
                 $user->username = $validated['username'];
                 $user->preferred_language = $validated['preferred_language'];
+                if (array_key_exists('phone_number', $validated)) {
+                    $user->phone_number = filled($validated['phone_number']) ? trim($validated['phone_number']) : null;
+                    $user->phone_number_normalized = PhoneNumber::normalize($user->phone_number);
+                }
+                foreach (['allow_email_lookup', 'allow_phone_lookup'] as $field) {
+                    if (array_key_exists($field, $validated)) {
+                        $user->$field = (bool) $validated[$field];
+                    }
+                }
+                if ($user->phone_number_normalized === null) {
+                    $user->allow_phone_lookup = false;
+                }
                 $user->save();
 
                 $profile = $user->profile()->firstOrCreate([]);
@@ -422,5 +457,24 @@ class ProfileController extends Controller
         return redirect()
             ->route('profile.show', Auth::id())
             ->with('success', __('Profile updated successfully.'));
+    }
+
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.current_password' => __('Current password is incorrect.'),
+        ]);
+
+        $user = Auth::user();
+        $user->password = $validated['password'];
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+
+        $request->session()->regenerate();
+
+        return back()->with('password_status', __('Password changed successfully.'));
     }
 }

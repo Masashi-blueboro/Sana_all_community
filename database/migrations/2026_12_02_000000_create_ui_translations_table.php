@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 自動翻訳した UI 文言。コンテナのファイルは再デプロイで消えるため DB に残す
+        // Automatically translated UI text; store it in the database because container files are removed on redeploy
         Schema::create('ui_translations', function (Blueprint $table) {
             $table->id();
             $table->string('locale', 10);

@@ -134,11 +134,11 @@ class CommunityNotificationReadTest extends TestCase
             ->count();
         $this->assertSame(2, $unread($owner, $community));
 
-        // 1件目まで読んだら、1件目の分だけ既読になる
+        // Reading through the first message marks only the first notification as read
         $this->actingAs($owner)->postJson(route('community.chat.read', $community->id), ['last_read_id' => $first])->assertOk();
         $this->assertSame(1, $unread($owner, $community));
 
-        // 最後まで読んだら全部既読。ほかのコミュニティや、ほかの人の通知はそのまま
+        // Reading through the last message marks all notifications as read, but leaves other communities' and users' notifications unchanged
         $this->actingAs($owner)->postJson(route('community.chat.read', $community->id), ['last_read_id' => $second])->assertOk();
         $this->assertSame(0, $unread($owner, $community));
         $this->assertSame(1, $unread($owner, $otherCommunity));
@@ -161,8 +161,8 @@ class CommunityNotificationReadTest extends TestCase
             ->json('message.id');
         $this->actingAs($owner)->deleteJson(route('community.chat.destroy', [$community->id, $removed]))->assertOk();
 
-        // 削除されたメッセージは画面に出ないので、表示された最後のメッセージまで読めば通知は全部消える
-        // ナビバーの数字を更新するための件数も 0 で返る
+        // Deleted messages are not displayed, so reading through the last visible message clears all notifications
+        // The count used to update the navbar also returns 0
         $this->actingAs($member)
             ->postJson(route('community.chat.read', $community->id), ['last_read_id' => $kept])
             ->assertJsonPath('unread', 0)

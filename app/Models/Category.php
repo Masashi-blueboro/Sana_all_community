@@ -131,7 +131,7 @@ class Category extends Model
 
     protected $fillable = ['name', 'description'];
 
-    // 用意してある訳から、カテゴリー名を今の言語にする（データベースに登録されていない名前や、大文字小文字の違いにも対応）
+    // Localize the category name using the available translations, including names absent from the database and case differences
     public static function localizeName(string $name, ?string $locale = null): string
     {
         $locale ??= app()->getLocale();

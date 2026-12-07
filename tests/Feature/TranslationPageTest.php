@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use App\Models\User;
 use App\Support\LanguageFileWriter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class TranslationPageTest extends TestCase
@@ -40,18 +40,12 @@ class TranslationPageTest extends TestCase
             ->assertSee('navbarDropdown');
     }
 
-    public function test_translation_endpoint_proxies_to_libre_translate(): void
+    public function test_translation_endpoint_uses_google_cloud_translation(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'en', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => Http::response([
-                'translatedText' => 'こんにちは',
+            'https://translation.googleapis.com/language/translate/v2' => Http::response([
+                'data' => ['translations' => [['translatedText' => 'こんにちは']]],
             ]),
         ]);
 
@@ -67,8 +61,9 @@ class TranslationPageTest extends TestCase
                 'target' => 'ja',
             ]);
 
-        Http::assertSent(fn ($request) => $request->url() === 'https://translate.test/translate'
-            && $request['source'] === 'en'
+        Http::assertSent(fn ($request) => $request->url() === 'https://translation.googleapis.com/language/translate/v2'
+            && $request->hasHeader('X-Goog-Api-Key', 'test-key')
+            && ! isset($request['source'])
             && $request['target'] === 'ja');
     }
 
@@ -87,13 +82,12 @@ class TranslationPageTest extends TestCase
         $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'translation-catalog-'.uniqid();
         mkdir($directory);
         $this->app->instance(LanguageFileWriter::class, new LanguageFileWriter($directory));
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/translate' => fn ($request) => Http::response([
-                'translatedText' => 'T:'.$request['target'],
+            'https://translation.googleapis.com/language/translate/v2' => fn ($request) => Http::response([
+                'data' => ['translations' => [[
+                    'translatedText' => 'T:'.$request['target'],
+                ]]],
             ]),
         ]);
 

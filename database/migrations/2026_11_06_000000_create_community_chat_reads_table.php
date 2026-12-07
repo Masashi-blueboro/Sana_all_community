@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // ユーザーごとに、コミュニティチャットをどのメッセージまで読んだかを持つ
+        // Track the last message each user has read in each community chat
         Schema::create('community_chat_reads', function (Blueprint $table) {
             $table->id();
             $table->foreignId('community_id')->constrained()->cascadeOnDelete();

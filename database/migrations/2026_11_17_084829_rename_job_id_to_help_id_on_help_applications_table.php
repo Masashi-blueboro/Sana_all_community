@@ -85,8 +85,8 @@ return new class extends Migration
     }
 
     /**
-     * テストで使う SQLite は、名前を指定した外部キーの削除ができない。
-     * SQLite では列の名前を変えても外部キーはそのまま残るので、外部キーの削除・追加は飛ばす。
+     * SQLite used in tests cannot drop a foreign key by name.
+     * Renaming a column in SQLite leaves its foreign key in place, so skip dropping and re-adding the key.
      */
     private function supportsNamedForeignKeys(): bool
     {

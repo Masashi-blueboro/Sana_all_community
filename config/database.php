@@ -3,6 +3,13 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$mysqlSslCa = env('MYSQL_ATTR_SSL_CA');
+if (! is_string($mysqlSslCa) || $mysqlSslCa === '') {
+    $mysqlSslCa = env('APP_ENV') === 'production'
+        ? '/etc/ssl/certs/tidb-ca.pem'
+        : null;
+}
+
 return [
 
     /*
@@ -57,13 +64,13 @@ return [
         //       'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
         //      'prefix' => '',
         //      'prefix_indexes' => true,
-        //      // 💡 TiDBの特性に合わせて strict を false にするか、
-        //      // または modes を個別に指定することをおすすめします（まずは false で試すのがスムーズです）
+        // // 💡 To match TiDB's behavior, set strict to false,
+        // // or configure modes individually (trying false first is the simplest option).
         //      'strict' => false, 
         //      'engine' => null,
         //      'options' => extension_loaded('pdo_mysql') ? array_filter([
         //      (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
-        //      // 💡 これを追加して、一度繋いだ接続を使い回すようにします
+        // // 💡 Add this to reuse an established connection.
         //      PDO::ATTR_PERSISTENT => true,
         //      ]) : [
         //          PDO::ATTR_PERSISTENT => true,
@@ -87,7 +94,7 @@ return [
               'strict' => true,
               'engine' => null,
               'options' => extension_loaded('pdo_mysql') ? array_filter([
-                  (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                  (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => $mysqlSslCa,
               ]) : [],
           ],
 

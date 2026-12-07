@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Services\ProfileImages;
 use Illuminate\Support\Facades\DB;
 
 class UsersController extends Controller
@@ -89,10 +90,49 @@ class UsersController extends Controller
         return redirect()->route('admin.users')->with('status', __('User role updated.'));
     }
 
-     // ユーザー詳細画面：その人のアクティブ状況や好みのカテゴリを表示
+    public function destroy(Request $request, ProfileImages $images, $id)
+    {
+        abort_if((int) $id === (int) $request->user()->getKey(), 403);
+
+        $user = $this->user->withTrashed()->findOrFail($id);
+        $userId = $user->getKey();
+        $hasOwnedContent = DB::table('communities')->where('owner_id', $userId)->exists()
+            || DB::table('events')->where('owner_id', $userId)->exists()
+            || DB::table('helps')->where('user_id', $userId)->exists();
+
+        if ($hasOwnedContent) {
+            return redirect()->route('admin.users')->with(
+                'error',
+                __('Transfer or remove this user\'s communities, events, or help listings before deleting the account.')
+            );
+        }
+
+        $profile = $user->profile()->withTrashed()->first();
+        if ($profile) {
+            $images->apply($profile, [
+                'remove_avatar' => true,
+                'remove_cover_image' => true,
+            ]);
+        }
+
+        DB::transaction(function () use ($user, $userId) {
+            DB::table('user_blocks')->where('blocked_by', $userId)->delete();
+            DB::table('page_views')->where('user_id', $userId)->delete();
+            DB::table('category_views')->where('user_id', $userId)->delete();
+            DB::table('sessions')->where('user_id', $userId)->delete();
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            $user->forceDelete();
+        });
+
+        $images->deleteObsoleteFiles();
+
+        return redirect()->route('admin.users')->with('status', __('User permanently deleted.'));
+    }
+
+     // User details: show their activity status and preferred categories
     public function show(User $user)
     {
-        // このユーザーのカテゴリー閲覧統計（累計）
+        // This user's cumulative category view statistics
         $userCategoryStats = DB::table('category_views')
             ->join('categories', 'category_views.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('COUNT(*) as view_count'))
@@ -101,7 +141,7 @@ class UsersController extends Controller
             ->orderBy('view_count', 'desc')
             ->get();
 
-        // このユーザーの直近のアクティビティログ（ページビュー履歴など）
+        // This user's recent activity log (such as page-view history)
         $recentPageViews = DB::table('page_views')
             ->where('user_id', $user->id)
             ->orderBy('created_at', 'desc')

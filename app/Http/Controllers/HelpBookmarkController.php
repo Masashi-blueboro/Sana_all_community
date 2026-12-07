@@ -89,7 +89,7 @@ class HelpBookmarkController extends Controller
 
         abort_unless($help->status === 'published', 404);
 
-        // Help作成者本人はBookmark不可
+        // The Help creator cannot bookmark their own listing
         abort_if(
             (int) $help->user_id === (int) $user->id,
             403

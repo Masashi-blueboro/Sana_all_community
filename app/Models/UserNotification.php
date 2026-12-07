@@ -10,7 +10,7 @@ class UserNotification extends Model
 {
     protected $table = 'notifications';
 
-    // ヘッダーのコミュニティ通知欄に出す種類（ベルの一般通知からは外す）
+    // Types shown in the community notifications section of the header (excluded from general bell notifications)
     public const COMMUNITY_TYPES = [
         'community_join_request',
         'community_join_approved',
@@ -124,6 +124,7 @@ class UserNotification extends Model
             'participant_cancelled' => ['Participant cancelled', 'Participant cancelled'],
             'event_cancelled' => ['Event cancelled', 'Event cancelled'],
             'event_updated' => ['Event updated', 'Update'],
+            'event_created' => ['New community event', 'New community event'],
             'community_join_request' => ['Community join request', 'Community join request'],
             'community_join_approved' => ['Community join request approved', 'Community join approved'],
             'community_join_declined' => ['Community join request declined', 'Community join declined'],

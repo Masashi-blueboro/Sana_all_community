@@ -16,7 +16,7 @@ class CommunityCreationTest extends TestCase
 {
     use RefreshDatabase;
 
-    // コミュニティのカテゴリーは管理画面で作ったものから選ぶので、テストで使う名前を用意しておく
+    // Community categories come from the admin panel, so define a category name for tests
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,7 +34,7 @@ class CommunityCreationTest extends TestCase
             ->get(route('community.create'))
             ->assertOk()
             ->assertSee('<option value="Creative"', false)
-            // 以前の固定の 6 つのうち、管理画面に無いものは出さない
+            // Do not show any of the former six fixed categories that are absent from the admin panel
             ->assertDontSee('<option value="Technology"', false)
             ->assertDontSee('<option value="Wellness"', false);
 
@@ -248,7 +248,7 @@ class CommunityCreationTest extends TestCase
         $this->assertSame($community->id, $event->community_id);
         $this->assertSame($owner->id, $event->owner_id);
 
-        // プロフィールと同じカードで出す（カードには場所ではなく開催日と説明が出る）
+        // Use the same card as on the profile (it shows the event date and description, not the location)
         $this->get(route('community.index'))
             ->assertOk()
             ->assertSee('Community Workshop')
@@ -256,6 +256,37 @@ class CommunityCreationTest extends TestCase
             ->assertSee('A hands-on workshop.')
             ->assertSee(\App\Support\LocalizedValue::dateTime($event->start_at, 'date'))
             ->assertSee('class="event-card"', false);
+    }
+
+    public function test_community_event_notifies_approved_members_in_community_notifications(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $pending = User::factory()->create();
+        $community = $owner->communitiesOwned()->create([
+            'name' => 'Notify Community',
+            'description' => 'Members get notified.',
+        ]);
+        foreach ([[$member, 'approved'], [$pending, 'pending']] as [$user, $status]) {
+            \App\Models\CommunityMember::create([
+                'community_id' => $community->id,
+                'user_id' => $user->id,
+                'role' => 'member',
+                'status' => $status,
+                'joined_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($owner)
+            ->post(route('community.events.store', $community->id), $this->eventFormData(['title' => 'Members Meetup']))
+            ->assertRedirect(route('community.show', $community->id));
+
+        $event = Event::where('title', 'Members Meetup')->firstOrFail();
+        $this->assertDatabaseHas('notifications', ['user_id' => $member->id, 'type' => 'event_created', 'related_id' => $event->id]);
+        $this->assertDatabaseMissing('notifications', ['user_id' => $pending->id, 'type' => 'event_created']);
+        $this->assertDatabaseMissing('notifications', ['user_id' => $owner->id, 'type' => 'event_created']);
+        $this->assertSame(1, \App\Models\UserNotification::where('user_id', $member->id)->communityHeaderFilter()->count());
+        $this->assertSame(0, \App\Models\UserNotification::where('user_id', $member->id)->notCommunityHeaderFilter()->count());
     }
 
     public function test_creating_shows_no_success_message(): void
@@ -326,8 +357,8 @@ class CommunityCreationTest extends TestCase
             ->assertSee('id="members"', false)
             ->getContent();
 
-        // レイアウトのメッセージ一覧にもユーザー名が出るため、Members タブの中だけを確認する
-        // 申請中の人はオーナーには「Join requests」に出て、メンバー一覧には出ない
+        // Usernames also appear in the layout's message list, so check only the Members tab
+        // Pending users appear under "Join requests" for the owner, not in the member list
         $requests = Str::between($html, 'Join requests', 'community-member-list');
         $memberList = Str::between($html, 'community-member-list', 'id="about"');
 
@@ -432,7 +463,7 @@ class CommunityCreationTest extends TestCase
             ->assertSee('Open City Marathon')
             ->assertDontSee('Members Only Picnic');
 
-        // コミュニティのページには出る
+        // It appears on the community page
         $this->actingAs($owner)
             ->get(route('community.show', $community->id))
             ->assertSee('Members Only Picnic');
@@ -488,7 +519,7 @@ class CommunityCreationTest extends TestCase
         $community = $owner->communitiesOwned()->create(['name' => 'Form Club', 'description' => 'Has a form.']);
         $createUrl = route('community.events.create', $community->id);
 
-        // 詳細ページにはフォームを置かず、作成ページへのリンクだけ出す
+        // Show only a link to the creation page, not a form on the details page
         $this->actingAs($owner)
             ->get(route('community.show', $community->id))
             ->assertOk()
@@ -503,7 +534,7 @@ class CommunityCreationTest extends TestCase
             ->assertSee('action="' . route('community.events.store', $community->id) . '"', false)
             ->assertSee('<aside class="community-sidebar"', false);
 
-        // 入力エラーのときは作成ページに戻る
+        // Return to the creation page when validation fails
         $this->actingAs($owner)
             ->from($createUrl)
             ->post(route('community.events.store', $community->id), ['title' => ''])
@@ -527,7 +558,7 @@ class CommunityCreationTest extends TestCase
             ->assertDontSee('name="visibility"', false)
             ->assertDontSee('name="approval_required"', false);
 
-        // イベントページの作成には残っている
+        // It remains available on the event creation page
         $this->actingAs($owner)
             ->get(route('events.create'))
             ->assertOk()
@@ -539,7 +570,7 @@ class CommunityCreationTest extends TestCase
             ->except(['language', 'visibility', 'approval_required'])
             ->all();
 
-        // 送られてきても無視して既定値で作る
+        // Ignore the submitted value and use the default
         $this->actingAs($owner)
             ->post(route('community.events.store', $community->id), [...$data, 'visibility' => 'followers'])
             ->assertRedirect(route('community.show', $community->id));
@@ -550,7 +581,7 @@ class CommunityCreationTest extends TestCase
         $this->assertSame('public', $event->visibility);
         $this->assertFalse((bool) $event->approval_required);
 
-        // イベントページの作成では今までどおり必須
+        // It remains required on the event creation page
         $this->actingAs($owner)
             ->post(route('events.store'), $data)
             ->assertSessionHasErrors(['language', 'visibility', 'approval_required']);
@@ -578,15 +609,15 @@ class CommunityCreationTest extends TestCase
             ->get(route('community.show', $community->id))
             ->assertOk()
             ->assertSee('Still On Picnic')
-            // 中止・終了したイベントは、Events タブの下の欄に出る
-            // 印（Cancelled / Ended）はカードの画像の左上に重ねるので、タイトルより前に出る
+            // Cancelled and ended events appear in the lower section of the Events tab
+            // The Cancelled / Ended badges overlay the top-left of the card image, before the title
             ->assertSeeInOrder(['Past &amp; cancelled events', 'Cancelled', 'Rained Out Picnic', 'Ended', 'Last Month Picnic'], false)
             ->assertDontSee('Unfinished Draft Picnic');
 
-        // Home タブの Upcoming と Events タブの開催予定の一覧からは外れている
+        // They are excluded from Upcoming on the Home tab and the upcoming-events list on the Events tab
         $this->assertFalse($response->viewData('community')->events->contains('title', 'Rained Out Picnic'));
         $this->assertFalse($response->viewData('allEvents')->contains('title', 'Rained Out Picnic'));
-        // タブの横の数字は、画面に出ているイベント（開催予定 1 + 終了・中止 2）の合計で、下書きは数えない
+        // The tab count includes all displayed events (1 upcoming + 2 ended or cancelled) but excludes drafts
         $this->assertSame(3, $response->viewData('eventCount'));
     }
 
@@ -602,7 +633,7 @@ class CommunityCreationTest extends TestCase
             'join_till' => now()->addWeek(),
         ]));
 
-        // 他のメンバーや未参加の人からも開ける
+        // Other members and non-members can open it too
         $visitor = User::factory()->create();
         $this->actingAs($visitor)
             ->get(route('community.show', $community->id))
@@ -636,7 +667,7 @@ class CommunityCreationTest extends TestCase
             ->assertSee('data-bs-target="#deleteEventModal' . $event->id . '"', false)
             ->assertSee('action="' . $deleteUrl . '"', false);
 
-        // コミュニティのオーナーや他の人にはボタンを出さず、直接送っても消せない
+        // Hide the button from the owner and other users, and reject direct deletion attempts as well
         foreach ([$communityOwner, User::factory()->create()] as $user) {
             $this->actingAs($user)
                 ->get(route('events.show', $event->id))
@@ -683,7 +714,7 @@ class CommunityCreationTest extends TestCase
         $this->assertNull(Event::where('title', 'Open Festival')->firstOrFail()->community_id);
     }
 
-    // 作成フォームではカテゴリーが必須なので、直接作るテスト用のイベントにも付けておく
+    // The creation form requires a category, so add one to test events created directly
     private function withCategory(Event $event): Event
     {
         $event->categories()->attach(Category::create(['name' => 'Sample ' . Str::random(6)])->id);

@@ -21,13 +21,13 @@
         border-radius: 8px;
     }
 
-    /* イベントは緑、コミュニティはオレンジ */
+    /* Events use green; communities use orange */
     .community-sidebar .sidebar-menu a:hover,
     .community-sidebar .sidebar-menu a.active {
         background: #fdd9bd;
     }
 
-    /* Chats の未読数 */
+    /* Unread count for Chats */
     .community-sidebar .sidebar-chat-link {
         display: flex !important;
         align-items: center;
@@ -42,7 +42,7 @@
 </style>
 @php
     $communityFilter = request()->routeIs('community.index') ? request('filter') : null;
-    // まだ読んでいないコミュニティのチャット（ナビバーのコミュニティ通知と同じ数え方）
+    // Community chats with unread messages (same counting rule as the navbar's community notifications)
     $unreadChatCount = auth()->check()
         ? \App\Models\UserNotification::query()
             ->where('user_id', auth()->id())
@@ -52,7 +52,7 @@
         : 0;
 @endphp
 <aside class="community-sidebar">
-    {{-- Side Menu（コミュニティのページへのリンク） --}}
+    {{-- Side Menu (links to community pages) --}}
     <nav class="sidebar-menu">
         <a href="{{ route('community.index') }}"
             class="{{ request()->routeIs('community.index') && ! in_array($communityFilter, ['joined', 'owned'], true) ? 'active' : '' }}">
@@ -69,7 +69,7 @@
             {{ __('My Communities') }}
         </a>
 
-        {{-- 参加中のコミュニティのチャットをまとめて見るページ --}}
+        {{-- Page for viewing chats from all joined communities --}}
         <a href="{{ route('community.chats') }}"
             class="sidebar-chat-link {{ request()->routeIs('community.chats') ? 'active' : '' }}">
             <span>{{ __('Chats') }}</span>

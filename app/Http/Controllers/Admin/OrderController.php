@@ -11,7 +11,7 @@ use App\Models\Cart;
 
 class OrderController extends Controller
 {
-     // Checkout画面表示
+     // Display the checkout page
     public function checkout()
     {
         $cart = Cart::where('user_id', Auth::id())->first();
@@ -26,7 +26,7 @@ class OrderController extends Controller
         return view('checkout.index', compact('items', 'total'));
     }
 
-    // 注文確定
+    // Finalize the order
     public function placeOrder(Request $request)
     {
         $request->validate([
@@ -60,13 +60,13 @@ class OrderController extends Controller
             ]);
         }
 
-        // カートを空にする
+        // Empty the cart
         $cart->items()->delete();
 
         return redirect()->route('order.confirmation', $order->id)->with('success', 'Order placed successfully!');
     }
 
-    // 注文完了画面
+    // Order completion page
     public function confirmation(Order $order)
     {
         return view('checkout.confirmation', compact('order'));

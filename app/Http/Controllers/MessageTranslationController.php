@@ -18,6 +18,15 @@ class MessageTranslationController extends Controller
                 || (int) $message->receiver_id === (int) $request->user()->id,
             403
         );
+        abort_if($message->call_event !== null, 404);
+        $otherUser = (int) $message->sender_id === (int) $request->user()->id
+            ? $message->receiver
+            : $message->sender;
+        abort_unless(
+            $otherUser && $request->user()->canDirectMessageWith($otherUser),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         return $this->translate($request, $message, 'message', $translator);
     }
@@ -30,6 +39,11 @@ class MessageTranslationController extends Controller
     ): JsonResponse {
         $community = Community::findOrFail($id);
         abort_unless($community->hasMember($request->user()), 403);
+        abort_unless(
+            $community->canInteractWithMembers($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         abort_unless((int) $message->community_id === (int) $community->id, 404);
 
         return $this->translate($request, $message, 'community_message', $translator);

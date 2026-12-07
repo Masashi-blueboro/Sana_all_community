@@ -40,10 +40,19 @@ class ProfilePrivacyTest extends TestCase
         $other = User::factory()->create();
         $other->profile()->create(['show_location' => true, 'show_occupation' => true]);
         $data = ['name' => $owner->name, 'username' => $owner->username, 'preferred_language' => 'en',
+            'email' => 'updated-profile@example.com',
             'country' => 'Japan', 'region' => 'Tokyo', 'occupation' => 'Designer',
             'show_location' => '0', 'show_occupation' => '0', 'user_id' => $other->id];
-        $this->actingAs($owner)->get(route('profile.edit'))->assertOk()->assertSee('Profile visibility')->assertSee('Only me');
+        $this->actingAs($owner)->get(route('profile.edit'))->assertOk()
+            ->assertSee('Profile visibility')
+            ->assertSee('Account discovery')
+            ->assertSee('id="email" name="email" type="email"', false)
+            ->assertSee('id="phone_number" name="phone_number" type="tel"', false)
+            ->assertSee('type="checkbox" id="allow_email_lookup"', false)
+            ->assertSee('type="checkbox" id="allow_phone_lookup"', false)
+            ->assertSee('Only me');
         $this->patch(route('profile.profile.update'), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('updated-profile@example.com', $owner->fresh()->email);
         $profile = $owner->profile()->firstOrFail();
         $this->assertFalse($profile->show_location);
         $this->assertFalse($profile->show_occupation);
@@ -59,5 +68,35 @@ class ProfilePrivacyTest extends TestCase
         $this->patch(route('profile.profile.update'), $data + ['show_location' => '1', 'show_occupation' => '1'])->assertSessionHasNoErrors();
         $this->assertTrue($profile->fresh()->show_location);
         $this->assertTrue($profile->fresh()->show_occupation);
+    }
+
+    public function test_contact_lookup_is_explicitly_opted_into_and_contact_details_stay_private(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $phoneNumber = '+1 (415) 555-0100';
+
+        $this->actingAs($owner)
+            ->patch(route('profile.profile.update'), [
+                'name' => $owner->name,
+                'username' => $owner->username,
+                'preferred_language' => 'en',
+                'phone_number' => $phoneNumber,
+                'allow_email_lookup' => '1',
+                'allow_phone_lookup' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $owner->refresh();
+        $this->assertTrue($owner->allow_email_lookup);
+        $this->assertTrue($owner->allow_phone_lookup);
+        $this->assertSame('14155550100', $owner->phone_number_normalized);
+
+        $this->actingAs($viewer)
+            ->get(route('profile.show', $owner->id))
+            ->assertOk()
+            ->assertDontSee($owner->email)
+            ->assertDontSee($phoneNumber)
+            ->assertDontSee($owner->phone_number_normalized);
     }
 }

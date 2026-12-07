@@ -51,7 +51,7 @@
         gap: 12px;
     }
 
-    /* アイコンクリック用の並び替えボタン（完成イメージ通り） */
+    /* Sorting button activated by clicking the icon (matches the intended design) */
     .sort-dropdown-btn {
         width: 50px;
         height: 50px;
@@ -187,10 +187,9 @@
     {{-- Chose Category --}}
     <div class="category-list">
         {{-- All --}}
-        <a href="{{ route('events.index', [
-            'category' => null,
-            'keyword' => request('keyword'),
-            'sort' => $sort,
+        <a href="{{ route('browse.index', [
+            'section' => 'events',
+            'search' => request('keyword'),
         ]) }}"
             class="category-button {{ request('category', 'all') === 'all' ? 'active' : '' }}">
             {{ __('All') }}

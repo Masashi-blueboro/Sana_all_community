@@ -1,5 +1,5 @@
 <style>
-    /* カード全体のスタイル */
+    /* Overall card styling */
     .event-card {
         background: #ffffff;
         border: 1px solid #e5e7eb;
@@ -18,7 +18,7 @@
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     }
 
-    /* 画像エリア */
+    /* Image area */
     .event-card-image-wrapper {
         position: relative;
         width: 100%;
@@ -32,7 +32,7 @@
         object-fit: cover;
     }
 
-    /* お気に入り（ハート）ボタン */
+    /* Favorite (heart) button */
     .favorite-button {
         position: absolute;
         top: 12px;
@@ -106,7 +106,7 @@
         font-size: 14px;
     }
 
-    /* カード本文 */
+    /* Card body */
     .event-card-body {
         padding: 16px 20px;
         display: flex;
@@ -114,7 +114,7 @@
         flex-grow: 1;
     }
 
-    /* バッジ */
+    /* Badges */
     .event-card-badges {
         display: flex;
         gap: 8px;
@@ -159,7 +159,7 @@
         color: #4b5563;
     }
 
-    /* タイトル & 説明文 */
+    /* Title and description */
     .event-card-title {
         font-size: 16px;
         font-weight: 700;
@@ -191,7 +191,7 @@
         flex-shrink: 0;
     }
 
-    /* フッター（日付・リンク） */
+    /* Footer (date and link) */
     .event-card-footer {
         margin-top: auto;
         padding-top: 12px;
@@ -224,7 +224,7 @@
         color: #4b5563;
     }
 
-    /* レスポンシブ対応 */
+    /* Responsive layout */
     @media (max-width: 1200px) {
         .event-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -247,7 +247,7 @@
                     : asset('storage/' . $event->image))
                 : asset('images/onlylogo.jpg');
         @endphp
-        <img src="{{ $eventImageUrl }}" alt="{{ __($event->title) }}" class="event-card-image"
+        <img src="{{ $eventImageUrl }}" alt="{{ $event->title }}" class="event-card-image"
             style="{{ $event->imageStyle() }}">
 
         @if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
@@ -333,8 +333,19 @@
                 </span>
             @endif
         </div>
-        <h2 class="event-card-title">{{ __($event->title) }}</h2>
-        <p class="event-card-description">{{ __($event->description) }}</p>
+        <h2 class="event-card-title">{{ $event->title }}</h2>
+        <div class="content-translation-block d-flex align-items-start gap-2">
+            <p class="event-card-description content-translation-source flex-grow-1" style="min-width: 0;">{{ $event->description }}</p>
+            @auth
+                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                    data-translation-replace
+                    data-translation-url="{{ route('events.translate', $event) }}"
+                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                </button>
+            @endauth
+        </div>
         <div class="event-card-footer">
             <time datetime="{{ $event->start_at?->format('Y-m-d') ?? '' }}">
                 {{ __('Held on') }}
@@ -349,7 +360,7 @@
     </div>
 </article>
 
-{{-- このカードのイベントの中止モーダル（自分のイベントだけ）。一覧の $events がないページ（コミュニティのページなど）でも使えるように、このカードの分だけ出す --}}
+{{-- Cancellation modal for this card's event (current user's events only); render only this card's modal so it also works on pages without the $events list, such as community pages --}}
 @if (auth()->check() && (int) $event->owner_id === (int) auth()->id())
     @php
         $modalId = 'cancelEventModal-' . $event->id;

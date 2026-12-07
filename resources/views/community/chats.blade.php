@@ -61,7 +61,7 @@
             display: none;
         }
 
-        /* コミュニティのページなので、ナビバーの Community と同じオレンジにする */
+        /* Use the same orange as Community in the navbar while on a community page */
         .community-chat-card-header a:hover,
         .community-chat-card-header summary:hover {
             color: #F58634;
@@ -126,7 +126,7 @@
 
     <main class="community-chats-page">
         <header class="community-chats-header">
-            {{-- コミュニティのページなので、ナビバーの Community と同じオレンジにする --}}
+            {{-- Use the same orange as Community in the navbar while on a community page --}}
             <p class="text-uppercase small fw-bold mb-1" style="color: #F58634;">{{ __('Communities') }}</p>
             <h1 class="h3 mb-2">{{ __('Community Chats') }}</h1>
             <p class="text-secondary small mb-0">{{ __('Recent messages from communities you own or have joined.') }}</p>

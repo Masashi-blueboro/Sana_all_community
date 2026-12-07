@@ -6,7 +6,7 @@
 
 @section('content')
 <style>
-    /* イベント一覧 (events/index.blade.php・events/partials/*) と同じ見た目に揃える */
+    /* Match the appearance of the event list (events/index.blade.php and events/partials/*) */
     .events-main-wrapper {
         width: 100%;
         max-width: 1240px;
@@ -14,7 +14,7 @@
         min-width: 0;
     }
 
-    /* 検索・並び替え・作成ボタン・カテゴリー */
+    /* Search, sorting, create button, and categories */
     .event-filters {
         display: flex;
         flex-wrap: wrap;
@@ -107,7 +107,7 @@
         text-align: center;
     }
 
-    /* カードの3列グリッド */
+    /* Three-column card grid */
     .event-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -147,7 +147,7 @@
         object-fit: cover;
     }
 
-    /* コミュニティのカバーは切り抜かず全体を表示する */
+    /* Show the entire community cover without cropping */
     .community-card-image {
         object-fit: contain;
     }
@@ -305,7 +305,7 @@
 
 <div class="events-main-wrapper px-3 py-3 mx-0">
 
-    {{-- 検索・並び替え・作成ボタン・カテゴリー（イベントの filter と同じ構成） --}}
+    {{-- Search, sorting, create button, and categories (same structure as the event filter) --}}
     <section class="event-filters">
         <form action="{{ route('community.index') }}" method="GET" class="event-search-form">
             <div class="search-input-wrapper">
@@ -344,7 +344,7 @@
         </div>
     </section>
 
-    {{-- コミュニティ一覧グリッド --}}
+    {{-- Community list grid --}}
     <div class="event-grid">
         @forelse ($communities as $community)
             @include('community.partials.card', ['community' => $community])
@@ -360,15 +360,15 @@
         @endforelse
     </div>
 
-    {{-- コミュニティのイベント --}}
+    {{-- Community events --}}
     <h2 class="community-section-heading">{{ __('Upcoming community events') }}</h2>
 
-    {{-- プロフィールと同じ画像付きのカードで並べる。どのコミュニティのイベントかはカードの上に出す --}}
+    {{-- Use the same image cards as the profile; show the community name above each event card --}}
     <div class="event-grid">
         @forelse ($upcomingEvents as $event)
             @include('events.partials.post', ['event' => $event])
         @empty
-            {{-- 検索中・絞り込み中は、一覧に出ているコミュニティのイベントだけを出している --}}
+            {{-- During a search or filter, show events only from communities in the list --}}
             <p class="community-upcoming-empty">{{ $keyword !== '' || $filter !== null ? __('No upcoming events from these communities.') : __('There are no upcoming community events yet.') }}</p>
         @endforelse
     </div>

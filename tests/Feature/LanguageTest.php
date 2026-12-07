@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Models\Category;
 use App\Models\Comment;
 use App\Models\Community;
 use App\Models\Contact;
 use App\Models\Event;
 use App\Models\EventReview;
+use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\LanguageFileWriter;
 use App\Support\LocalizedValue;
@@ -320,7 +320,6 @@ class LanguageTest extends TestCase
 
     public function test_new_category_name_is_added_to_language_files_without_overwriting(): void
     {
-        config(['services.google_translate.enabled' => false]);
         $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'lang-'.uniqid();
         mkdir($dir);
         foreach (glob(lang_path('*.json')) as $file) {
@@ -335,10 +334,24 @@ class LanguageTest extends TestCase
             ->assertOk()
             ->assertDontSee('name="translations[ja]"', false);
 
-        Http::fake(fn ($request) => $request['q'] === 'Cooking'
-            ? Http::response('error', 500)
-            : Http::response(['translatedText' => 'T:'.$request['target']]));
-        config(['services.libretranslate.url' => 'https://translate.test']);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
+        Http::fake(function ($request) {
+            if (str_starts_with($request->url(), 'https://translation.googleapis.com/language/translate/v2')) {
+                if ($request['q'] === 'Cooking') {
+                    return Http::response(['error' => 'translation unavailable'], 500);
+                }
+
+                return Http::response([
+                    'data' => ['translations' => [['translatedText' => 'T:'.$request['target']]]],
+                ]);
+            }
+
+            if (str_starts_with($request->url(), 'https://api.mymemory.translated.net/get')) {
+                return Http::response(['responseStatus' => 429], 429);
+            }
+
+            return Http::response([], 404);
+        });
 
         $this->actingAs($admin)
             ->post(route('admin.categories.store'), ['name' => 'Gardening', 'translations' => ['ja' => 'ガーデニング']])
@@ -361,7 +374,6 @@ class LanguageTest extends TestCase
             ->post(route('admin.categories.store'), ['name' => 'Cooking', 'translations' => []])
             ->assertRedirect(route('admin.categories.index'));
         $this->assertDatabaseHas('categories', ['name' => 'Cooking']);
-
 
         array_map('unlink', glob($dir.DIRECTORY_SEPARATOR.'*'));
         rmdir($dir);

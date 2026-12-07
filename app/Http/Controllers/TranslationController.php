@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\LibreTranslateService;
 use App\Services\MissingTranslationService;
+use App\Services\TranslationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,10 +19,9 @@ class TranslationController extends Controller
 
     public function translate(
         Request $request,
-        LibreTranslateService $translator,
+        TranslationService $translator,
         MissingTranslationService $missingTranslations,
-    ): JsonResponse
-    {
+    ): JsonResponse {
         $validated = $request->validate([
             'text' => ['required', 'string', 'max:5000'],
             'source' => ['required', 'string', Rule::in(['auto', ...array_keys(config('app.supported_locales'))])],

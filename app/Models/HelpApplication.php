@@ -16,7 +16,7 @@ class HelpApplication extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     /**
-     * ユーザーが取消可能なステータス
+     * Statuses that users can cancel
      */
     public const CANCELABLE_STATUSES = [
         self::STATUS_PENDING,
@@ -36,7 +36,7 @@ class HelpApplication extends Model
     ];
 
     /**
-     * 申込を取消可能か判定
+     * Determine whether the application can be cancelled
      */
     public function canBeCancelled(): bool
     {
@@ -48,7 +48,7 @@ class HelpApplication extends Model
     }
 
     /**
-     * 応募対象の求人
+     * Listing the application is for
      */
     public function help(): BelongsTo
     {
@@ -56,7 +56,7 @@ class HelpApplication extends Model
     }
 
     /**
-     * 応募したユーザー
+     * User who submitted the application
      */
     public function user(): BelongsTo
     {

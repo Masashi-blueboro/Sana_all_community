@@ -4,8 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// キュー（後でまとめて処理する仕事）の置き場
-// 元の jobs テーブルは求人機能のテーブルに作り替えられたので、キューはこのテーブルを使う（config/queue.php）
+// Storage for queued jobs (work to be processed later)
+// The original jobs table was repurposed for the Help feature, so queues use this table (config/queue.php).
 return new class extends Migration
 {
     public function up(): void

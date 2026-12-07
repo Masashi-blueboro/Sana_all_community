@@ -110,7 +110,7 @@ class ProfileTest extends TestCase
     {
         $viewer = User::factory()->create();
         $owner = User::factory()->create();
-        // 他の人のプロフィールでも、コミュニティと同じ形にそろえるため自分用のメニューを左に出す（どれも選択中にはしない）
+        // Show the user's own menu on the left of another user's profile too, matching the community layout (none of the items is selected)
         $this->actingAs($viewer)->get(route('profile.show', $owner))
             ->assertOk()->assertViewHas('activeTab', 'event')
             ->assertSee('aria-label="Personal navigation"', false)

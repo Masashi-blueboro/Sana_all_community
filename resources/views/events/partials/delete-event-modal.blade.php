@@ -13,7 +13,7 @@
             <div class="modal-body">
                 <p>
                     {{ __('Are you sure you want to delete')}}
-                    <strong>"{{ __($event->title) }}"</strong>?
+                    <strong>"{{ $event->title }}"</strong>?
                 </p>
 
                 <p class="text-danger mb-0">

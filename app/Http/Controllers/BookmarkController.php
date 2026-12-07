@@ -7,14 +7,14 @@ use App\Models\Event;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-// ブックマークの追加と解除（一覧はイベント一覧の ?bookmark=1 で出す）
+// Add or remove a bookmark (the list is shown on the events index with ?bookmark=1)
 class BookmarkController extends Controller
 {
     public function store(
         Request $request,
         Event $event
     ): RedirectResponse {
-        // 招待のみのコミュニティのイベントは、関係ない人にはブックマークさせない
+        // Prevent unrelated users from bookmarking events in invite-only communities
         abort_unless($event->isVisibleTo($request->user()), 404);
 
         Bookmark::firstOrCreate([
@@ -24,7 +24,7 @@ class BookmarkController extends Controller
 
         return back()->with(
             'success',
-            // 'イベントをブックマークに追加しました。'
+            // 'Event added to bookmarks.'
         );
     }
 
@@ -38,7 +38,7 @@ class BookmarkController extends Controller
 
         return back()->with(
             'success',
-            // 'ブックマークを解除しました。'
+            // 'Bookmark removed.'
         );
     }
 }

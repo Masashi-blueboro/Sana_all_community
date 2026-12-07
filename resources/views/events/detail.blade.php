@@ -17,7 +17,8 @@
         .event-cover {
             position: relative;
             border-radius: 12px;
-            overflow: hidden; isolation: isolate;
+            overflow: hidden;
+            isolation: isolate;
             background: #e9ecef;
             aspect-ratio: 16 / 9;
             margin-bottom: 16px;
@@ -199,11 +200,12 @@
         $hasEnded = $event->end_at->isPast();
         $myReview = auth()->check() ? $event->reviews->firstWhere('user_id', auth()->id()) : null;
         $canReview =
-            $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
+            $canInteractWithEvent && $hasEnded && !$isCancelled && $myParticipation && $myParticipation->status === 'approved' && !$myReview;
         $reviewCount = $event->reviews->count();
         $averageRating = $reviewCount ? round($event->reviews->avg('rating'), 1) : 0;
         $myHostReview = auth()->check() ? $event->userReviews->firstWhere('user_id', auth()->id()) : null;
         $canReviewHost =
+            $canInteractWithEvent &&
             $hasEnded &&
             !$isCancelled &&
             !$isOwner &&
@@ -216,14 +218,16 @@
 
     <div class="container py-4" style="max-width: 1000px;">
 
-        {{-- back（コミュニティ内のイベントはそのコミュニティへ戻る） --}}
+        {{-- Back (community events return to their community) --}}
         @if ($event->community)
             <a href="{{ route('community.show', $event->community) }}"
                 class="text-decoration-none text-dark d-inline-block mb-3">&larr; {{ __('Back to') }}
                 {{ $event->community->name }}</a>
         @else
-            <a href="{{ route('events.index') }}" class="text-decoration-none text-dark d-inline-block mb-3">&larr;
-                {{ __('Back to events') }}</a>
+            <a href="{{ route('events.index') }}" class="text-decoration-none text-dark d-inline-block mb-3"
+                onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }">
+                &larr; {{ __('Back to events') }}
+            </a>
         @endif
         @if (session('error'))
             <div class="alert alert-danger">{{ __(session('error')) }}</div>
@@ -322,14 +326,30 @@
                 {{-- description --}}
                 <div class="event-card">
                     <h5>{{ __('Description') }}</h5>
-                    <p class="mb-0" style="white-space: pre-line;">{{ $event->description }}</p>
+                    <div class="content-translation-block">
+                        <div class="d-flex align-items-start gap-2">
+                            <p class="mb-0 flex-grow-1 content-translation-source" style="white-space: pre-line;">{{ $event->description }}</p>
+                            @auth
+                                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                                    data-translation-url="{{ route('events.translate', $event) }}"
+                                    data-translation-loading="{{ __('Searching...') }}"
+                                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                                </button>
+                            @endauth
+                        </div>
+                        @auth
+                            <div class="small text-secondary mt-2 content-translation-result" style="white-space: pre-line;" hidden></div>
+                        @endauth
+                    </div>
                 </div>
-                {{-- reviews (イベント終了後だけ) --}}
+                {{-- Reviews (only after the event ends) --}}
                 @if ($hasEnded)
                     <div class="event-card">
                         <h5 class="mb-3">{{ __('Reviews') }}({{ $reviewCount }})</h5>
 
-                        {{-- 平均と評価ごとの棒グラフ --}}
+                        {{-- Average rating and per-rating bar chart --}}
                         <div class="d-flex align-items-center gap-4 mb-3">
                             <div class="text-center">
                                 <div class="fs-2">{{ $averageRating }}</div>
@@ -355,7 +375,7 @@
                             </div>
                         </div>
 
-                        {{-- 投稿フォーム(参加した人だけ) --}}
+                        {{-- Review form (attendees only) --}}
                         @if ($canReview)
                             <form action="{{ route('events.reviews.store', $event) }}" method="POST"
                                 class="border rounded p-3 mb-3">
@@ -384,7 +404,7 @@
                             <p class="event-help">{{ __('You have already reviewed this event.') }}</p>
                         @endif
 
-                        {{-- レビュー一覧 --}}
+                        {{-- Review list --}}
                         @forelse ($event->reviews as $review)
                             <div class="d-flex gap-2 mb-3">
                                 <a href="{{ route('profile.show', $review->user_id) }}"
@@ -427,18 +447,22 @@
 
                     @if (!$hasEnded)
                         @auth
-                            <form action="{{ route('events.comments.store', $event) }}" method="POST"
-                                class="d-flex gap-2 mb-1">
-                                @csrf
-                                <input type="text" name="content"
-                                    class="form-control @error('content') is-invalid @enderror"
-                                    placeholder="{{ __('Write a comment') }}" maxlength="500" required>
-                                <button type="submit"
-                                    class="btn btn-primary text-nowrap flex-shrink-0">{{ __('Post comment') }}</button>
-                            </form>
-                            @error('content')
-                                <div class="text-danger small">{{ $message }}</div>
-                            @enderror
+                            @if ($canInteractWithEvent)
+                                <form action="{{ route('events.comments.store', $event) }}" method="POST"
+                                    class="d-flex gap-2 mb-1">
+                                    @csrf
+                                    <input type="text" name="content"
+                                        class="form-control @error('content') is-invalid @enderror"
+                                        placeholder="{{ __('Write a comment') }}" maxlength="500" required>
+                                    <button type="submit"
+                                        class="btn btn-primary text-nowrap flex-shrink-0">{{ __('Post comment') }}</button>
+                                </form>
+                                @error('content')
+                                    <div class="text-danger small">{{ $message }}</div>
+                                @enderror
+                            @else
+                                <p class="event-help">{{ __('Interactions between teachers and students are disabled.') }}</p>
+                            @endif
                         @else
                             <p class="event-help">{{ __('Please log in to write a comment.') }}</p>
                         @endauth
@@ -505,8 +529,9 @@
                                                     {{ __('Are you sure you want to delete this comment?') }}
                                                 </p>
                                                 <div class="mb-2">
-                                                    <div class="event-info-label">{{ __('User name')}}</div>
-                                                    <div class="event-info-value">{{ $comment->user?->username ?: __('Unknown') }}
+                                                    <div class="event-info-label">{{ __('User name') }}</div>
+                                                    <div class="event-info-value">
+                                                        {{ $comment->user?->username ?: __('Unknown') }}
                                                     </div>
                                                 </div>
                                                 <div>
@@ -570,7 +595,11 @@
                         @guest
                             <a href="{{ route('login') }}" class="btn btn-primary w-100">{{ __('Log in to join') }}</a>
                         @else
-                            @if (!$myParticipation)
+                            @if (!$canInteractWithEvent && !$myParticipation)
+                                <div class="alert alert-secondary text-center small py-2 mb-0">
+                                    {{ __('Interactions between teachers and students are disabled.') }}
+                                </div>
+                            @elseif (!$myParticipation)
                                 <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal"
                                     data-bs-target="#joinModal">
                                     {{ __('Request to join') }}
@@ -603,7 +632,7 @@
                     @endif
                 </div>
 
-                {{-- コミュニティ内のイベントはオーナーだけここから削除できる（中止済み・終了後も可） --}}
+                {{-- Only the owner can delete a community event here (including cancelled or ended events) --}}
                 @if ($isOwner && $event->community_id)
                     <button type="button" class="btn btn-outline-danger w-100 mb-3" data-bs-toggle="modal"
                         data-bs-target="#deleteEventModal{{ $event->id }}">
@@ -716,7 +745,8 @@
                         </div>
                         <div class="modal-body">
                             <div class="d-flex align-items-center gap-2 mb-3">
-                                <div class="event-avatar">{{ strtoupper(substr($event->owner?->username ?: '?', 0, 1)) }}</div>
+                                <div class="event-avatar">{{ strtoupper(substr($event->owner?->username ?: '?', 0, 1)) }}
+                                </div>
                                 <div>
                                     <div>{{ $event->owner?->username ?: __('Unknown') }}</div>
                                     <div class="event-help">{{ __('host of :event', ['event' => $event->title]) }}</div>

@@ -114,7 +114,7 @@ class CommunitiesController extends Controller
             ->oldest('joined_at')
             ->get();
 
-        // オーナーを外すときに選べる、承認済みメンバー（オーナー自身は除く）
+        // Approved members who can be selected as the new owner (excluding the current owner)
         $organizerCandidates = $memberships
             ->where('status', 'approved')
             ->where('user_id', '!=', $community->owner_id)
@@ -145,11 +145,11 @@ class CommunitiesController extends Controller
             ->firstOrFail();
 
         DB::transaction(function () use ($community, $membership, $oldOwnerId) {
-            // 新しいオーナーはメンバーの行を持たない形にそろえる
+            // Ensure the new owner does not have a membership row
             $membership->delete();
             $community->update(['owner_id' => $membership->user_id]);
 
-            // 外されたオーナーは通常のメンバーとして残る
+            // The former owner remains as a regular member
             $community->memberships()->updateOrCreate(
                 ['user_id' => $oldOwnerId],
                 ['role' => 'member', 'status' => 'approved', 'joined_at' => now()],
@@ -211,7 +211,7 @@ class CommunitiesController extends Controller
 
             if ($request->boolean('remove_icon') && $community->icon) {
                 Storage::disk('public')->delete($community->icon);
-                // 位置とズームも消す（次の画像に前の調整が付かないように）
+                // Clear the position and zoom too so the previous image's adjustments are not applied to the next image
                 $community->update(['icon' => null, 'icon_crop' => null]);
             } elseif ($request->hasFile('icon')) {
                 if ($community->icon) {

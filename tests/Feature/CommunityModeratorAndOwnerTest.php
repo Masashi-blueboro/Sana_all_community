@@ -54,7 +54,7 @@ class CommunityModeratorAndOwnerTest extends TestCase
         [$community, , $helper, $member] = $this->community();
         $community->memberships()->where('user_id', $helper->id)->update(['role' => 'moderator']);
 
-        // 副管理者でも、他の人を副管理者にはできない
+        // Moderators cannot promote other users
         $this->actingAs($helper)
             ->patch(route('community.members.role', [$community->id, $member->id]), ['role' => 'moderator'])
             ->assertForbidden();
@@ -71,7 +71,7 @@ class CommunityModeratorAndOwnerTest extends TestCase
         $this->actingAs($first)->post(route('community.join', $community->id));
         $this->actingAs($second)->post(route('community.join', $community->id));
 
-        // 参加申請はオーナーと副管理者の両方に届く
+        // Join requests are sent to both the owner and moderators
         foreach ([$owner, $helper] as $manager) {
             $this->assertSame(2, UserNotification::where('user_id', $manager->id)->where('type', 'community_join_request')->count());
         }
@@ -90,7 +90,7 @@ class CommunityModeratorAndOwnerTest extends TestCase
 
         $this->assertSame('approved', $community->memberships()->where('user_id', $first->id)->value('status'));
         $this->assertFalse($community->memberships()->where('user_id', $second->id)->exists());
-        // 片付けた申請の通知は、オーナー側でも既読になる
+        // Cleared join-request notifications are marked as read for the owner too
         $this->assertSame(0, UserNotification::where('user_id', $owner->id)->where('type', 'community_join_request')->whereNull('read_at')->count());
     }
 
@@ -109,7 +109,7 @@ class CommunityModeratorAndOwnerTest extends TestCase
             ->assertOk();
         $this->assertSoftDeleted($message);
 
-        // メンバーを外せるのはオーナーだけ
+        // Only the owner can remove a member
         $this->actingAs($helper)
             ->delete(route('community.members.remove', [$community->id, $member->id]))
             ->assertForbidden();
@@ -138,7 +138,7 @@ class CommunityModeratorAndOwnerTest extends TestCase
 
         $community->refresh();
         $this->assertSame($helper->id, $community->owner_id);
-        // 新しいオーナーはメンバーの行を持たず、元のオーナーは普通のメンバーとして残る
+        // The new owner has no membership row, and the former owner remains a regular member
         $this->assertFalse($community->memberships()->where('user_id', $helper->id)->exists());
         $this->assertSame('approved', $community->memberships()->where('user_id', $owner->id)->value('status'));
         $this->assertSame('member', $this->role($community, $owner));
@@ -147,10 +147,10 @@ class CommunityModeratorAndOwnerTest extends TestCase
             'type' => 'community_ownership_transferred',
         ]);
 
-        // 元のオーナーはもう編集できず、新しいオーナーは編集できる
+        // The former owner can no longer edit, but the new owner can
         $this->actingAs($owner)->get(route('community.edit', $community->id))->assertForbidden();
         $this->actingAs($helper)->get(route('community.edit', $community->id))->assertOk();
-        // メンバーの数は変わらない（オーナー + 2 人）
+        // The member count stays the same (owner + 2 members)
         $this->actingAs($helper)->get(route('community.show', $community->id))
             ->assertViewHas('memberCount', 3);
     }
@@ -168,7 +168,7 @@ class CommunityModeratorAndOwnerTest extends TestCase
                 ->assertNotFound();
         }
 
-        // オーナー以外は引き継ぎできない
+        // Only the owner can transfer ownership
         $this->actingAs($helper)
             ->patch(route('community.owner.transfer', $community->id), ['user_id' => $helper->id])
             ->assertForbidden();

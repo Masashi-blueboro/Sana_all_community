@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-// コミュニティ内チャットの1件のメッセージ
+// A single community chat message
 class CommunityMessage extends Model
 {
     use SoftDeletes;
@@ -22,13 +22,13 @@ class CommunityMessage extends Model
         return $this->belongsTo(User::class);
     }
 
-    // 送った画像の URL（画像が無ければ null）
+    // URL of the attached image (null when there is no image)
     public function imageUrl(): ?string
     {
         return $this->image ? asset('storage/' . $this->image) : null;
     }
 
-    // 一覧や通知で使う短い本文（画像だけのメッセージは「Photo」）
+    // Short text for lists and notifications (image-only messages use "Photo")
     public function previewText(): string
     {
         if ($this->message !== null && trim($this->message) !== '') {
@@ -38,7 +38,7 @@ class CommunityMessage extends Model
         return $this->image ? '📷 Photo' : '';
     }
 
-    // チャットに表示する送信者のユーザー名
+    // Sender's username to display in the chat
     public function senderName(): string
     {
         return $this->user?->username ?: 'Unknown user';

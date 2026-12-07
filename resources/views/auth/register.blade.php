@@ -72,6 +72,24 @@
                         </div>
 
                         <div class="row mb-3">
+                            <label for="phone_number" class="col-md-4 col-form-label text-md-end">{{ __('Phone number (optional)') }}</label>
+
+                            <div class="col-md-6">
+                                <input id="phone_number" type="tel" inputmode="tel"
+                                    class="form-control @error('phone_number') is-invalid @enderror"
+                                    name="phone_number" value="{{ old('phone_number') }}" autocomplete="tel"
+                                    aria-describedby="registration-phone-help">
+                                <small id="registration-phone-help" class="form-text text-muted">
+                                    {{ __('Phone numbers are private and can only be used to find your account if you enable phone lookup in your profile settings.') }}
+                                </small>
+
+                                @error('phone_number')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
                             <label for="password" class="col-md-4 col-form-label text-md-end">{{ __('Password') }}</label>
 
                             <div class="col-md-6">

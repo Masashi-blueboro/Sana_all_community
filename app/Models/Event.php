@@ -72,8 +72,51 @@ class Event extends Model
         return $this->belongsTo(Community::class);
     }
 
+    public function canInteractWithParticipants(User $user): bool
+    {
+        $owner = $this->owner;
+        if ($owner && ! $user->canInteractWith($owner)) {
+            return false;
+        }
+
+        $communityOwner = $this->community?->owner;
+        if ($communityOwner && ! $user->canInteractWith($communityOwner)) {
+            return false;
+        }
+
+        $hasTeacher = $owner?->role === 'teacher' || $communityOwner?->role === 'teacher';
+        $hasStudent = $owner?->role === 'student' || $communityOwner?->role === 'student';
+        $hasTeacher = $hasTeacher || $this->participants()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($participant) => $participant->where('role', 'teacher'))
+            ->exists();
+        $hasStudent = $hasStudent || $this->participants()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($participant) => $participant->where('role', 'student'))
+            ->exists();
+
+        if ($hasTeacher && $hasStudent) {
+            return false;
+        }
+
+        $incompatibleRole = match ($user->role) {
+            'teacher' => 'student',
+            'student' => 'teacher',
+            default => null,
+        };
+
+        if ($incompatibleRole === null) {
+            return true;
+        }
+
+        return ! $this->participants()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($participant) => $participant->where('role', $incompatibleRole))
+            ->exists();
+    }
+
     /**
-     * 検索（サイト共通のルール App\Support\Search）: タイトル・説明・場所・主催者・カテゴリー（どの言語の名前でも）
+     * Search using the site-wide rules in App\Support\Search: title, description, location, host, and category (in any language)
      */
     public function scopeSearch($query, ?string $keyword)
     {
@@ -88,7 +131,7 @@ class Event extends Model
     }
 
     /**
-     * 検索の候補や全体検索に出してよいイベント: 公開中で公開設定のもの（自分のイベントは下書きや非公開も出す）
+     * Events allowed in search suggestions and global search: published and visible events (also show the current user's drafts and private events)
      */
     public function scopeListedFor($query, ?User $user)
     {
@@ -96,13 +139,13 @@ class Event extends Model
             $query->where(fn ($query) => $query
                 ->where($this->qualifyColumn('status'), 'published')
                 ->where(function ($query) use ($user) {
-                    // All users: だれにでも出す
+                    // All users: visible to everyone
                     $query->where($this->qualifyColumn('visibility'), 'public');
 
                     if ($user) {
-                        // Logged-in users: ログインしている人に出す
+                        // Logged-in users: visible to signed-in users
                         $query->orWhere($this->qualifyColumn('visibility'), 'members')
-                            // Followers only: ホストをフォローしている人に出す
+                            // Followers only: visible to people who follow the host
                             ->orWhere(fn ($query) => $query
                                 ->where($this->qualifyColumn('visibility'), 'followers')
                                 ->whereIn($this->qualifyColumn('owner_id'), Follow::query()
@@ -114,8 +157,8 @@ class Event extends Model
         });
     }
 
-    // コミュニティ外のイベントは誰にでも見せる。コミュニティのイベントは、そのコミュニティが見える人にだけ見せる
-    // （招待のみのコミュニティのイベントを、関係ない人の一覧や詳細ページに出さない）
+    // Show events outside communities to everyone; show community events only to people who can see that community
+    // This keeps events in invite-only communities out of unrelated users' lists and detail pages.
     public function scopeVisibleTo($query, ?User $user)
     {
         return $query->where(function ($query) use ($user) {

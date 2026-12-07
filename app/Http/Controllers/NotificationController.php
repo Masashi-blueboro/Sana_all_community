@@ -146,14 +146,15 @@ class NotificationController extends Controller
         if (in_array($notification->type, [
             'event_comment',
             'event_updated',
+            'event_created',
             'event_join_approved',
             'event_join_rejected',
         ], true) && $notification->related_id !== null) {
             return $this->eventNotificationRedirect((int) $notification->related_id);
         }
 
-        // 招待・参加申請の結果のお知らせは、そのコミュニティのページを開く
-        // （招待が取り消されて見られなくなっていたら、コミュニティの通知一覧へ）
+        // Open the community page for invitation and join-request result notifications
+        // If an invitation was revoked and access is no longer available, open the community notifications list
         if (in_array($notification->type, ['community_invite', 'community_join_approved', 'community_join_declined', 'community_moderator_added', 'community_ownership_transferred', 'community_approval'], true)) {
             $community = Community::find($notification->related_id);
 
@@ -170,7 +171,7 @@ class NotificationController extends Controller
             return redirect()->route('community.show', $notification->related_id);
         }
 
-        // コミュニティのイベントの中止のお知らせは、そのイベントの詳細ページで中止の理由を見せる
+        // For cancelled community event notifications, open the event details to show the cancellation reason
         if (in_array($notification->type, ['event_canceled', 'event_cancelled'], true)) {
             return $this->eventNotificationRedirect((int) $notification->related_id);
         }

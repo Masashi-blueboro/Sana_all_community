@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('sidebar', 'helps')
-@section('title', __($help->title))
+@section('title', $help->title)
 
 @section('content')
     <style>
@@ -235,11 +235,15 @@
 
         $canCancelApplication =
             $myApplication && $myApplication->canBeCancelled() && (int) $myApplication->user_id === (int) auth()->id();
+
+        $canApply =
+            auth()->check() && !$isOwner && !$myApplication && $help->status === 'published' && !$isDeadlinePassed;
     @endphp
 
     <div class="container py-4" style="max-width: 1000px;">
         {{-- Back --}}
-        <a href="{{ route('helps.index') }}" class="text-decoration-none text-dark d-inline-block mb-3">
+        <a href="{{ route('helps.index') }}" class="text-decoration-none text-dark d-inline-block mb-3"
+            onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }">
             &larr; {{ __('Back to helps') }}
         </a>
 
@@ -261,7 +265,7 @@
                 {{-- Cover image --}}
                 <div class="help-cover">
                     @if ($help->image_path)
-                        <img src="{{ $helpImageUrl }}" alt="{{ __($help->title) }}" style="{{ $help->imageStyle() }}">
+                        <img src="{{ $helpImageUrl }}" alt="{{ $help->title }}" style="{{ $help->imageStyle() }}">
                     @else
                         <div class="help-cover-empty">
                             {{ __('No image') }}
@@ -302,7 +306,7 @@
                     </div>
 
                     <h1 class="fw-normal mb-2">
-                        {{ __($help->title) }}
+                        {{ $help->title }}
                     </h1>
 
                     @if ($help->company_name)
@@ -407,7 +411,23 @@
                         {{ __('Help description') }}
                     </h5>
 
-                    <p class="mb-0" style="white-space: pre-line;">{{ __($help->description) }}</p>
+                    <div class="content-translation-block">
+                        <div class="d-flex align-items-start gap-2">
+                            <p class="mb-0 flex-grow-1 content-translation-source" style="white-space: pre-line;">{{ $help->description }}</p>
+                            @auth
+                                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                                    data-translation-url="{{ route('helps.translate', $help) }}"
+                                    data-translation-loading="{{ __('Searching...') }}"
+                                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                                </button>
+                            @endauth
+                        </div>
+                        @auth
+                            <div class="small text-secondary mt-2 content-translation-result" style="white-space: pre-line;" hidden></div>
+                        @endauth
+                    </div>
                 </div>
 
                 {{-- Requirements --}}
@@ -417,9 +437,23 @@
                             {{ __('Requirements') }}
                         </h5>
 
-                        <p class="mb-0" style="white-space: pre-line;">
-                            {{ __($help->requirements) }}
-                        </p>
+                        <div class="content-translation-block">
+                            <div class="d-flex align-items-start gap-2">
+                                <p class="mb-0 flex-grow-1 content-translation-source" style="white-space: pre-line;">{{ $help->requirements }}</p>
+                                @auth
+                                    <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                                        data-translation-url="{{ route('helps.requirements.translate', $help) }}"
+                                        data-translation-loading="{{ __('Searching...') }}"
+                                        data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                                        aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                                        <i class="fa-solid fa-language" aria-hidden="true"></i>
+                                    </button>
+                                @endauth
+                            </div>
+                            @auth
+                                <div class="small text-secondary mt-2 content-translation-result" style="white-space: pre-line;" hidden></div>
+                            @endauth
+                        </div>
                     </div>
                 @endif
             </div>

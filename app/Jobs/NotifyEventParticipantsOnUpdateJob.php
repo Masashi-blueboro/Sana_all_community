@@ -24,6 +24,7 @@ class NotifyEventParticipantsOnUpdateJob implements ShouldQueue
     {
         $this->event->users()
             ->wherePivot('status', 'approved')
+            ->interactableWith($this->event->owner)
             ->each(function ($user): void {
                 UserNotification::create([
                     'user_id' => $user->id,

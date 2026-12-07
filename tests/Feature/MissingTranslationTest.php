@@ -25,9 +25,6 @@ class MissingTranslationTest extends TestCase
             'ja' => 'Japanese',
             'es' => 'Spanish',
         ]]);
-        config(['services.libretranslate.url' => 'https://translate.test']);
-        config(['services.google_translate.enabled' => false]);
-
         $this->languageDirectory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'missing-translations-'.uniqid();
         mkdir($this->languageDirectory);
 
@@ -57,11 +54,14 @@ class MissingTranslationTest extends TestCase
     public function test_missing_json_key_is_translated_and_persisted_for_every_locale(): void
     {
         Http::fake(fn ($request) => Http::response([
-            'translatedText' => match ($request['target']) {
-                'ja' => '新しい文章',
-                'es' => 'Frase nueva',
-                default => 'New sentence',
-            },
+            'responseStatus' => 200,
+            'responseData' => [
+                'translatedText' => match ($request['langpair']) {
+                    'en|ja' => '新しい文章',
+                    'en|es' => 'Frase nueva',
+                    default => 'New sentence',
+                },
+            ],
         ]));
 
         App::setLocale('ja');

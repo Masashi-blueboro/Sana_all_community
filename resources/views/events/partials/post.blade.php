@@ -1,7 +1,7 @@
 {{--
-    イベントの掲載（カード）。コミュニティのページとプロフィールで同じものを出す
-    - コミュニティのイベントなら、カードの上にどのコミュニティのイベントかを出す（showCommunity が true のとき）
-    - 中止したイベントは「cancelled」、終わったイベントは「Ended」の印を画像の左上に重ねる
+    Event card shared by community pages and profiles.
+    - For community events, show the community name above the card when showCommunity is true.
+    - Overlay a "cancelled" badge for cancelled events and an "Ended" badge for ended events at the top-left of the image.
 --}}
 @php
     $showCommunity = $showCommunity ?? true;
@@ -27,7 +27,7 @@
             line-height: 1.5rem;
         }
 
-        /* どのコミュニティのイベントか（コミュニティのオレンジ） */
+        /* Community name (community orange) */
         .event-post-community {
             display: inline-block;
             max-width: 100%;
@@ -45,7 +45,7 @@
             text-decoration: underline;
         }
 
-        /* 終わった・中止したイベントの印（カードの画像の左上） */
+        /* Ended or cancelled badge at the top-left of the card image */
         .event-post-status {
             position: absolute;
             top: 12px;
@@ -65,7 +65,7 @@
     </style>
 @endonce
 <div class="event-post">
-    {{-- コミュニティ名の行は、コミュニティのイベントでなくても同じ高さを取って、隣のカードと高さをそろえる --}}
+    {{-- Keep the community-name row the same height even for regular events so adjacent cards align --}}
     @if ($showCommunity)
         <div class="event-post-community-line">
             @if ($event->community_id && $event->community)

@@ -46,7 +46,7 @@ class CommunityChatImageTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('message.body', 'Flyer for Saturday');
 
-        // 画像だけのメッセージは、チャット一覧で「Photo」と出る
+        // Image-only messages display "Photo" in the chat list
         $this->actingAs($owner)
             ->get(route('community.chats'))
             ->assertSee('📷 Photo');
@@ -83,7 +83,7 @@ class CommunityChatImageTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message.body', '');
 
-        // 文字だけのメッセージは空にできない
+        // Text-only messages cannot be empty
         $this->actingAs($member)
             ->patchJson(route('community.chat.update', [$community->id, $text->id]), ['message' => ''])
             ->assertUnprocessable();

@@ -83,7 +83,7 @@
         .stats-panel-header { padding: 13px 16px; border-bottom: 1px solid #dce8e5; font-weight: 700; }
         .stats-panel-body { padding: 12px 16px; }
         .stats-panel .table { margin-bottom: 0; }
-        .stats-panel th { color: #70827f; font-size: 12px; white-space: nowrap; }
+        .stats-panel th { color: #70827f; font-size: 10px; white-space: normal; overflow-wrap: anywhere; }
         .stats-url { max-width: 360px; overflow-wrap: anywhere; }
         .stats-line-chart { display: block; width: 100%; height: 170px; }
         .chart-grid-line { stroke: #e6efed; stroke-width: 1; }
@@ -99,7 +99,7 @@
         .category-chart-value { color: #70827f; font-variant-numeric: tabular-nums; }
         .stats-empty { padding: 18px; color: #70827f; text-align: center; }
 
-        @media (max-width: 900px) {
+        @media (max-width: 760px) {
             .admin-dashboard { grid-template-columns: 1fr; }
             .admin-main { grid-column: 1; }
             .admin-dashboard .admin-sidebar {
@@ -211,7 +211,7 @@
                 <section class="stats-panel" id="top-categories">
                     <div class="stats-panel-header">{{ __('All-time most viewed categories') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('Category') }}</th><th>{{ __('Views') }}</th><th>{{ __('Users') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($topCategories as $category)
@@ -241,7 +241,7 @@
                 <section class="stats-panel" id="top-pages">
                     <div class="stats-panel-header">{{ __('Most viewed pages') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('URL') }}</th><th>{{ __('Views') }}</th><th>{{ __('Last viewed') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($topPages as $page)
@@ -273,7 +273,7 @@
                 <section class="stats-panel" id="active-users">
                     <div class="stats-panel-header">{{ __('Most active users') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('User') }}</th><th>{{ __('Page views') }}</th><th>{{ __('Category views') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($activeUsers as $activeUser)
@@ -303,7 +303,7 @@
                 <section class="stats-panel" id="recent-page-views">
                     <div class="stats-panel-header">{{ __('Recent page views') }}</div>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle admin-themed-table">
                             <thead><tr><th>{{ __('URL') }}</th><th>{{ __('Visitor') }}</th><th>{{ __('IP address') }}</th><th>{{ __('Date') }}</th></tr></thead>
                             <tbody>
                                 @forelse ($recentPageViews as $pageView)

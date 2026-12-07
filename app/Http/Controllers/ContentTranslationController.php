@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\Event;
 use App\Models\EventReview;
+use App\Models\Help;
 use App\Models\UserReview;
 use App\Services\MessageTranslationService;
 use Illuminate\Http\JsonResponse;
@@ -41,12 +43,39 @@ class ContentTranslationController extends Controller
         return $this->translate($request, $review, $review->comment, 'user_review', $translator);
     }
 
+    public function event(
+        Request $request,
+        Event $event,
+        MessageTranslationService $translator,
+    ): JsonResponse {
+        abort_unless($event->isVisibleTo($request->user()), 404);
+
+        return $this->translate($request, $event, $event->description, 'event', $translator, 'description');
+    }
+
+    public function help(
+        Request $request,
+        Help $help,
+        MessageTranslationService $translator,
+    ): JsonResponse {
+        return $this->translate($request, $help, $help->description, 'help', $translator, 'description');
+    }
+
+    public function helpRequirements(
+        Request $request,
+        Help $help,
+        MessageTranslationService $translator,
+    ): JsonResponse {
+        return $this->translate($request, $help, $help->requirements, 'help', $translator, 'requirements');
+    }
+
     private function translate(
         Request $request,
         \Illuminate\Database\Eloquent\Model $content,
         ?string $text,
         string $type,
         MessageTranslationService $translator,
+        string $field = 'comment',
     ): JsonResponse {
         if (! is_string($text) || trim($text) === '') {
             return response()->json(['message' => __('Translation is unavailable right now.')], 422);
@@ -57,7 +86,7 @@ class ContentTranslationController extends Controller
             (string) $text,
             $type,
             (string) $request->user()->preferred_language,
-            'comment',
+            $field,
         );
 
         if ($translation === null) {

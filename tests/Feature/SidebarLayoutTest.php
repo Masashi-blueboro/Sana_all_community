@@ -13,7 +13,7 @@ class SidebarLayoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    // 作成フォームではカテゴリーが必須なので、直接作るテスト用のイベントにも付けておく
+    // The creation form requires a category, so add one to test events created directly
     private function withCategory(Event $event): Event
     {
         $event->categories()->attach(Category::create(['name' => 'Sample ' . Str::random(6)])->id);
@@ -83,7 +83,7 @@ class SidebarLayoutTest extends TestCase
     {
         $user = User::factory()->create();
 
-        // 通知一覧はサイドバーを指定していないので、サイドバーの枠を出さない
+        // The notification list does not specify a sidebar, so do not render the sidebar container
         $this->actingAs($user)->get(route('notifications.index'))
             ->assertOk()
             ->assertDontSee('event-sidebar-col', false);
@@ -94,7 +94,7 @@ class SidebarLayoutTest extends TestCase
         $user = User::factory()->create();
         $other = User::factory()->create();
 
-        // 自分のプロフィール・他の人のプロフィール・編集ページのどれも、コミュニティと同じ左サイドバーと container で出す
+        // The current user's profile, other users' profiles, and the edit page all use the community page's left sidebar and container
         foreach ([route('profile.show', $user->id), route('profile.show', $other->id), route('profile.edit')] as $url) {
             $this->actingAs($user)->get($url)
                 ->assertOk()
@@ -111,13 +111,13 @@ class SidebarLayoutTest extends TestCase
         $community = $owner->communitiesOwned()->create(['name' => 'Chat Club', 'description' => 'Talks.']);
         $community->members()->attach($member->id, ['role' => 'member', 'status' => 'approved', 'joined_at' => now()]);
 
-        // 未読がなければ数字は出ない
+        // Do not show a count when there are no unread messages
         $this->actingAs($owner)
             ->get(route('community.index'))
             ->assertSee('href="' . route('community.chats') . '"', false)
             ->assertDontSee('sidebar-chat-unread">', false);
 
-        // メンバーが 2 件送ると、オーナーのサイドバーに 2 と出る
+        // When a member sends two messages, the owner's sidebar shows 2
         foreach (['Hi', 'Anyone here?'] as $message) {
             $this->actingAs($member)->postJson(route('community.chat.store', $community->id), ['message' => $message]);
         }
@@ -125,7 +125,7 @@ class SidebarLayoutTest extends TestCase
             ->get(route('community.index'))
             ->assertSee('<span class="badge rounded-pill sidebar-chat-unread">2', false);
 
-        // チャット一覧ページでもコミュニティのサイドバーが出て、Chats が選択状態になる
+        // The chat list page also shows the community sidebar with Chats selected
         $this->actingAs($owner)
             ->get(route('community.chats'))
             ->assertOk()

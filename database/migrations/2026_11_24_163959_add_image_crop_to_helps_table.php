@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('helps', function (Blueprint $table) {
-            // カバー画像の表示位置とズーム（例：{"zoom":1.3,"x":40,"y":60}）
+            // Cover image position and zoom (for example: {"zoom":1.3,"x":40,"y":60})
             $table->json('image_crop')->nullable()->after('image_path');
         });
     }

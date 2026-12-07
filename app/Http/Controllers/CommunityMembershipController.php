@@ -8,11 +8,11 @@ use App\Models\UserNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-// コミュニティへの参加・退会、オーナーによる参加申請の承認と招待
+// Join or leave communities, approve join requests, and invite members as the owner
 class CommunityMembershipController extends Controller
 {
     /**
-     * オーナーがユーザー名でメンバーを招待する（招待された人が承諾すると参加になる）
+     * Invite a member by username as the owner (they join after accepting the invitation)
      */
     public function invite(Request $request, $id)
     {
@@ -22,7 +22,7 @@ class CommunityMembershipController extends Controller
         $validated = $request->validateWithBag('invite', [
             'username' => 'required|string|max:255',
         ]);
-        // エラーのときだけ入力を残して戻す（成功したら入力欄は空にする）
+        // Keep the input after errors only; clear it after success
         $fail = fn (string $message) => redirect()->to(route('community.show', $community->id) . '#members')
             ->withInput()
             ->withErrors(['username' => $message], 'invite');
@@ -34,6 +34,9 @@ class CommunityMembershipController extends Controller
         if ($invitee->id === $community->owner_id) {
             return $fail('You are already the organizer of this community.');
         }
+        if (! $request->user()->canInteractWith($invitee) || ! $community->canInteractWithMembers($invitee)) {
+            return $fail(__('Interactions between teachers and students are disabled.'));
+        }
 
         $membership = $community->memberships()->firstOrNew(['user_id' => $invitee->id]);
         if ($membership->exists && $membership->status === 'approved') {
@@ -44,7 +47,7 @@ class CommunityMembershipController extends Controller
         }
 
         if ($membership->exists) {
-            // 参加申請中の人を招待したら、そのまま承認する
+            // Immediately approve someone who has a pending join request if they are invited
             $membership->update(['status' => 'approved', 'joined_at' => now()]);
             $this->notifyRequestResult($community, $invitee, $request->user(), true);
         } else {
@@ -65,24 +68,29 @@ class CommunityMembershipController extends Controller
     }
 
     /**
-     * 招待された人が承諾して参加する
+     * Accept an invitation and join
      */
     public function accept(Request $request, $id)
     {
         $community = Community::findOrFail($id);
         $userId = $request->user()->id;
 
-        $community->memberships()
+        $invitation = $community->memberships()
             ->where('user_id', $userId)
             ->where('status', 'invited')
-            ->firstOrFail()
-            ->update(['status' => 'approved', 'joined_at' => now()]);
+            ->firstOrFail();
+        abort_unless(
+            $community->canInteractWithMembers($request->user()),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
+        $invitation->update(['status' => 'approved', 'joined_at' => now()]);
         $this->markInvitationRead($community, $userId);
 
         return redirect()->route('community.show', $community->id);
     }
 
-    // 参加申請の結果（承認・却下）を申請者に知らせ、オーナー・副管理者に残っている申請の通知を片付ける
+    // Notify the requester of the approval or rejection and clear remaining request notifications for the owner and moderators
     private function notifyRequestResult(Community $community, User $requester, User $owner, bool $approved): void
     {
         UserNotification::create([
@@ -106,7 +114,7 @@ class CommunityMembershipController extends Controller
             ->update(['read_at' => now()]);
     }
 
-    // 招待の通知を既読にして、ナビバーのコミュニティ通知欄から消す
+    // Mark the invitation notification as read so it disappears from the community notifications in the navbar
     private function markInvitationRead(Community $community, int $userId): void
     {
         UserNotification::query()
@@ -118,7 +126,7 @@ class CommunityMembershipController extends Controller
     }
 
     /**
-     * 参加（public はすぐ参加、approval は申請中になる、private は参加できない）
+     * Join (public: join immediately; approval: request pending; private: joining is not allowed)
      */
     public function join(Request $request, $id)
     {
@@ -126,6 +134,11 @@ class CommunityMembershipController extends Controller
         $user = $request->user();
         abort_if($community->owner_id === $user->id, 403);
         abort_if($community->visibility === 'private', 403, 'This community is invite only.');
+        abort_unless(
+            $community->canInteractWithMembers($user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         $membership = $community->memberships()->firstOrNew(['user_id' => $user->id]);
         if ($membership->exists) {
@@ -139,7 +152,7 @@ class CommunityMembershipController extends Controller
             'joined_at' => $approved ? now() : null,
         ])->save();
 
-        // 参加申請はオーナーと副管理者の全員に知らせる（誰か 1 人が承認・却下すればよい）
+        // Notify all owners and moderators about a join request (any one of them can approve or reject it)
         foreach ($approved ? [] : $community->managerIds() as $managerId) {
             UserNotification::create([
                 'user_id' => $managerId,
@@ -156,7 +169,7 @@ class CommunityMembershipController extends Controller
     }
 
     /**
-     * 退会（申請中の取り消しと、招待を断るのも兼ねる）
+     * Leave (also cancels a pending request or declines an invitation)
      */
     public function leave(Request $request, $id)
     {
@@ -164,7 +177,7 @@ class CommunityMembershipController extends Controller
         $community->memberships()->where('user_id', $request->user()->id)->delete();
         $this->markInvitationRead($community, $request->user()->id);
 
-        // 招待のみのコミュニティを抜けたり招待を断ったりしたら、もう見られないので一覧に戻す
+        // After leaving an invite-only community or declining its invitation, return to the list because access is no longer available
         if (! $community->isVisibleTo($request->user())) {
             return redirect()->route('community.index');
         }
@@ -173,7 +186,7 @@ class CommunityMembershipController extends Controller
     }
 
     /**
-     * オーナーか副管理者が参加申請を承認する
+     * Approve a join request as the owner or a moderator
      */
     public function approve(Request $request, $id, $userId)
     {
@@ -184,15 +197,22 @@ class CommunityMembershipController extends Controller
             ->where('user_id', $userId)
             ->where('status', 'pending')
             ->firstOrFail();
+        $member = $membership->user;
+        abort_unless(
+            $request->user()->canInteractWith($member)
+                && $community->canInteractWithMembers($member),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
         $membership->update(['status' => 'approved', 'joined_at' => now()]);
-        // 申請者に承認を知らせ、オーナー側の申請の通知を片付ける（main 側で入った同じ通知もここにまとめた）
+        // Notify the requester of approval and clear the owner's request notifications (including duplicate notifications added on main)
         $this->notifyRequestResult($community, $membership->user, $request->user(), true);
 
         return redirect()->to(route('community.show', $community->id) . '#members');
     }
 
     /**
-     * 参加申請を断る（オーナー・副管理者）、招待を取り消す・メンバーを外す（オーナーだけ）
+     * Reject a join request (owner or moderator), revoke an invitation, or remove a member (owner only)
      */
     public function remove(Request $request, $id, $userId)
     {
@@ -202,18 +222,18 @@ class CommunityMembershipController extends Controller
             ? $community->canManage($request->user())
             : $community->owner_id === $request->user()->id, 403);
         $membership->delete();
-        // 参加申請を断ったら申請者に知らせる
-        if ($membership->status === 'pending') {
+        // Notify the requester when their join request is rejected
+        if ($membership->status === 'pending' && $request->user()->canInteractWith($membership->user)) {
             $this->notifyRequestResult($community, $membership->user, $request->user(), false);
         }
-        // 招待を取り消したら、相手に残っている招待の通知も消す
+        // Remove any remaining invitation notifications for the invitee when the invitation is revoked
         $this->markInvitationRead($community, (int) $userId);
 
         return redirect()->to(route('community.show', $community->id) . '#members');
     }
 
     /**
-     * オーナーが参加中のメンバーを副管理者にする、または副管理者から外す
+     * Promote an approved member to moderator or remove moderator status (owner only)
      */
     public function updateRole(Request $request, $id, $userId)
     {
@@ -227,11 +247,16 @@ class CommunityMembershipController extends Controller
             ->where('user_id', $userId)
             ->where('status', 'approved')
             ->firstOrFail();
+        abort_unless(
+            $request->user()->canInteractWith($membership->user),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         if ($membership->role !== $validated['role']) {
             $membership->update(['role' => $validated['role']]);
 
-            // 副管理者になった人には、できるようになったことを知らせる
+            // Notify the newly promoted moderator about their new capabilities
             if ($validated['role'] === 'moderator') {
                 $owner = $request->user();
                 UserNotification::create([
@@ -250,7 +275,7 @@ class CommunityMembershipController extends Controller
     }
 
     /**
-     * オーナーを参加中のメンバーに引き継ぐ（元のオーナーはメンバーとして残る）
+     * Transfer ownership to an approved member (the former owner remains a member)
      */
     public function transferOwnership(Request $request, $id)
     {
@@ -266,13 +291,18 @@ class CommunityMembershipController extends Controller
             ->where('status', 'approved')
             ->firstOrFail();
         $newOwner = $membership->user;
+        abort_unless(
+            $oldOwner->canInteractWith($newOwner),
+            403,
+            __('Interactions between teachers and students are disabled.')
+        );
 
         DB::transaction(function () use ($community, $oldOwner, $membership) {
-            // オーナーはメンバーの行を持たない形にそろえる（新しいオーナーの行は消す）
+            // Ensure the owner has no membership row (remove the new owner's row)
             $membership->delete();
             $community->update(['owner_id' => $membership->user_id]);
 
-            // 元のオーナーは普通のメンバーとして残る（抜けたいときは Leave で抜けられる）
+            // The former owner remains a regular member (they can leave using Leave)
             $community->memberships()->updateOrCreate(
                 ['user_id' => $oldOwner->id],
                 ['role' => 'member', 'status' => 'approved', 'joined_at' => now()],

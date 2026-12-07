@@ -116,6 +116,11 @@
                         <i class="fa-solid fa-envelope" aria-hidden="true"></i>
                         <span>メッセージ</span>
                     </a>
+                    <a class="communication-sidebar-link {{ request()->routeIs('people.*') ? 'active' : '' }}"
+                        href="{{ route('people.index') }}" @if (request()->routeIs('people.*')) aria-current="page" @endif>
+                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                        <span>{{ __('Find or add people') }}</span>
+                    </a>
                     <a class="communication-sidebar-link {{ request()->routeIs('notifications.index') && request('type') === 'community' ? 'active' : '' }}"
                         href="{{ route('notifications.index', ['type' => 'community']) }}"
                         @if (request()->routeIs('notifications.index') && request('type') === 'community') aria-current="page" @endif>
@@ -146,6 +151,11 @@
                     href="{{ route('messages.index') }}" @if (request()->routeIs('messages.index')) aria-current="page" @endif>
                     <i class="fa-solid fa-envelope" aria-hidden="true"></i>
                         <span>{{ __('Messages') }}</span>
+                </a>
+                <a class="communication-sidebar-link {{ request()->routeIs('people.*') ? 'active' : '' }}"
+                    href="{{ route('people.index') }}" @if (request()->routeIs('people.*')) aria-current="page" @endif>
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                    <span>{{ __('Find or add people') }}</span>
                 </a>
                 <a class="communication-sidebar-link {{ request()->routeIs('notifications.index') && request('type') === 'community' ? 'active' : '' }}"
                     href="{{ route('notifications.index', ['type' => 'community']) }}"

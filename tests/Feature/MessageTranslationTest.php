@@ -15,16 +15,12 @@ class MessageTranslationTest extends TestCase
 
     public function test_english_preference_translates_and_refreshes_stale_message_cache(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'ja', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => fn ($request) => Http::response([
-                'translatedText' => $request['q'] === 'こんにちは' ? 'Hello' : 'Goodbye',
+            'https://translation.googleapis.com/language/translate/v2' => fn ($request) => Http::response([
+                'data' => ['translations' => [[
+                    'translatedText' => $request['q'] === 'こんにちは' ? 'Hello' : 'Goodbye',
+                ]]],
             ]),
         ]);
 
@@ -61,9 +57,9 @@ class MessageTranslationTest extends TestCase
                 'target_language' => 'en',
             ]);
 
-        Http::assertSentCount(4);
-        Http::assertSent(fn ($request) => $request->url() === 'https://translate.test/translate'
-            && $request['source'] === 'ja'
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => $request->url() === 'https://translation.googleapis.com/language/translate/v2'
+            && $request['q'] === 'さようなら'
             && $request['target'] === 'en');
         $this->assertDatabaseHas('translations', [
             'translatable_type' => 'message',
@@ -77,16 +73,12 @@ class MessageTranslationTest extends TestCase
 
     public function test_chat_translation_preserves_username_handles(): void
     {
-        config([
-            'services.libretranslate.url' => 'https://translate.test',
-            'services.google_translate.enabled' => false,
-        ]);
+        config(['services.google_cloud_translation.api_key' => 'test-key']);
         Http::fake([
-            'https://translate.test/detect' => Http::response([
-                ['language' => 'es', 'confidence' => 0.99],
-            ]),
-            'https://translate.test/translate' => fn ($request) => Http::response([
-                'translatedText' => str_replace('Hola', 'Hello', $request['q']),
+            'https://translation.googleapis.com/language/translate/v2' => fn ($request) => Http::response([
+                'data' => ['translations' => [[
+                    'translatedText' => str_replace('Hola', 'Hello', $request['q']),
+                ]]],
             ]),
         ]);
 
@@ -108,7 +100,7 @@ class MessageTranslationTest extends TestCase
                 'target_language' => 'en',
             ]);
 
-        Http::assertSent(fn ($request) => $request->url() === 'https://translate.test/translate'
+        Http::assertSent(fn ($request) => $request->url() === 'https://translation.googleapis.com/language/translate/v2'
             && ! str_contains($request['q'], '@chat_member')
             && ! str_contains($request['q'], '@other-user'));
     }

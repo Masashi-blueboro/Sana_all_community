@@ -56,7 +56,7 @@
         gap: 12px;
     }
 
-    /* アイコンクリック用の並び替えボタン（完成イメージ通り） */
+    /* Sorting button activated by clicking the icon (matches the intended design) */
     .sort-dropdown-btn {
         width: 50px;
         height: 50px;
