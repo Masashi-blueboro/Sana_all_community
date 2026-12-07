@@ -74,7 +74,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
     // 参加中のコミュニティは、コミュニティ一覧の「Joined Communities」で見る（古いアドレスはそこへ送る）
-    Route::get('/communities/joined', fn () => redirect()->route('community.index', ['filter' => 'joined']))->name('communities.joined');
+    Route::get('/communities/joined', fn() => redirect()->route('community.index', ['filter' => 'joined']))->name('communities.joined');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{user}/conversation', [MessageController::class, 'conversation'])
         ->name('messages.conversation');
@@ -146,6 +146,8 @@ Route::group(['middleware' => 'auth'], function () {
     Route::delete('/community/{id}/chat/{message}', [CommunityChatController::class, 'destroy'])->name('community.chat.destroy');
     Route::post('/community/{id}/chat/{message}/translate', [MessageTranslationController::class, 'community'])->name('community.chat.translate');
     Route::post('/comments/{comment}/translate', [ContentTranslationController::class, 'comment'])->name('comments.translate');
+    Route::post('/events/{event}/translate', [ContentTranslationController::class, 'event'])->whereNumber('event')->name('events.translate');
+    Route::post('/helps/{help}/translate', [ContentTranslationController::class, 'help'])->whereNumber('help')->name('helps.translate');
     Route::post('/reviews/{review}/translate', [ContentTranslationController::class, 'review'])->name('reviews.translate');
     Route::post('/host-reviews/{review}/translate', [ContentTranslationController::class, 'hostReview'])->name('host-reviews.translate');
 
@@ -276,7 +278,7 @@ Route::middleware('auth')->group(function () {
 
     // Bookmark
     // ブックマークした一覧は、イベント一覧の「Bookmark」で見る（古いアドレスはそこへ送る）
-    Route::get('/bookmarks', fn () => redirect()->route('events.index', ['bookmark' => 1]))->name('bookmark');
+    Route::get('/bookmarks', fn() => redirect()->route('events.index', ['bookmark' => 1]))->name('bookmark');
     Route::post('/events/{event}/bookmark', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::delete('/events/{event}/bookmark', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
 });

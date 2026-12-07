@@ -17,7 +17,8 @@
         .event-cover {
             position: relative;
             border-radius: 12px;
-            overflow: hidden; isolation: isolate;
+            overflow: hidden;
+            isolation: isolate;
             background: #e9ecef;
             aspect-ratio: 16 / 9;
             margin-bottom: 16px;
@@ -222,8 +223,10 @@
                 class="text-decoration-none text-dark d-inline-block mb-3">&larr; {{ __('Back to') }}
                 {{ $event->community->name }}</a>
         @else
-            <a href="{{ route('events.index') }}" class="text-decoration-none text-dark d-inline-block mb-3">&larr;
-                {{ __('Back to events') }}</a>
+            <a href="{{ route('events.index') }}" class="text-decoration-none text-dark d-inline-block mb-3"
+                onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }">
+                &larr; {{ __('Back to events') }}
+            </a>
         @endif
         @if (session('error'))
             <div class="alert alert-danger">{{ __(session('error')) }}</div>
@@ -320,7 +323,23 @@
                 {{-- description --}}
                 <div class="event-card">
                     <h5>{{ __('Description') }}</h5>
-                    <p class="mb-0" style="white-space: pre-line;">{{ $event->description }}</p>
+                    <div class="content-translation-block">
+                        <div class="d-flex align-items-start gap-2">
+                            <p class="mb-0 flex-grow-1 content-translation-source" style="white-space: pre-line;">{{ $event->description }}</p>
+                            @auth
+                                <button type="button" class="btn btn-link btn-sm p-0 content-translate-button flex-shrink-0"
+                                    data-translation-url="{{ route('events.translate', $event) }}"
+                                    data-translation-loading="{{ __('Searching...') }}"
+                                    data-translation-error="{{ __('Translation is unavailable right now.') }}"
+                                    aria-label="{{ __('Translate') }}" title="{{ __('Translate') }}">
+                                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                                </button>
+                            @endauth
+                        </div>
+                        @auth
+                            <div class="small text-secondary mt-2 content-translation-result" style="white-space: pre-line;" hidden></div>
+                        @endauth
+                    </div>
                 </div>
                 {{-- reviews (イベント終了後だけ) --}}
                 @if ($hasEnded)
@@ -503,8 +522,9 @@
                                                     {{ __('Are you sure you want to delete this comment?') }}
                                                 </p>
                                                 <div class="mb-2">
-                                                    <div class="event-info-label">{{ __('User name')}}</div>
-                                                    <div class="event-info-value">{{ $comment->user?->username ?: __('Unknown') }}
+                                                    <div class="event-info-label">{{ __('User name') }}</div>
+                                                    <div class="event-info-value">
+                                                        {{ $comment->user?->username ?: __('Unknown') }}
                                                     </div>
                                                 </div>
                                                 <div>
@@ -714,7 +734,8 @@
                         </div>
                         <div class="modal-body">
                             <div class="d-flex align-items-center gap-2 mb-3">
-                                <div class="event-avatar">{{ strtoupper(substr($event->owner?->username ?: '?', 0, 1)) }}</div>
+                                <div class="event-avatar">{{ strtoupper(substr($event->owner?->username ?: '?', 0, 1)) }}
+                                </div>
                                 <div>
                                     <div>{{ $event->owner?->username ?: __('Unknown') }}</div>
                                     <div class="event-help">{{ __('host of :event', ['event' => $event->title]) }}</div>

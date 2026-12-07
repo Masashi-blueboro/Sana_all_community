@@ -649,9 +649,53 @@ document.addEventListener('click', async (event) => {
 		return;
 	}
 
-	const container = button.closest('.content-translation-source')?.parentElement || button.parentElement;
+	if (!button.dataset.translationUrl) {
+		return;
+	}
+
+	const block = button.closest('.content-translation-block');
+	if (block && button.dataset.translationReplace !== undefined) {
+		const source = block.querySelector('.content-translation-source');
+		if (!source) {
+			return;
+		}
+
+		if (button.dataset.translated === '1') {
+			source.textContent = button.dataset.original;
+			button.dataset.translated = '0';
+			return;
+		}
+
+		const original = source.textContent;
+		button.disabled = true;
+		try {
+			const response = await fetch(button.dataset.translationUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					Accept: 'application/json',
+					'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+					'X-Requested-With': 'XMLHttpRequest',
+				},
+			});
+			const data = await response.json();
+			if (!response.ok) {
+				throw new Error(data.message || button.dataset.translationError || 'Translation is unavailable right now.');
+			}
+			button.dataset.original = original;
+			button.dataset.translated = '1';
+			source.textContent = data.translation;
+		} catch (error) {
+			button.title = error.message || button.dataset.translationError || 'Translation is unavailable right now.';
+		} finally {
+			button.disabled = false;
+		}
+		return;
+	}
+
+	const container = block || button.closest('.content-translation-source')?.parentElement || button.parentElement;
 	const result = container?.querySelector('.content-translation-result');
-	if (!result || !button.dataset.translationUrl) {
+	if (!result) {
 		return;
 	}
 

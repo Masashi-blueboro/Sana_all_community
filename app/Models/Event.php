@@ -93,7 +93,23 @@ class Event extends Model
     public function scopeListedFor($query, ?User $user)
     {
         return $query->visibleTo($user)->where(function ($query) use ($user) {
-            $query->where(fn ($query) => $query->where($this->qualifyColumn('status'), 'published')->where($this->qualifyColumn('visibility'), 'public'))
+            $query->where(fn ($query) => $query
+                ->where($this->qualifyColumn('status'), 'published')
+                ->where(function ($query) use ($user) {
+                    // All users: だれにでも出す
+                    $query->where($this->qualifyColumn('visibility'), 'public');
+
+                    if ($user) {
+                        // Logged-in users: ログインしている人に出す
+                        $query->orWhere($this->qualifyColumn('visibility'), 'members')
+                            // Followers only: ホストをフォローしている人に出す
+                            ->orWhere(fn ($query) => $query
+                                ->where($this->qualifyColumn('visibility'), 'followers')
+                                ->whereIn($this->qualifyColumn('owner_id'), Follow::query()
+                                    ->where('follower_id', $user->id)
+                                    ->select('following_id')));
+                    }
+                }))
                 ->when($user, fn ($query) => $query->orWhere($this->qualifyColumn('owner_id'), $user->id));
         });
     }
