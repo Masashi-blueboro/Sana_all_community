@@ -11,8 +11,6 @@
                 $sidebar = 'events';
             } elseif (request()->routeIs('helps.*')) {
                 $sidebar = 'helps';
-            } elseif (request()->routeIs('browse.index') && request('section') === 'events') {
-                $sidebar = 'events';
             }
         }
         $inCommunity = $sidebar === 'community' || request()->routeIs('community.*');
