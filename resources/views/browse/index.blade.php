@@ -179,7 +179,7 @@
         .browse-card-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            align-items: stretch;
+            align-items: start;
             gap: 20px;
         }
 
