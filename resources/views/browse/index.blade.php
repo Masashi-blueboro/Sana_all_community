@@ -12,10 +12,14 @@
 
         .browse-layout {
             display: grid;
-            grid-template-columns: 220px minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1fr);
             gap: 28px;
             max-width: 1440px;
             margin: 0 auto;
+        }
+
+        .browse-layout--with-sidebar {
+            grid-template-columns: 220px minmax(0, 1fr);
         }
 
         .browse-sidebar {
@@ -304,7 +308,7 @@
             font-size: 12px;
         }
 
-        @media (max-width: 1050px) {
+        @media (max-width: 1100px) {
             .browse-card-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -348,7 +352,7 @@
     </style>
 
     <div class="browse-page">
-        <div class="browse-layout">
+        <div class="browse-layout{{ $section === 'all' ? ' browse-layout--with-sidebar' : '' }}">
             @if ($section === 'all')
                 <aside class="browse-sidebar">
                     <nav class="browse-sidebar-nav" aria-label="{{ __('View All') }}">

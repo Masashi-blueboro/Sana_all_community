@@ -123,6 +123,8 @@ class BrowseIndexTest extends TestCase
             ->assertOk()
             ->assertSee('Needle Event')
             ->assertDontSee('Needle Help')
+            ->assertSee(__('Top Page'))
+            ->assertSee('<div class="browse-layout">', false)
             ->assertSee('site-watermark--sidebar', false)
             ->assertSee('site-watermark--events', false);
     }
@@ -143,6 +145,7 @@ class BrowseIndexTest extends TestCase
 
         $this->get(route('browse.index'))
             ->assertOk()
+            ->assertSee('<div class="browse-layout browse-layout--with-sidebar">', false)
             ->assertSee(__('Events').' & '.__('Help'))
             ->assertSee(__('Communities'))
             ->assertSee('Public Event 1')
