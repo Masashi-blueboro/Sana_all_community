@@ -376,15 +376,14 @@
                     <div class="event-form-step">04</div>
                     <div>
                         <h5 class="mb-0">{{ __('Language') }}</h5>
-                        <p class="event-form-help mb-0">{{ __('Please select the language used in this event.') }}</p>
+                        <p class="event-form-help mb-0">{{ __('Please select the languages used in this event. You can choose more than one.') }}</p>
                     </div>
                 </div>
 
                 <div class="d-grid gap-2">
                     @foreach (config('app.supported_locales') as $code => $label)
                         <label class="event-option">
-                            <input type="radio" name="language" value="{{ $code }}"
-                                class="form-check-input me-2" @checked(old('language', $event->language) === $code)>
+                            <input type="checkbox" name="language[]" value="{{ $code }}" class="form-check-input me-2" @checked(in_array($code, (array) old('language', $event->languages), true))>
                             {{ \App\Support\LocalizedValue::language($code) }}
                         </label>
                     @endforeach
