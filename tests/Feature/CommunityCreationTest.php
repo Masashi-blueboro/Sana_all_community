@@ -523,7 +523,7 @@ class CommunityCreationTest extends TestCase
         $this->actingAs($owner)
             ->get(route('community.events.create', $community->id))
             ->assertOk()
-            ->assertDontSee('name="language"', false)
+            ->assertDontSee('name="language[]"', false)
             ->assertDontSee('name="visibility"', false)
             ->assertDontSee('name="approval_required"', false);
 
@@ -531,7 +531,7 @@ class CommunityCreationTest extends TestCase
         $this->actingAs($owner)
             ->get(route('events.create'))
             ->assertOk()
-            ->assertSee('name="language"', false)
+            ->assertSee('name="language[]"', false)
             ->assertSee('name="visibility"', false)
             ->assertSee('name="approval_required"', false);
 

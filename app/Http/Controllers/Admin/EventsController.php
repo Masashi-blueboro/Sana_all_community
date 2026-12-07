@@ -72,10 +72,16 @@ class EventsController extends Controller
 
     public function update(Request $request, Event $event)
     {
+        // 言語は複数選べる。1つだけ文字で送られてきても配列として受け取る
+        if ($request->filled('language') && ! is_array($request->input('language'))) {
+            $request->merge(['language' => [$request->input('language')]]);
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string'],
-            'language' => ['required', Rule::in(array_keys(config('app.supported_locales')))],
+            'language' => ['required', 'array', 'min:1'],
+            'language.*' => [Rule::in(array_keys(config('app.supported_locales')))],
             'region' => ['nullable', 'string', 'max:100'],
             'location' => ['nullable', 'string', 'max:255'],
             'start_at' => ['required', 'date'],
@@ -89,6 +95,9 @@ class EventsController extends Controller
             'categories' => ['sometimes', 'array'],
             'categories.*' => ['integer', 'distinct', 'exists:categories,id'],
         ]);
+
+        // 選んだ言語は "en,ja" のようにカンマ区切りで保存する
+        $validated['language'] = implode(',', array_values(array_unique($validated['language'])));
 
         $eventAttributes = collect($validated)->except('categories')->all();
         $changedFields = array_keys(collect($eventAttributes)->only($event->getFillable())->filter(

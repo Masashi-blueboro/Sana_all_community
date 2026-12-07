@@ -311,9 +311,11 @@
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center gap-2 mt-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
                         <span class="event-help">{{ __('Language') }}</span>
-                        <span class="event-lang active-en">{{ $event->language_label }}</span>
+                        @foreach ($event->languages as $code)
+                            <span class="event-lang active-en">{{ \App\Support\LocalizedValue::language($code) }}</span>
+                        @endforeach
                     </div>
                 </div>
 

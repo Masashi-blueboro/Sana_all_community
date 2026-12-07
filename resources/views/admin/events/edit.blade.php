@@ -69,9 +69,9 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="language" class="form-label">{{ __('Language') }}</label>
-                            <select id="language" name="language" class="form-select @error('language') is-invalid @enderror" required>
+                            <select id="language" name="language[]" class="form-select @error('language') is-invalid @enderror" multiple size="4" required>
                                 @foreach (config('app.supported_locales') as $value => $label)
-                                    <option value="{{ $value }}" @selected(old('language', $event->language) === $value)>{{ \App\Support\LocalizedValue::language($value) }}</option>
+                                    <option value="{{ $value }}" @selected(in_array($value, (array) old('language', $event->languages), true))>{{ \App\Support\LocalizedValue::language($value) }}</option>
                                 @endforeach
                             </select>
                             @error('language')<div class="invalid-feedback">{{ $message }}</div>@enderror

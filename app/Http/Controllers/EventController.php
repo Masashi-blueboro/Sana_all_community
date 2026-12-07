@@ -322,13 +322,16 @@ class EventController extends Controller
         // コミュニティ内のイベントはこの3つを選ばず、テーブルの既定値で作る
         if (! $community) {
             $rules += [
-                'language'          => ['required', Rule::in(array_keys(config('app.supported_locales')))],
+                'language'          => 'required|array|min:1',
+                'language.*'        => [Rule::in(array_keys(config('app.supported_locales')))],
                 'visibility'        => 'required|in:public,members,followers',
                 'approval_required' => 'required|boolean',
             ];
         }
 
+        $this->wrapLanguageInArray($request);
         $validated = $request->validate($rules);
+        $this->joinLanguages($validated);
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('events', 'public');
@@ -369,6 +372,7 @@ class EventController extends Controller
             abort(403);
         }
 
+        $this->wrapLanguageInArray($request);
         $validated = $request->validate([
             'title'             => 'required|string|max:60',
             'category_id'       => 'required|integer|exists:categories,id',
@@ -385,7 +389,8 @@ class EventController extends Controller
             'image_crop.zoom'   => 'nullable|numeric|min:1|max:10',
             'image_crop.x'      => 'nullable|numeric|min:0|max:100',
             'image_crop.y'      => 'nullable|numeric|min:0|max:100',
-            'language'          => ['required', Rule::in(array_keys(config('app.supported_locales')))],
+            'language'          => 'required|array|min:1',
+            'language.*'        => [Rule::in(array_keys(config('app.supported_locales')))],
             'visibility'        => 'required|in:public,members,followers',
             'approval_required' => 'required|boolean',
         ]);
@@ -396,6 +401,8 @@ class EventController extends Controller
             }
             $validated['image'] = $request->file('image')->store('events', 'public');
         }
+
+        $this->joinLanguages($validated);
 
         $categoryId = $validated['category_id'];
         unset($validated['category_id']);
@@ -409,6 +416,22 @@ class EventController extends Controller
             NotifyEventParticipantsOnUpdateJob::dispatch($event, $changedFields)->afterCommit();
         }
         return redirect()->route('events.show', $event);
+    }
+
+    // 言語は複数選べる（チェックボックス）。1つだけ文字で送られてきても配列として受け取る
+    private function wrapLanguageInArray(Request $request): void
+    {
+        if ($request->filled('language') && ! is_array($request->input('language'))) {
+            $request->merge(['language' => [$request->input('language')]]);
+        }
+    }
+
+    // 選んだ言語は "en,ja" のようにカンマ区切りで保存する
+    private function joinLanguages(array &$validated): void
+    {
+        if (isset($validated['language'])) {
+            $validated['language'] = implode(',', array_values(array_unique($validated['language'])));
+        }
     }
 
     public function storeComment(Request $request, Event $event)

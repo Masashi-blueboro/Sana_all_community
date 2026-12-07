@@ -196,9 +196,17 @@ class Event extends Model
         return LocalizedValue::visibility($this->visibility);
     }
 
+    // 言語は "en,ja" のようにカンマ区切りで入っている
+    public function getLanguagesAttribute(): array
+    {
+        return array_values(array_filter(explode(',', (string) $this->language)));
+    }
+
     public function getLanguageLabelAttribute(): string
     {
-        return LocalizedValue::language($this->language);
+        return collect($this->languages)
+            ->map(fn (string $code) => LocalizedValue::language($code))
+            ->implode(', ');
     }
 
     public function getApprovalLabelAttribute(): string
