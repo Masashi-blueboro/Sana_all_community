@@ -117,9 +117,11 @@
 
         .browse-create {
             height: 50px;
+            margin-left: auto;
             padding: 0 24px;
             border-radius: 12px;
             font-size: 15px;
+            line-height: 1.5;
             font-weight: 600;
             white-space: nowrap;
         }
