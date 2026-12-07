@@ -37,38 +37,45 @@
             flex-wrap: wrap;
             align-items: end;
             gap: 12px;
-            margin-bottom: 32px;
-            padding: 16px;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            background: #fff;
+            margin-bottom: 24px;
         }
 
         .browse-search {
             display: flex;
-            flex: 1 1 320px;
+            flex: 1 1 350px;
             gap: 8px;
             min-width: 0;
         }
 
         .browse-search input {
             min-width: 0;
+            height: 50px;
+            border: 1px solid #DDDDDD;
+            border-radius: 14px;
         }
 
         .browse-search button {
             display: inline-flex;
             flex: 0 0 auto;
-            min-width: 4.5rem;
+            min-width: 90px;
+            height: 50px;
             align-items: center;
             justify-content: center;
             white-space: nowrap;
             writing-mode: horizontal-tb;
+            border-radius: 12px;
         }
 
         .browse-sort {
             display: grid;
             gap: 4px;
             width: min(220px, 100%);
+        }
+
+        .browse-sort select {
+            height: 50px;
+            border: 1px solid #DDDDDD;
+            border-radius: 12px;
         }
 
         .browse-sort label {
