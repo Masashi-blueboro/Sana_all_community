@@ -238,6 +238,27 @@
 
         $canApply =
             auth()->check() && !$isOwner && !$myApplication && $help->status === 'published' && !$isDeadlinePassed;
+        $eventDateLabel = null;
+
+        if ($help->event_start_at) {
+            $eventDateLabel = \App\Support\LocalizedValue::dateTime($help->event_start_at);
+
+            if ($help->event_end_at) {
+                $eventDateLabel .= ' - ' . \App\Support\LocalizedValue::dateTime($help->event_end_at);
+        }}
+
+        $rewardTypeLabel = match ($help->reward_type) {
+            'hourly' => __('Hourly'),
+            'fixed' => __('Fixed reward'),
+            'negotiable' => __('Negotiable'),
+            default => $help->reward_type,
+        };
+
+        $category = $help->getRelation('category');
+
+        $rewardLabel = collect([$rewardTypeLabel, $help->reward_amount])
+            ->filter(fn($value) => filled($value))
+            ->implode(' / ');
     @endphp
 
     <div class="container py-4" style="max-width: 1000px;">
