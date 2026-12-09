@@ -224,11 +224,20 @@
         <div class="category-scroll" aria-label="{{ __('Category list') }}">
             <div class="category-list">
                 {{-- All --}}
-                <a href="{{ route('browse.index', [
-                    'section' => 'events',
-                    'search' => request('keyword'),
-                ]) }}"
-                    class="category-button {{ request('category', 'all') === 'all' ? 'active' : '' }}">
+                @php
+                    $allEventsQuery = request()->only([
+                        'keyword',
+                        'sort',
+                        'event_date',
+                        'registered',
+                        'confirmed',
+                        'bookmark',
+                        'my_event',
+                    ]);
+                @endphp
+
+                <a href="{{ route('events.index', $allEventsQuery) }}"
+                    class="category-button {{ !request('category') ? 'active' : '' }}">
                     {{ __('All') }}
                 </a>
 
@@ -245,6 +254,7 @@
                             'category' => $value,
                             'keyword' => request('keyword'),
                             'sort' => request('sort'),
+                            'event_date' => request('event_date'),
                         ]) }}"
                         class="category-button {{ (string) request('category') === (string) $value ? 'active' : '' }}">
                         {{ $label }}
